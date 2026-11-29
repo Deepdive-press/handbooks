@@ -167,23 +167,14 @@
   footer div[style*="text-align:center"]{color:rgba(255,255,255,.55);font-size:12px;}
   footer a{color:#B9BFEC;}
 
-  /* 返回顶部：并入右缘侧栏第三格（rsider 下方 52px），规格对齐 rsider 钮 */
-  .backtop{position:fixed;right:calc(10px + env(safe-area-inset-right));top:calc(50% + 52px);bottom:auto;width:44px;height:44px;
-    transform:none;border-radius:14px;background:rgba(34,39,57,.88);color:#fff;display:flex;align-items:center;justify-content:center;
-    font-size:19px;text-decoration:none;box-shadow:0 4px 16px rgba(20,24,60,.35);border:none;cursor:pointer;z-index:70;
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s;}
-  .backtop:hover{background:var(--brand);}
-  body.night .backtop{background:rgba(42,47,61,.94);}
+  /* 旧独立回顶钮：由菜单「回顶部」承接，原 a 标签隐藏 */
+  .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 侧边栏手机自适应：贴右缘缩小，正文行尾留白可辨 */
-    .rsider{right:4px;gap:6px;}
-    .rsider button{width:38px;height:38px;font-size:16px;border-radius:11px;}
-    .backtop{right:4px;top:calc(50% + 46px);width:38px;height:38px;font-size:15px;border-radius:11px;}
-    .rtoolbar{right:calc(46px + env(safe-area-inset-right));gap:1px;padding:5px 7px;}
-    .rtoolbar button{width:30px;height:30px;font-size:12px;}
-    .rtoolbar button::after{inset:-4px;}
-    .rtoolbar .pct{min-width:30px;font-size:10px;}
+    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
+    .fab{right:6px;width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
+    .rtmenu button{padding:9px 10px;font-size:12.5px;}
     .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
@@ -229,32 +220,27 @@
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
 
-  /* 右缘侧边栏（竖排）：📖 工具条开关 + 🌙 夜读；手机自适应缩贴 */
-  .rsider{position:fixed;right:calc(10px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
-    z-index:71;display:flex;flex-direction:column;gap:8px;align-items:center;}
-  .rsider button{width:44px;height:44px;border:none;border-radius:14px;cursor:pointer;font-size:19px;line-height:1;
-    background:rgba(34,39,57,.88);color:#fff;box-shadow:0 4px 16px rgba(20,24,60,.35);position:relative;
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:background .2s,transform .15s;}
-  .rsider button::after{content:'';position:absolute;inset:-5px;border-radius:14px;}
-  .rsider button:hover{background:var(--brand);transform:scale(1.06);}
-  #nightfab{background:linear-gradient(135deg,#5a67c2,#7d76cf);}
-  #nightfab.on{background:linear-gradient(135deg,#E8590C,#f08a3c);box-shadow:0 4px 16px rgba(232,89,12,.4);}
-  body.night #nightfab{background:linear-gradient(135deg,#4c58b0,#5a67c2);}
-  body.night #nightfab.on{background:linear-gradient(135deg,#E8590C,#f08a3c);}
-  /* 阅读工具条：从侧栏左侧弹出（📖 开关控制 hidden） */
-  .rtoolbar{position:fixed;right:calc(62px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
-    z-index:70;display:flex;align-items:center;gap:2px;background:rgba(34,39,57,.92);color:#fff;
-    border-radius:999px;padding:6px 10px;box-shadow:0 6px 22px rgba(20,24,60,.35);
+  /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
+  .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
+    z-index:71;width:46px;height:46px;border:none;border-radius:999px;cursor:pointer;font-size:19px;line-height:1;
+    background:linear-gradient(135deg,#5a67c2,#7d76cf);color:#fff;box-shadow:0 6px 20px rgba(90,103,194,.5);
+    transition:transform .15s,background .2s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+  .fab:hover{transform:translateY(-50%) scale(1.07);}
+  .fab:active{transform:translateY(-50%) scale(.96);}
+  body.night .fab{background:linear-gradient(135deg,#4c58b0,#5a67c2);}
+  .rtmenu{position:fixed;right:calc(64px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
+    z-index:71;display:flex;flex-direction:column;gap:2px;background:rgba(34,39,57,.95);color:#fff;
+    border-radius:16px;padding:8px;box-shadow:0 12px 34px rgba(20,24,60,.42);min-width:168px;
     -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
-  .rtoolbar[hidden]{display:none;}
-  body.night .rtoolbar{background:rgba(42,47,61,.94);}
-  .rtoolbar button{border:none;background:transparent;color:#fff;font-size:14px;width:34px;height:34px;
-    border-radius:999px;cursor:pointer;line-height:1;position:relative;}
-  .rtoolbar button::after{content:'';position:absolute;inset:-5px;border-radius:999px;} /* P1-3 热区 44px，视觉不变 */
-  .rtoolbar button:hover{background:rgba(255,255,255,.14);}
-  .rtoolbar button.on{background:#E8590C;}
-  .rtoolbar .pct{font-size:11px;min-width:38px;text-align:center;color:rgba(255,255,255,.8);font-variant-numeric:tabular-nums;}
-  .rtoolbar .sep{width:1px;height:18px;background:rgba(255,255,255,.22);margin:0 4px;}
+  .rtmenu[hidden]{display:none;}
+  body.night .rtmenu{background:rgba(42,47,61,.96);}
+  .rtmenu .rpct{font-size:11px;color:rgba(255,255,255,.72);text-align:center;padding:2px 6px 6px;font-variant-numeric:tabular-nums;border-bottom:1px solid rgba(255,255,255,.14);margin-bottom:4px;}
+  .rtmenu button{display:flex;align-items:center;gap:10px;border:none;background:transparent;color:#fff;
+    font:13px/1 var(--sans);padding:10px 12px;border-radius:10px;cursor:pointer;white-space:nowrap;text-align:left;width:100%;}
+  .rtmenu button:hover{background:rgba(255,255,255,.12);}
+  .rtmenu button.on{color:#f0b445;}
+  .rtmenu button .ico{font-size:15px;width:22px;text-align:center;flex:none;}
+  .rtmenu button .lbl{flex:1;}
   a:focus-visible,button:focus-visible,input:focus-visible,summary:focus-visible{outline:2px solid var(--accent);outline-offset:2px;}
   .skip{position:absolute;left:-9999px;top:0;z-index:99;background:var(--accent);color:#fff;padding:8px 16px;border-radius:0 0 10px 0;font-size:13px;}
   .skip:focus{left:0;}
@@ -2810,38 +2796,36 @@
   <div class="bin"><input id="bq" type="search" placeholder="书内搜索：关键词 / 章节名…" autocomplete="off"><span class="bcnt" id="bcnt"></span></div>
   <ul id="bres"></ul>
 </div>
-<div class="rtoolbar" id="rtoolbar" role="toolbar" aria-label="阅读设置" hidden>
-  <button id="bt-search" type="button" title="书内搜索" aria-label="书内搜索">🔍</button>
-  <span class="sep"></span>
-  <button id="bt-fsminus" type="button" title="减小字号" aria-label="减小字号">A-</button>
-  <button id="bt-fsplus" type="button" title="增大字号" aria-label="增大字号">A+</button>
-  <span class="sep"></span>
-  <button id="bt-fav" type="button" title="收藏到书架" aria-label="收藏到书架">☆</button>
-  <span class="sep"></span>
-  <span class="pct" id="bpct">0%</span>
+<div class="rtmenu" id="rtmenu" hidden>
+  <div class="rpct">阅读进度 <b id="bpct">0%</b></div>
+  <button id="mi-night" type="button"><span class="ico">🌙</span><span class="lbl">夜读模式</span></button>
+  <button id="mi-font" type="button"><span class="ico">Aa</span><span class="lbl">字号 1×</span></button>
+  <button id="mi-fav" type="button"><span class="ico">☆</span><span class="lbl">收藏到书架</span></button>
+  <button id="mi-search" type="button"><span class="ico">🔍</span><span class="lbl">书内搜索</span></button>
+  <button id="mi-top" type="button"><span class="ico">⬆️</span><span class="lbl">回到顶部</span></button>
 </div>
-<div class="rsider" aria-label="阅读侧边栏">
-  <button id="bt-toggle" type="button" title="阅读设置" aria-label="阅读设置">📖</button>
-  <button id="nightfab" type="button" title="夜读模式" aria-label="切换夜读模式">🌙</button>
-</div>
+<button class="fab" id="fab" type="button" title="阅读菜单" aria-label="阅读菜单" aria-expanded="false">🤿</button>
 <script>(function(){
 var KEY='个人隐私与数据安全手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);var n=document.getElementById('nightfab');n.textContent=pref.night?'☀️':'🌙';n.classList.toggle('on',!!pref.night);n.title=pref.night?'切回日间模式':'夜读模式';}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
 applyPref();
-// 工具栏开关：rsider 📖 控制 hidden（侧栏竖排，工具条向左弹出）
-var rt=document.getElementById('rtoolbar'),tg=document.getElementById('bt-toggle');
-tg.addEventListener('click',function(){rt.hidden=!rt.hidden;tg.title=rt.hidden?'阅读设置':'收起设置';});
+// 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
+var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
+function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
+fab.addEventListener('click',function(e){e.stopPropagation();rtmenu.hidden=!rtmenu.hidden;fab.setAttribute('aria-expanded',String(!rtmenu.hidden));});
+document.addEventListener('click',function(e){if(!rtmenu.hidden&&!rtmenu.contains(e.target)&&!fab.contains(e.target))closeMenu();});
 function fi(){var i=FS.indexOf(pref.fs||1);return i<0?1:i;}
-document.getElementById('bt-fsminus').addEventListener('click',function(){pref.fs=FS[Math.max(0,fi()-1)];LS.set('hb:pref',pref);applyPref();});
-document.getElementById('bt-fsplus').addEventListener('click',function(){pref.fs=FS[Math.min(FS.length-1,fi()+1)];LS.set('hb:pref',pref);applyPref();});
-document.getElementById('nightfab').addEventListener('click',function(){pref.night=!pref.night;LS.set('hb:pref',pref);applyPref();});
-var fb=document.getElementById('bt-fav');
-function paintFav(){var on=favs.indexOf(KEY)!==-1;fb.textContent=on?'★':'☆';fb.classList.toggle('on',on);fb.title=on?'取消收藏':'收藏到书架';}
+document.getElementById('mi-night').addEventListener('click',function(){pref.night=!pref.night;LS.set('hb:pref',pref);applyPref();closeMenu();});
+document.getElementById('mi-font').addEventListener('click',function(){pref.fs=FS[(fi()+1)%FS.length];LS.set('hb:pref',pref);applyPref();});
+var fv=document.getElementById('mi-fav');
+function paintFav(){var on=favs.indexOf(KEY)!==-1;fv.querySelector('.ico').textContent=on?'★':'☆';fv.querySelector('.lbl').textContent=on?'已收藏':'收藏到书架';fv.classList.toggle('on',on);}
 paintFav();
-fb.addEventListener('click',function(){var i=favs.indexOf(KEY);if(i===-1)favs.push(KEY);else favs.splice(i,1);LS.set('hb:favs',favs);paintFav();});
+fv.addEventListener('click',function(){var i=favs.indexOf(KEY);if(i===-1)favs.push(KEY);else favs.splice(i,1);LS.set('hb:favs',favs);paintFav();closeMenu();});
 // 进度：滚动更新顶条+百分比，节流写 localStorage；记录当前章节锚点供续读
 var bar=document.getElementById('rdpg'),pct=document.getElementById('bpct');
 var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
@@ -2863,9 +2847,10 @@ function highlight(sec,q){var w=document.createTreeWalker(sec,NodeFilter.SHOW_TE
 function render(q){clearHits();if(!q){bres.innerHTML='';bcnt.textContent='';return;}if(!idx)build();var low=q.toLowerCase(),hits=[];for(var i=0;i<idx.length&&hits.length<40;i++){var it=idx[i],p=it.text.toLowerCase().indexOf(low);if(p!==-1)hits.push({it:it,p:p});}bcnt.textContent=hits.length?hits.length+' 章命中':'无命中';if(!hits.length){bres.innerHTML='<li class="bempty">没找到「'+esc(q)+'」，换个词试试</li>';return;}bres.innerHTML=hits.map(function(h){var s=Math.max(0,h.p-26),snip=esc(h.it.text.slice(s,h.p+q.length+46));var re=new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g,function(m){return '\\'+m;}),'i');snip=snip.replace(re,function(m){return '<mark>'+m+'</mark>';});var no=/^c(\d+)$/.exec(h.it.id);return '<li><a href="#'+h.it.id+'" data-id="'+h.it.id+'"><span class="sn">'+(no?'第'+parseInt(no[1],10)+'章':h.it.id)+'</span>'+esc(h.it.title)+'<br>'+snip+'…</a></li>';}).join('');}
 var deb=null;
 bq.addEventListener('input',function(){clearTimeout(deb);deb=setTimeout(function(){render(bq.value.trim());},140);});
-document.getElementById('bt-search').addEventListener('click',function(){panel.classList.toggle('on');if(panel.classList.contains('on')){bq.focus();}});
+document.getElementById('mi-search').addEventListener('click',function(){closeMenu();panel.classList.add('on');bq.focus();});
+document.getElementById('mi-top').addEventListener('click',function(){closeMenu();window.scrollTo({top:0,behavior:'smooth'});});
 bres.addEventListener('click',function(e){var a=e.target.closest('a[data-id]');if(!a)return;e.preventDefault();var sec=document.getElementById(a.getAttribute('data-id'));panel.classList.remove('on');if(sec){clearHits();highlight(sec,bq.value.trim().toLowerCase());sec.scrollIntoView({behavior:'smooth',block:'start'});history.replaceState(null,'','#'+a.getAttribute('data-id'));}});
-document.addEventListener('keydown',function(e){if(e.key==='Escape')panel.classList.remove('on');});
+document.addEventListener('keydown',function(e){if(e.key==='Escape'){panel.classList.remove('on');closeMenu();}});
 })();</script>
 </body>
 </html>
