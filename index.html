@@ -50,12 +50,11 @@
   .rss:active, .rss:hover { background:rgba(255,255,255,.16); }
   .soc { flex:none; margin-left:6px; font-size:13px; border:1px solid rgba(255,255,255,.45); border-radius:999px; padding:3px 11px; color:#fff; text-decoration:none; }
   .soc:active, .soc:hover { background:rgba(255,255,255,.16); }
-  /* 方法论条：与 X 钩子「数字抽查员」对齐的落地承诺 */
-  .motto { padding:10px 0 0; }
-  .motto .mline { display:flex; flex-wrap:wrap; gap:8px; }
-  .motto .mi { flex:1 1 200px; background:#f4f6fd; border:1px solid #dfe3f5; border-radius:10px; padding:8px 12px; font-size:12.5px; color:#3a4166; }
-  .motto .mi b { color:var(--brand); }
-  .motto .mi small { display:block; color:var(--ink2); font-size:11px; margin-top:2px; }
+  /* 方法论条：一段人话，社媒文案同源 */
+  .motto { padding:12px 0 2px; }
+  .motto .mtxt { max-width:860px; font-size:14px; line-height:1.9; color:var(--ink2); background:#f4f6fd; border:1px solid #dfe3f5; border-radius:12px; padding:12px 16px; }
+  .motto .mtxt a { color:var(--brand); font-weight:600; text-decoration:none; }
+  .motto .mtxt a:hover { text-decoration:underline; }
 
   /* 搜索 */
   .swrap { padding:14px 0 4px; }
@@ -181,12 +180,9 @@
   <a class="rss" href="feed.xml">📡 RSS</a>
 </div></header>
 
-<div class="motto wrap"><div class="mline">
-  <div class="mi"><b>7 名 AI 研究员并行调研</b><small>每章 ≥4 次联网检索 · ≥5 个可点开一手来源</small></div>
-  <a class="mi" href="methodology.html" style="text-decoration:none"><b>独立数字抽查员抓错 →</b><small>逐条二次核实行情与条款 · 查看完整方法论</small></a>
-  <div class="mi"><b>查不到就明说，绝不编造</b><small>本批 141 条查不实信息直接弃用</small></div>
-  <div class="mi"><b>五种格式全部免费</b><small>网页 / EPUB / PDF / 领读版 / 卡片包 · 无付费墙</small></div>
-</div></div>
+<div class="motto wrap"><p class="mtxt">
+这套书没有「人类作者」的署名——28 本手册由 7 名 AI 研究员并行写成，每章至少 4 次联网检索、5 个可点开的一手来源；一名独立的「数字抽查员」逐条复核关键数字，最近一批 141 条查不到出处的信息被直接扔掉。网页、EPUB、PDF、领读版、卡片包，五种格式全部免费。<a href="methodology.html">想看流程怎么保证可信 →</a>
+</p></div>
 
 <div class="swrap wrap"><input id="q" class="search" type="search" placeholder="🔍 搜书名 / 主题 / 适合谁 · 28 本手册资源免费读与下载" autocomplete="off"></div>
 

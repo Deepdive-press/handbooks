@@ -217,12 +217,24 @@
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
 
-  /* 阅读工具栏（P2-⑥⑦）：底部悬浮胶囊 */
+  /* 阅读工具栏（P2-⑥⑦）：底部悬浮胶囊，默认折叠成单球防阅读干扰 */
   .rtoolbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));
     z-index:70;display:flex;align-items:center;gap:2px;background:rgba(34,39,57,.92);color:#fff;
     border-radius:999px;padding:6px 10px;box-shadow:0 6px 22px rgba(20,24,60,.35);
-    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);}
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);transition:padding .18s ease;}
+  .rtoolbar.collapsed{padding:6px 7px;}
+  .rtoolbar.collapsed>*{display:none;}
+  .rtoolbar.collapsed>#bt-toggle{display:block;background:rgba(255,255,255,.14);}
   body.night .rtoolbar{background:rgba(42,47,61,.94);}
+  /* 夜读独立浮钮：常驻右下角，图案明显不随工具栏收纳 */
+  .nightfab{position:fixed;right:calc(14px + env(safe-area-inset-right));bottom:calc(12px + env(safe-area-inset-bottom));
+    z-index:71;width:46px;height:46px;border:none;border-radius:999px;cursor:pointer;font-size:20px;line-height:1;
+    background:linear-gradient(135deg,#5a67c2,#7d76cf);color:#fff;box-shadow:0 6px 20px rgba(90,103,194,.5);
+    transition:transform .15s,background .2s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);}
+  .nightfab:hover{transform:scale(1.08);}
+  .nightfab.on{background:linear-gradient(135deg,#E8590C,#f08a3c);box-shadow:0 6px 20px rgba(232,89,12,.45);}
+  body.night .nightfab{background:linear-gradient(135deg,#4c58b0,#5a67c2);}
+  body.night .nightfab.on{background:linear-gradient(135deg,#E8590C,#f08a3c);}
   .rtoolbar button{border:none;background:transparent;color:#fff;font-size:14px;width:34px;height:34px;
     border-radius:999px;cursor:pointer;line-height:1;position:relative;}
   .rtoolbar button::after{content:'';position:absolute;inset:-5px;border-radius:999px;} /* P1-3 热区 44px，视觉不变 */
@@ -1581,28 +1593,32 @@
   <div class="bin"><input id="bq" type="search" placeholder="书内搜索：关键词 / 章节名…" autocomplete="off"><span class="bcnt" id="bcnt"></span></div>
   <ul id="bres"></ul>
 </div>
-<div class="rtoolbar" id="rtoolbar" role="toolbar" aria-label="阅读设置">
+<div class="rtoolbar collapsed" id="rtoolbar" role="toolbar" aria-label="阅读设置">
+  <button id="bt-toggle" type="button" title="展开阅读设置" aria-label="展开阅读设置">📖</button>
   <button id="bt-search" type="button" title="书内搜索" aria-label="书内搜索">🔍</button>
   <span class="sep"></span>
   <button id="bt-fsminus" type="button" title="减小字号" aria-label="减小字号">A-</button>
   <button id="bt-fsplus" type="button" title="增大字号" aria-label="增大字号">A+</button>
   <span class="sep"></span>
-  <button id="bt-night" type="button" title="夜读模式" aria-label="切换夜读模式">🌙</button>
   <button id="bt-fav" type="button" title="收藏到书架" aria-label="收藏到书架">☆</button>
   <span class="sep"></span>
   <span class="pct" id="bpct">0%</span>
 </div>
+<button id="nightfab" type="button" title="夜读模式" aria-label="切换夜读模式">🌙</button>
 <script>(function(){
 var KEY='一人公司财务与合规手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);var n=document.getElementById('bt-night');n.textContent=pref.night?'☀️':'';n.classList.toggle('on',!!pref.night);n.title=pref.night?'日间模式':'夜读模式';}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);var n=document.getElementById('nightfab');n.textContent=pref.night?'☀️':'🌙';n.classList.toggle('on',!!pref.night);n.title=pref.night?'切回日间模式':'夜读模式';}
 applyPref();
+// 工具栏折叠/展开：默认单球（📖），展开出搜索/字号/收藏/百分比
+var rt=document.getElementById('rtoolbar'),tg=document.getElementById('bt-toggle');
+tg.addEventListener('click',function(){var c=rt.classList.toggle('collapsed');tg.textContent=c?'📖':'✕';tg.title=c?'展开阅读设置':'收起设置';});
 function fi(){var i=FS.indexOf(pref.fs||1);return i<0?1:i;}
 document.getElementById('bt-fsminus').addEventListener('click',function(){pref.fs=FS[Math.max(0,fi()-1)];LS.set('hb:pref',pref);applyPref();});
 document.getElementById('bt-fsplus').addEventListener('click',function(){pref.fs=FS[Math.min(FS.length-1,fi()+1)];LS.set('hb:pref',pref);applyPref();});
-document.getElementById('bt-night').addEventListener('click',function(){pref.night=!pref.night;LS.set('hb:pref',pref);applyPref();});
+document.getElementById('nightfab').addEventListener('click',function(){pref.night=!pref.night;LS.set('hb:pref',pref);applyPref();});
 var fb=document.getElementById('bt-fav');
 function paintFav(){var on=favs.indexOf(KEY)!==-1;fb.textContent=on?'★':'☆';fb.classList.toggle('on',on);fb.title=on?'取消收藏':'收藏到书架';}
 paintFav();
