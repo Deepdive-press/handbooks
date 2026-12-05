@@ -11,6 +11,16 @@ const errors = [], warns = [];
 const fail = (m) => errors.push(m);
 const warn = (m) => warns.push(m);
 const exists = (rel) => fs.existsSync(path.join(ROOT, rel));
+// 大小写敏感的存在性检查：Windows 本地不区分大小写，GitHub Pages（Linux）区分——按真实目录项逐段比对。
+// 2026-12-05 首次上 CI 就靠这个口径抓到 16 个书页链接 web3赚钱手册.html（实际文件名是 Web3赚钱手册.html，线上一直 404）
+const dirCache = new Map();
+const names = (dir) => { if (!dirCache.has(dir)) dirCache.set(dir, new Set(fs.readdirSync(dir))); return dirCache.get(dir); };
+const existsExact = (rel) => {
+  const parts = String(rel).split(/[\\/]+/).filter(Boolean);
+  let cur = ROOT;
+  for (const p of parts) { if (!fs.existsSync(cur) || !names(cur).has(p)) return false; cur = path.join(cur, p); }
+  return true;
+};
 const lum = (hex) => { const f = (v) => { v = parseInt(v, 16) / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }; return 0.2126 * f(hex.slice(1, 3)) + 0.7152 * f(hex.slice(3, 5)) + 0.0722 * f(hex.slice(5, 7)); };
 const DARK_SHAPES = ['#2f3345', '#3d3410', '#3d4256', '#4a4578'];
 const SHAPES = ['rect', 'circle', 'ellipse', 'polygon', 'polyline', 'path'];
@@ -38,8 +48,8 @@ for (const f of htmls) {
     if (!rel) continue;
     const p = path.resolve(ROOT, rel);
     if (!p.startsWith(ROOT)) { fail(`${f}: 越界链接 → ${u}`); continue; }
-    if (!fs.existsSync(p)) fail(`${f}: 链接目标不存在 → ${u}`);
-    else if (fs.statSync(p).isDirectory() && !fs.existsSync(path.join(p, 'index.html'))) fail(`${f}: 链接指向没有 index.html 的目录 → ${u}`);
+    if (!existsExact(rel)) fail(`${f}: 链接目标不存在（按精确大小写比对）→ ${u}`);
+    else if (fs.statSync(p).isDirectory() && !existsExact(rel + '/index.html')) fail(`${f}: 链接指向没有 index.html 的目录 → ${u}`);
   }
 }
 
@@ -74,7 +84,7 @@ for (const f of books) {
   const dl = h.match(/<div class="dloads"[\s\S]*?<\/div>/);
   if (dl) {
     for (const fmt of ['epub-wx'].concat(hasPdf ? ['pdf-full', 'pdf-mobile'] : [])) if (!dl[0].includes(`data-dl="${fmt}"`)) fail(`${f}: 下载区缺 ${fmt}`);
-    for (const m of dl[0].matchAll(/href="([^"]+)"/g)) { const rel = toRel(m[1]); if (rel && !exists(rel)) fail(`${f}: 下载区链接目标不存在 → ${m[1]}`); }
+    for (const m of dl[0].matchAll(/href="([^"]+)"/g)) { const rel = toRel(m[1]); if (rel && !existsExact(rel)) fail(`${f}: 下载区链接目标不存在 → ${m[1]}`); }
   }
   // 样式顺序：手机端阅读控件规则必须排在桌面基础规则之后（同优先级下后者胜，写反了整段被覆盖）
   const baseAt = css.indexOf('.fab{position:fixed'), mobAt = css.lastIndexOf('.fab{right:calc(6px');
@@ -103,7 +113,7 @@ const gcOn = index.includes('goatcounter.com/count'), saysStats = index.includes
 if (gcOn !== saysStats) fail(`index.html: 统计脚本${gcOn ? '已' : '未'}启用，页脚却${saysStats ? '声称' : '没提'}使用匿名访问统计——两处必须一致`);
 if (gcOn && !index.includes('stats.js')) fail('index.html: 统计已启用但没引用 stats.js');
 const logo = (index.match(/class="blogo" src="([^"?]+)/) || [])[1];
-if (!logo || !exists(logo)) fail('index.html: logo 文件不存在');
+if (!logo || !existsExact(logo)) fail('index.html: logo 文件不存在');
 else if (fs.statSync(path.join(ROOT, logo)).size > 60 * 1024) fail(`index.html: logo ${logo} 超过 60KB（2.2MB 的 logo 曾把首页拖到 100 秒）`);
 
 // —— 5. 资源预算：根目录 >3MB 的只能是 pdf/epub/zip；字体 ≤1MB；封面 webp ≤120KB ——
@@ -122,14 +132,14 @@ for (const dir of ['fonts', 'covers']) {
 }
 
 // —— 6. 部署件与清单里的 URL ——
-for (const f of ['.nojekyll', 'robots.txt', 'sitemap.xml', 'feed.xml', 'llms.txt', '.github/workflows/deploy.yml']) if (!exists(f)) fail(`缺部署件 ${f}`);
+for (const f of ['.nojekyll', 'robots.txt', 'sitemap.xml', 'feed.xml', 'llms.txt', '.github/workflows/deploy.yml']) if (!existsExact(f)) fail(`缺部署件 ${f}`);
 for (const f of ['sitemap.xml', 'feed.xml', 'llms.txt']) {
   const t = fs.readFileSync(path.join(ROOT, f), 'utf8');
   for (const m of t.matchAll(/https?:\/\/[^/\s"<>)]+(\/[^"<>\s)]*)/g)) {
     let rel = m[1]; try { rel = decodeURIComponent(rel.split('#')[0].split('?')[0]); } catch { /* 原样 */ }
     if (SITE_PATH ? !rel.startsWith(SITE_PATH) : !rel.startsWith('/')) continue;
     rel = rel.slice(SITE_PATH.length);
-    if (rel && !exists(rel)) fail(`${f}: 指向不存在的文件 → ${m[0]}`);
+    if (rel && !existsExact(rel)) fail(`${f}: 指向不存在的文件（按精确大小写比对）→ ${m[0]}`);
   }
 }
 
