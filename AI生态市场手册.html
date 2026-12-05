@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/AI%E7%94%9F%E6%80%81%E5%B8%82%E5%9C%BA%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="28 章深度拆解：给几亿个 AI Agent 卖工具和服务。Skills、MCP、Loop 与 Graph 工作流、个人智能体、AI 工程师服务——2026 年五大市场（Claude Skills、skills.sh、Codex 插件、Cline、MCP 注册表）的准入、分成与打法，从造铲子到卖铲子">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 生态市场手册》 · 28 章深度版 · 2026-11","alternateName":"AI生态市场手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AI%E7%94%9F%E6%80%81%E5%B8%82%E5%9C%BA%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AI%E7%94%9F%E6%80%81%E5%B8%82%E5%9C%BA%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：给几亿个 AI Agent 卖工具和服务。Skills、MCP、Loop 与 Graph 工作流、个人智能体、AI 工程师服务——2026 年五大市场（Claude Skills、skills.sh、Codex 插件、Cline、MCP 注册表）的准入、分成与打法，从造铲子到卖铲子","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI流量手册.html">《AI 流量手册》</a> · <a href="AI编程从零到接单手册.html">《AI 编程接单手册》</a> · <a href="AIAgent自动化变现手册.html">《AI Agent 手册》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分生态与市场：Agent 生态全景、五大市场横评、MCP 协议最小课、Skills 与提示词资产、Loop 与 Graph 的产品形态、变现模式四型，以及「生态里的买家」——谁在为铲子付钱；第二部分造铲子：用 AI 编程做第一个 MCP 服务器、把服务包成工具、Skills 包实战、工作流模板产品化、Graph 编排实战、质量与安全、文档与试用；第三部分卖铲子：五大市场上架实操、开源冷启动、计量收费落地、B2B 定制、个人智能体变现、AI 工程师服务、定价实验；第四部分经营与防线：全成本毛利、平台依赖对冲、知识产权与开源协议、支持维护、从铲子到 SaaS、AI 原生分发（让 Agent 主动找到你的工具）与 90 天上架计划。与《AI 流量手册：GEO 与投流》互为姊妹篇。所有市场规则与分成以 2026-11-08 检索口径为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AI%E7%94%9F%E6%80%81%E5%B8%82%E5%9C%BA%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.2 MB</i></a><a class="dl" href="AI%E7%94%9F%E6%80%81%E5%B8%82%E5%9C%BA%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>8.1 MB</i></a><a class="dl" href="AI%E7%94%9F%E6%80%81%E5%B8%82%E5%9C%BA%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>387 KB</i></a><a class="dl" href="AI%E7%94%9F%E6%80%81%E5%B8%82%E5%9C%BA%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>64 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/AI%E7%94%9F%E6%80%81_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.4 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分生态与市场：Agent 生态全景、五大市场横评、MCP 协议最小课、Skills 与提示词资产、Loop 与 Graph 的产品形态、变现模式四型，以及「生态里的买家」——谁在为铲子付钱；第二部分造铲子：用 AI 编程做第一个 MCP 服务器、把服务包成工具、Skills 包实战、工作流模板产品化、Graph 编排实战、质量与安全、文档与试用；第三部分卖铲子：五大市场上架实操、开源冷启动、计量收费落地、B2B 定制、个人智能体变现、AI 工程师服务、定价实验；第四部分经营与防线：全成本毛利、平台依赖对冲、知识产权与开源协议、支持维护、从铲子到 SaaS、AI 原生分发（让 Agent 主动找到你的工具）与 90 天上架计划。与《AI 流量手册：GEO 与投流》互为姊妹篇。所有市场规则与分成以 2026-11-08 检索口径为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 生态 → 造 → 卖 → 经营</div></div>
@@ -390,14 +465,14 @@
       <div class="hbar-row"><span>2025 年</span><div class="hbar-track"><div class="hbar-fill" style="width:100%"></div></div><span class="hbar-val">37.0</span></div>
       <div class="cap">图注：口径为 Menlo Ventures 企业调查（495 名美国企业决策者，调查时间 2025-11-07 至 11-25）· 来源：Menlo Ventures《2025: The State of Generative AI in the Enterprise》· 检索日期 2026-11-08</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>指标</th><th>数值</th><th>口径与来源</th></tr>
       <tr><td>企业部署中「真 Agent」占比</td><td>16%（创业公司 27%）</td><td>Menlo Ventures，2025-12 发布</td></tr>
       <tr><td>大型组织正在规模化部署 Agent</td><td>40%</td><td>McKinsey State of AI（2026 年版）</td></tr>
       <tr><td>AI 用例外购（买而非自建）比例</td><td>76%</td><td>Menlo Ventures</td></tr>
       <tr><td>PLG 渠道占 AI 应用支出</td><td>27%（传统软件约 7%）</td><td>Menlo Ventures</td></tr>
       <tr><td>AI Agent 市场规模（2026 年估算）</td><td>约 109 亿美元</td><td>Grand View Research</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">报告口径：</span>Menlo Ventures 指出，76% 的 AI 用例是「买来的而非自建的」，而 2024 年自建与外购还是对半开；AI 产品的成交进入生产环境的比例（47%）也接近传统 SaaS（25%）的两倍。对工具卖家来说，这两句话翻译过来是：企业不缺想法，缺的是能买来就用的东西，而且买了真的会部署。</blockquote>
   </div>
 
@@ -487,14 +562,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>一张表看懂五大市场</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备上架的卖家</span></div></div>
     <p>先说结论：截至 2026-11-08 检索到的政策口径，<b>五个市场都没有公开的「上架即抽成」标准模式</b>——除了 GPT Store 存在仅限早期伙伴、按用户参与度结算的回报计划外，其余四家的官方目录都只做分发，不碰钱。收款动作发生在你自己的服务、订阅或客户合同里。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>市场</th><th>运营方</th><th>准入门槛</th><th>审核</th><th>官方分成</th><th>流量 / 规模口径</th></tr>
       <tr><td>Claude Skills / Claude Code 插件市场</td><td>Anthropic</td><td>零门槛：一个含 SKILL.md 的文件夹即可；插件需 .claude-plugin/plugin.json，自建目录只需 marketplace.json</td><td>第三方目录无集中审核；官方目录按平台政策</td><td>无，免费分发</td><td>官方目录随 Claude Code 首次会话自动内置</td></tr>
       <tr><td>skills.sh</td><td>Vercel</td><td>npx skills add 一行命令发布（GitHub 仓库）</td><td>无人工审核，按总安装量排名</td><td>无，目录性质</td><td>2026-09 报告口径：约 100 万个技能、近 2.8 亿次安装</td></tr>
       <tr><td>OpenAI：GPT Store 与 Codex 插件</td><td>OpenAI</td><td>GPT Store 需 builder profile（验证域名等）；Codex 插件经 CLI 打包 + marketplace add</td><td>发布前自动政策检查，可申诉</td><td>GPT Store 有按参与度的创作者回报，但官方帮助文档（2025-09 更新）明确：未向更多用户扩展；金额区间官方未公开，暂无可核实数据</td><td>累计创建超 300 万个 GPT，公开在架曾统计约 15.9 万个（seo.ai 统计，2024-04 口径）</td></tr>
       <tr><td>Cline MCP Marketplace</td><td>Cline</td><td>提交 MCP server 元数据即可收录</td><td>平台侧维护；官方细则未完全公开</td><td>无，免费分发</td><td>Cline 官网自称 1100 万+ 开发者使用</td></tr>
       <tr><td>MCP Registry 与第三方目录</td><td>MCP 项目 / PulseMCP 等</td><td>自报 server 元数据（server.json）</td><td>社区可标记垃圾、恶意代码、冒充并下架</td><td>无</td><td>PulseMCP 目录约 2.2 万个 server（2026-11 检索）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">政策原文：</span>OpenAI 帮助中心在「Sharing and publishing GPTs」中明确：个人账户（Free、Go、Plus、Pro）已不能创建或发布新的 GPT，发布到 Store 还要完成含「已验证域名」的 builder profile——消费者侧入口在收紧，这是选市场前必须知道的现状。</blockquote>
   </div>
 
@@ -535,14 +610,14 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🎯</span><h3>按产品类型选市场：决策表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>你要卖的东西</th><th>首选</th><th>备选</th><th>一句话理由</th></tr>
       <tr><td>开发者的流程自动化技能（测试、发布、审查）</td><td>skills.sh + Claude Code 插件</td><td>Codex 插件</td><td>装机量可见、可跨 Agent 复用</td></tr>
       <tr><td>面向企业的工具与连接器</td><td>Codex 插件</td><td>MCP Registry + 企业私有子注册表</td><td>企业治理是官方主推场景，竞争者尚少</td></tr>
       <tr><td>把自有 API 变成 Agent 能用的服务</td><td>官方 MCP Registry 收录</td><td>PulseMCP、Cline Marketplace</td><td>目录负责被发现，调用与计费留在你自己的服务</td></tr>
       <tr><td>风格与知识类轻资产（第 04 章）</td><td>Claude Skills + skills.sh</td><td>GitHub 仓库直发</td><td>渐进披露适合内容型资产，发布成本几乎为零</td></tr>
       <tr><td>面向消费者的小工具</td><td>暂缓 GPT Store（个人账户已停发新 GPT）</td><td>改为服务 Agent 用户而非终端用户</td><td>入口收紧，政策风险高于收益</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>组合策略也成立：同一个资产可以「skills.sh 冲装机量、Claude Code 插件做深度、MCP Registry 收服务」，三处共享同一套仓库与文档，边际成本很低。变现路径拆开看是三种：目录引流 + 自有服务收费（五个市场通用）；企业定制合同（Codex 插件与私有 MCP Registry 场景）；把技能作为增值包绑定到咨询交付里。没有哪个市场会替你收钱——把收款与授权流程建在自己的产品里，是五个市场通用的前提。</p>
     <ul>
       <li>上架前重读一遍该市场的当期政策页（本表口径检索于 2026-11-08，政策随时会变）；</li>
@@ -614,14 +689,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">📡</span><h3>两种传输与一次握手</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：要动手写 server 的人</span></div></div>
     <p>规范当前定义了两种标准传输，其余（如旧版 HTTP+SSE）已废弃：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>stdio</th><th>Streamable HTTP</th></tr>
       <tr><td>进程形态</td><td>客户端把 server 当子进程启动</td><td>server 是独立进程，可服务多个客户端</td></tr>
       <tr><td>消息通道</td><td>stdin 读入 / stdout 写出，按行分隔</td><td>单一 MCP endpoint，POST 发消息、GET 开 SSE 监听</td></tr>
       <tr><td>日志纪律</td><td>stdout 只准写 MCP 消息，日志必须走 stderr</td><td>HTTP 响应之外可正常写 stdout</td></tr>
       <tr><td>会话与版本</td><td>进程即会话；版本由握手或每请求 _meta 声明</td><td>Mcp-Session-Id 头 + MCP-Protocol-Version 头</td></tr>
       <tr><td>适用场景</td><td>本地、单用户、低延迟工具</td><td>远程、共享、托管型服务</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>握手分两个时代，这是 2026 年最重要的版本变化：<b>Legacy（2025-11-25 及更早）</b>用 initialize 请求协商能力与版本，客户端再回一条 initialized 通知才进入正常工作；<b>Modern（2026-07-28 起）</b>取消了握手，每个请求自带 _meta 协议版本元数据，客户端可以先调 server/discover 探明服务器支持哪些版本，版本不被支持就收到 UnsupportedProtocolVersionError（错误码 -32022）并列出可用版本。旧版 HTTP+SSE 传输自 2025-03-26 版规范起被 Streamable HTTP 取代。</p>
     <ul>
       <li>stdio 三条铁律：消息按行分隔且不得内嵌换行；server 不得向 stdout 写任何非 MCP 消息（print / console.log 会直接毁掉协议流）；stderr 随便用。</li>
@@ -633,22 +708,22 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔬</span><h3>一个最小 server 的解剖（官方天气示例）</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：会一点编程</span></div></div>
     <p>官方快速上手教程用 Python 写了一个天气 server，暴露 get_alerts 和 get_forecast 两个工具。把完整的 30 行代码拆成骨架，其实只有四步：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>代码（官方教程 Python 示例）</th><th>它在干什么</th></tr>
       <tr><td>mcp = MCPServer("weather")</td><td>创建 server 实例，名字会出现在 serverInfo 里，供客户端识别</td></tr>
       <tr><td>@mcp.tool() 装饰 async def get_alerts(state: str) -&gt; str</td><td>注册工具：类型注解和 docstring 会被 SDK 自动转成 inputSchema 与 description，模型靠它们决定何时调用</td></tr>
       <tr><td>return "\n---\n".join(alerts)</td><td>工具返回文本 content；也可以返回带 outputSchema 的 structuredContent</td></tr>
       <tr><td>mcp.run(transport="stdio")</td><td>以 stdio 传输启动，等待宿主应用把自己作为子进程拉起</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>跑起来之后两件事：一是在客户端注册——Claude Desktop 的 claude_desktop_config.json 里加一段 mcpServers 配置，写明启动命令与绝对路径；二是用官方 Inspector 自测，2026-07-28 版文档给出的命令是 npx @modelcontextprotocol/inspector --cli node build/index.js --protocol-era modern --method tools/list，注意 Inspector 默认走 legacy 时代，modern 和 legacy 各跑一遍才算验证完整。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>规范版本</th><th>关键变化</th></tr>
       <tr><td>2024-11-05</td><td>首发版本；HTTP+SSE 传输</td></tr>
       <tr><td>2025-03-26</td><td>Streamable HTTP 取代 HTTP+SSE</td></tr>
       <tr><td>2025-06-18</td><td>stdio + Streamable HTTP 双传输定型；HTTP 请求要求带 MCP-Protocol-Version 头</td></tr>
       <tr><td>2025-11-25</td><td>一周年版（Legacy 时代的终点）</td></tr>
       <tr><td>2026-07-28</td><td>Modern：取消 initialize 握手，每请求 _meta 带版本，新增 server/discover 与扩展机制（Tasks、Skills over MCP、MCP Apps）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三个最容易踩的坑：Java 与 Kotlin SDK 的稳定版目前停在 2025-11-25，只能服务 legacy 客户端；写 stdio server 时 print 调试是头号事故来源；工具名建议 1–128 个字符、只含字母数字下划线连字符和点，且大小写敏感。官方教程还要求 Python 用 3.10+ 与 MCP SDK 2.0+。</p>
     <p>把 description 当产品文案来写：它是模型决定「用不用你」的核心依据，要写清输入输出、单位与限制——官方示例特意注明天气 API 只支持美国地区。协议细节同样值得照做：无参数工具的 inputSchema 推荐显式声明为只接受空对象；需要跨调用保持状态时，规范建议返回显式句柄（如订单号、购物车 ID）并在描述里写明有效期，而不是依赖连接状态——协议本身不保证会话。</p>
     <blockquote class="xq">💬 <span class="who">官方提醒：</span>规范在安全章节写明，MCP 本身无法在协议层强制安全原则——同意流程、访问控制、审计日志都是实现者的责任。把它写进你的交付清单，就是服务型卖家的加分项。</blockquote>
@@ -700,7 +775,7 @@
       <div class="cap">图注：三阶段依据 agentskills.io 官方标准页；行数与 token 预算依据 Claude Code 官方文档 · 检索日期 2026-11-08</div>
     </div>
     <p>Claude Code 文档给出的硬约束，做产品前要背下来：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>约束</th><th>数值 / 规则</th><th>对你意味着什么</th></tr>
       <tr><td>description + when_to_use</td><td>合计截断到 1,536 字符</td><td>这是你的「货架文案」，前一句话决定被不被选中</td></tr>
       <tr><td>SKILL.md 长度</td><td>建议 500 行以内</td><td>长内容拆进 references/，正文只留流程主干</td></tr>
@@ -708,7 +783,7 @@
       <tr><td>加载优先级</td><td>企业级 &gt; 个人 ~/.claude/skills/ &gt; 项目 .claude/skills/</td><td>同名冲突会被覆盖，发布前查重</td></tr>
       <tr><td>保留名</td><td>synced、anthropic-skills</td><td>不能用这两个名字建自己的技能</td></tr>
       <tr><td>跨平台分发字段</td><td>仅 name、description、license、compatibility、metadata、allowed-tools</td><td>其余 Claude Code 扩展字段在打包上传时会报硬错误</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>Anthropic 工程博客强调，技能与 MCP server 是互补关系——技能可以教 Agent 如何使用外部工具，甚至编排一次涉及多个 MCP 调用的工作流。这意味着「技能 + server」的组合产品是官方认可的方向。</blockquote>
   </div>
 
@@ -824,13 +899,13 @@
       <li><b>Dify / Coze 应用——卖「AI 应用与行业模板」</b>。Dify Cloud 专业版 $590/工作区/年，含每月 5,000 条消息额度；免费 Sandbox 一次性 200 条消息。Coze 免费档每日 10 credits，Premium 档 $19/月、Premium Plus 档 $39/月（官网为动态页面，以当期为准；检索 2026-11-08）。在这类平台上你卖的是搭好的 agent 应用、垂直行业模板和持续运营服务。</li>
       <li><b>LangGraph 代码项目——卖「企业级 agent 工程」</b>。开源框架可免费自部署，它的持久化、人在回路审批、记忆与流式输出正是企业客户愿意签单的工程能力。典型交付形态是按项目或按年维护收费的定制 agent 系统（定价见第 06 章授权与托管两型）。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台 / 框架</th><th>形态</th><th>许可与自部署</th><th>云服务公开定价（检索 2026-11-08）</th><th>个人卖家切入点</th></tr>
       <tr><td>n8n</td><td>可视化工作流</td><td>Sustainable Use License：自用免费，禁止转售/白标/SaaS 化</td><td>Starter €20/月（年付，2.5K 执行）；Pro €50/月（10K 执行）</td><td>给企业搭自动化流程、卖模板与培训</td></tr>
       <tr><td>Dify</td><td>LLM 应用开发平台</td><td>社区版可自部署（遵其开源许可），商业授权属企业版</td><td>Professional $590/工作区/年；Team $1,590/年</td><td>行业知识库问答、客服 agent 交付</td></tr>
       <tr><td>Coze（扣子）</td><td>Bot/工作流搭建平台</td><td>闭源云平台，免费档可用</td><td>Premium $19/月；Premium Plus $39/月</td><td>轻量 bot 与内容自动化模板</td></tr>
       <tr><td>LangGraph</td><td>代码级图编排框架</td><td>开源，可自部署（详见其仓库）</td><td>框架本身免费，无云订阅价</td><td>企业定制 agent 项目与维护合同</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>两条红线要记住</b>：一是不要把 n8n 多租户包装成自己的 SaaS 卖——那是许可明确限制、需要找 n8n 签商业协议的领域；二是给客户报价前先算清模型 API 用量这笔变动成本，一次 loop 跑十轮和一次调用，成本差一个数量级（定价方法见第 06 章）。</p>
     <p>交付定价怎么谈？用 n8n 做自动化的通行做法是按「流程条数 + 维护费」收费：搭建收一次性项目费，上线后按月收保障费——因为客户真正的痛点是流程坏了没人修。在 Dify、Coze 上做模板与插件生意前，先读一遍平台的开发者条款：能否商用、是否抽成，各平台规则不同且会随时调整，封装第三方平台时遵守其服务条款是底线。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>n8n 许可页原文（意译）：「你现在可以自由提供商业咨询或支持服务（例如为客户搭建 n8n 工作流），无需另行取得许可协议」——但「仅限内部业务目的使用或修改本软件」。（来源：n8n Community License 文档，检索 2026-11-08）</blockquote>
@@ -865,14 +940,14 @@
       <li><b>授权（license）</b>：一次性或按年买断使用权。开源项目的商业版、企业内网私有化部署、白标授权都属此类。n8n 的 Sustainable Use License 是典型设计：自用与咨询服务免费，转售/白标/SaaS 化平台本身需另签商业协议——「卖使用权」的边界写在许可证里。</li>
       <li><b>托管（hosted/managed）</b>：替客户跑起来、保可用性，收月费加用量。Supabase 把「Postgres+鉴权+存储」托管成 $25/月起步；个人卖家的「部署+运维+培训」打包年费也归这里。托管卖的是省心，定价里要计入你的运维时间。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>计量</th><th>订阅</th><th>授权</th><th>托管</th></tr>
       <tr><td>计费单位</td><td>token / 次数 / 事件</td><td>每月 / 每年</td><td>一次性或按年买断</td><td>月费 + 用量</td></tr>
       <tr><td>收入可预测性</td><td>低，随用量波动</td><td>高</td><td>高，单笔金额大</td><td>中高</td></tr>
       <tr><td>典型客户</td><td>开发者、API 调用方</td><td>个人、小团队</td><td>企业、集成商</td><td>企业、非技术客户</td></tr>
       <tr><td>公开口径示例</td><td>Claude API：Sonnet 档 $3/$15 每百万 tokens</td><td>Copilot Pro $10/月；Cursor Pro $20/月</td><td>n8n：自用免费，商用转售需商业协议</td><td>Supabase Pro $25/月起，含 $10 算力额度</td></tr>
       <tr><td>收款基础设施</td><td>计量引擎 + 账单（Stripe Meters）</td><td>订阅管理（Stripe Billing 等）</td><td>合同 + 发票（可走 MoR）</td><td>云资源 + 用量封顶</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>四型可以叠加：开源核心加商业授权（open-core）、订阅加超额计量（Copilot 的 premium requests 用超后升级档位）都是成熟组合。先跑通一种，再谈组合。</p>
     <p>落地细节决定成败：计量单位要选客户<b>看得懂</b>的——对非技术客户按「次」「文件数」计价，token 只对开发者透明；订阅阶梯至少做三档（免费体验、个人主力、团队协作），让升级路径自然发生；授权谈判的通行结构是「初始买断 + 年度维护费」，后者才是长期现金流的来源。</p>
   </div>
@@ -949,14 +1024,14 @@
       <li><b>开发者（工具预算）</b>：JetBrains《State of Developer Ecosystem 2025》显示，85% 的开发者日常使用 AI 工具，62% 至少依赖一款 AI 编码助手 / Agent / 编辑器。他们为自己的效率付费，客单价集中在 $10-40/月（Copilot Pro $10、Copilot Business $19/席、Cursor Pro $20），决策以天计。</li>
       <li><b>个人用户（订阅预算）</b>：为「替我干完这件事」付费，价格锚点同样在 $10-20/月（Cursor Pro $20、Coze Premium $19）。他们是产品口碑与冷启动的来源，通常不是收入的终点。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>企业</th><th>开发者</th><th>个人用户</th></tr>
       <tr><td>预算从哪来</td><td>净新增 AI 预算（增量中 55%）+ 既有软件预算（22%）</td><td>个人或团队的工具/效率预算</td><td>个人订阅预算</td></tr>
       <tr><td>典型关卡</td><td>部门发起 → IT/安全评审（SOC 2 报告、AI 数据问卷）→ 采购/法务签约</td><td>官网 + 文档 + 免费试用，信用卡即买</td><td>价格与口碑，信用卡即买</td></tr>
       <tr><td>决策速度</td><td>慢，需 POC 与评审（以周计）</td><td>快（以天计）</td><td>极快（分钟级）</td></tr>
       <tr><td>硬门槛</td><td>SOC 2 Type II、数据处理协议、AI 治理问答</td><td>接入体验、文档质量</td><td>价格、易用性</td></tr>
       <tr><td>适合卖什么</td><td>授权 + 私有化部署 + 维护合同</td><td>开发者工具订阅、模板、API</td><td>轻量订阅、一次性工具</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>企业 AI 部署支出轨迹（Menlo Ventures 估算）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="2023 至 2026 年企业 AI 部署支出柱状图，对数刻度示意">
         <line x1="60" y1="60" x2="760" y2="60" stroke="#e7e3d8" stroke-dasharray="4 4"/>
@@ -1087,13 +1162,13 @@
       <li>看日志定位：mcp.log 记录连接问题，mcp-server-服务器名.log 是该服务器的 stderr 输出；</li>
       <li>在命令行手动跑一遍启动命令——能复现错误，就直接修，别隔着客户端猜。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>官方 Python SDK</th><th>FastMCP（Python 框架）</th><th>官方 TypeScript SDK</th></tr>
       <tr><td>安装</td><td>uv add "mcp[cli]"（Python 3.10+，SDK 2.0.0+）</td><td>安装 fastmcp（曾于 2024 年成为官方 Python SDK 基础，现为独立框架）</td><td>npm install @modelcontextprotocol/server zod（Node 20+）</td></tr>
       <tr><td>定义工具</td><td>@mcp.tool() 装饰函数，注解+docstring 自动生成 schema</td><td>同风格装饰器，附带客户端、组合等框架能力</td><td>McpServer.registerTool + zod schema</td></tr>
       <tr><td>运行</td><td>mcp.run(transport="stdio")</td><td>框架入口运行</td><td>serveStdio(createServer) 后 npm run build</td></tr>
       <tr><td>适合</td><td>已有 Python 技能、求快</td><td>想要更多现成能力的 Python 开发者</td><td>npm 生态、前后端同栈</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1194,14 +1269,14 @@
     <div class="cap">图注：MCP 规范演进时间线 · 口径为规范页面标注的版本日期 · 来源 modelcontextprotocol.io 与 MCP 官方博客 · 检索 2026-11-08</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>出了什么错</th><th>该怎么返回</th><th>模型能否自纠</th><th>依据</th></tr>
     <tr><td>工具名不存在 / 请求畸形</td><td>JSON-RPC 协议错误（如 -32602）</td><td>较难，客户端可决定是否告知模型</td><td>规范 Error Handling</td></tr>
     <tr><td>参数校验失败（日期格式、越界）</td><td>isError: true + 可行动说明（含当前正确示例）</td><td>能，改参数重试</td><td>规范 Error Handling 示例</td></tr>
     <tr><td>上游 API 429 / 5xx</td><td>isError: true + 建议等待与重试间隔</td><td>能（配合幂等设计）</td><td>规范 + 封装层自设退避</td></tr>
     <tr><td>状态句柄过期</td><td>isError: true，提示重新创建句柄</td><td>能，重建即可</td><td>规范 Stateful Tools</td></tr>
     <tr><td>调用超过十几秒</td><td>客户端实现超时；长任务改句柄 + 轮询</td><td>—</td><td>规范 Security Considerations</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://modelcontextprotocol.io/specification/draft/server/tools" target="_blank">MCP 规范 · Tools（draft，2026-11-08 检索）</a>
@@ -1269,13 +1344,13 @@
     <div class="cap">图注：安装量为 skills.sh 首页榜单页面显示数字（页面 All Time 视图另标注 1,284,824，未细分口径）· 榜单按真实安装量排序 · 来源 skills.sh · 检索 2026-11-08</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>分发渠道</th><th>形态</th><th>计量 / 排序</th><th>要点</th></tr>
     <tr><td>skills.sh</td><td>开放目录 + CLI（npx skills add）</td><td>真实安装量排行榜</td><td>页面列明支持 20 个 agent 客户端（Claude Code、Cursor、Codex 等）</td></tr>
     <tr><td>anthropics/skills</td><td>官方示例 GitHub 仓库</td><td>PR 收录</td><td>官方背书，适合先发亮相</td></tr>
     <tr><td>Claude Code 插件市场</td><td>marketplace.json 自建目录</td><td>自建</td><td>官方文档提供创建/托管指引</td></tr>
     <tr><td>platform.claude.com Skills API</td><td>平台内上传</td><td>应用内使用</td><td>打包时 frontmatter 仅允许 6 个键</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://agentskills.io" target="_blank">Agent Skills 开放标准官网（2026-11-08 检索）</a>
@@ -1350,12 +1425,12 @@
     <div class="cap">图注：Dify Marketplace 插件安装量（页内显示数字）· 来源 marketplace.dify.ai · 检索 2026-11-08</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>路径</th><th>上架方式</th><th>官方写明的变现口径</th><th>关键限制</th></tr>
     <tr><td>n8n 模板库</td><td>创作者计划（Verified Creator）</td><td>联盟佣金 30%，限 n8n Cloud 订阅、首年 12 个月；无按模板付费</td><td>Sustainable Use License 限制转售软件本身；PayPal 月结满 €100 起付</td></tr>
     <tr><td>Dify Marketplace</td><td>Creator Center 提交 / 应用内发布 / .difypkg 评审</td><td>页面未展示统一分成比例，以 Creator Center 当期政策为准</td><td>插件需评审；DSL 注意平台版本兼容</td></tr>
     <tr><td>自营渠道</td><td>自有网站/商店自由定价</td><td>收入全归自己，平台抽成视渠道而定</td><td>流量自担；需自行处理交付与售后</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://n8n.io/workflows/" target="_blank">n8n 模板库（14,004 个模板，2026-11-08 检索）</a>
@@ -1448,14 +1523,14 @@
     <div class="cap">图注：结构示意 · 机制依据 LangGraph 官方 Interrupts / Checkpointers 文档 · 检索 2026-11-08</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>维度</th><th>LangGraph（代码框架）</th><th>n8n（低代码平台）</th><th>Dify（LLM 应用平台）</th></tr>
     <tr><td>交付物</td><td>代码模板 / 服务（MIT）</td><td>workflow JSON 模板</td><td>DSL .yml / .ifpkg</td></tr>
     <tr><td>状态与中断</td><td>checkpointer + interrupt()，可精确到节点内</td><td>平台内置等待 / 重试</td><td>应用内变量与会话管理</td></tr>
     <tr><td>回环与动态路由</td><td>条件边 + Send/Command，任意回环</td><td>节点连线为主</td><td>工作流编排能力内</td></tr>
     <tr><td>适合买家</td><td>工程师团队、需审计与人工把关</td><td>低代码用户、跨 SaaS 自动化</td><td>快速搭建 LLM 应用</td></tr>
     <tr><td>参考数据（2026-11-08）</td><td>44,641 stars · MIT · v1.0（2025-10-22）</td><td>模板库 14,004 个</td><td>插件装机体量见第 11 章</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://www.langchain.com/blog/langchain-langgraph-1dot0" target="_blank">LangChain 官方博客：LangGraph 1.0 发布（2025-10-22）</a>
@@ -1534,7 +1609,7 @@
       <div class="cap">图注：依据 MCP Tools 规范 Security Considerations 与官方安全最佳实践整理的流程示意（非统计数据） · 来源：modelcontextprotocol.io · 检索日期 2026-11-08</div>
     </div>
     <p>规范要求折算成动作之后，可以直接逐行对照自查：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对象</th><th>规范原文（MUST / SHOULD）</th><th>你要做的动作</th></tr>
       <tr><td>服务器</td><td>校验所有工具输入</td><td>inputSchema 严格校验，参数白名单，拒绝超范围值</td></tr>
       <tr><td>服务器</td><td>实施访问控制</td><td>每个工具独立最小 scope 令牌，可单独吊销</td></tr>
@@ -1545,7 +1620,7 @@
       <tr><td>客户端</td><td>传给模型前校验结果</td><td>结构化结果先过 outputSchema，失败即丢弃</td></tr>
       <tr><td>客户端</td><td>工具调用设超时</td><td>超时上限可配置，超时后释放资源并明确报错</td></tr>
       <tr><td>客户端</td><td>记录调用日志供审计</td><td>工具名 / 参数摘要 / 结果状态 / 时间戳入库</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1628,12 +1703,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎁</span><h3>试用与免费额度：够跑通一次完整任务</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：做托管服务 / 收费工具的你</span></div></div>
     <p>免费额度的设计原则只有一句话：<b>让用户免费跑通一次完整任务，而不是免费跑十次半途而废</b>。跑不通的试用不产生信任，只产生弃用。具体执行：不要求信用卡；额度上限要能覆盖你的单位成本（衔接第 22 章全成本毛利）；用完给可读的提示与升级入口，而不是一个 402 错误码。看看三个主流产品的真实设计（数字为各官方页面口径，检索日期 2026-11-08，随时可能调整）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>产品</th><th>免费额度（官方口径）</th><th>额度设计思路</th></tr>
       <tr><td>GitHub Copilot Free</td><td>每月 <b>2,000 次代码补全 ＋ 50 次聊天</b>，需登录 GitHub 账号</td><td>月度额度，按「高频低成本动作」与「低频高价值动作」分开计</td></tr>
       <tr><td>Gemini CLI 免费档</td><td>Google 账号登录 <b>1,000 次/日</b>；API key 免费档 <b>250 次/日</b>（仅 Flash 模型）</td><td>按日滚动，登录方式决定档位，引导用户绑定账号</td></tr>
       <tr><td>OpenRouter :free 模型</td><td>无充值 <b>50 次/日</b>；累计充值 $10 后 <b>1,000 次/日</b>；限 20 次/分钟</td><td>充值解锁配额，一次性小额付费即可提额</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>给 Agent 开发者的差异化注意</b>：如果你的工具本身调 LLM，免费额度烧的是模型费；把「免费演示」放在 README 里的静态示例（已录好的输入输出），把「活体试用」留给注册用户——成本结构完全不同。</li>
       <li><b>额度提示要提前</b>：剩 20% 时就提示，而不是用完后报错；官方 OpenRouter 文档也写明超限返回 429——如果你封装它，要在自己的错误信息里把这个 429 翻译成人话（见下一卡）。</li>
@@ -1675,14 +1750,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>五大市场一张表：先看清再交材料</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备发布第一个工具的你</span></div></div>
     <p>五大市场没有统一的「上传按钮」。有的市场是<b>自助元数据库</b>（MCP 注册表），有的是<b>官方目录审核制</b>（Anthropic 插件目录、OpenAI 插件），有的靠<b>人工 issue 审核</b>（Cline），还有的<b>根本没有提交入口</b>——skills.sh 靠安装遥测自动上榜。先弄清楚你要交的到底是什么：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>市场</th><th>上架的是什么</th><th>提交方式（2026-11-08 官方口径）</th><th>审核机制</th><th>费用 / 分成</th></tr>
       <tr><td><b>Claude 插件目录</b></td><td>插件（打包 skills、命令、agents、MCP）</td><td>自建 marketplace 仓库，或提交 Anthropic 官方目录（claude-plugins-official 表单）</td><td><b>claude plugin validate</b> 机器校验＋官方目录人工收录</td><td>免费收录；<b>暂无公开分成数据</b></td></tr>
       <tr><td><b>skills.sh</b></td><td>SKILL.md 技能</td><td>无需提交：技能放进公开 git 仓库，被 <b>npx skills add</b> 安装后自动上榜</td><td>无人工审核；榜单按安装量排序</td><td>免费；<b>暂无公开分成数据</b></td></tr>
       <tr><td><b>OpenAI Codex 插件</b></td><td>插件（skills ＋ MCP 服务器 ＋ 可选界面）</td><td>打包 ZIP → 提交门户 → 自动检查 → 人工审核</td><td>权限声明、审核材料、MCP 检查、测试用例</td><td>暂无公开分成数据，以官方当期政策为准</td></tr>
       <tr><td><b>Cline MCP 市场</b></td><td>MCP 服务器</td><td>GitHub issue ＋ 提交模板（仓库链接、400×400 PNG logo、加入理由、自测确认）</td><td>团队人工审核，数天内</td><td>免费收录；<b>暂无公开分成数据</b></td></tr>
       <tr><td><b>MCP 官方注册表</b></td><td>server.json 元数据（指向 npm/Docker/远程 URL）</td><td><b>mcp-publisher</b> CLI：初始化 → 验证所有权 → GitHub/DNS 认证 → 发布</td><td>机器校验＋命名空间验证＋人工下架政策（注册表处于 preview）</td><td>免费</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>读表的两个提醒：MCP 注册表只是<b>元数据层</b>，不承载代码也不做安全扫描（官方把扫描交给 npm/PyPI 等包仓库和下游市场）；skills.sh 的榜单数据是公开的安装遥测——榜首 find-skills 显示安装量 4.3M（2026-11-08 快照），这就是「零提交入口」市场里的硬通货。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「我们团队的目标是在几天内完成提交审核。」——Cline mcp-marketplace 仓库 README（2026-11-08 检索），原文为英文，此处为转述翻译。</blockquote>
   </div>
@@ -1793,12 +1868,12 @@
     </div>
     <p>它给的最重要的反直觉数据是<b>捐赠失灵</b>：六个月只收到六笔 5 美元的捐赠，同期托管云产品从 400 美元涨到 8,500+ 美元 MRR。结论：开源代码负责引流与信任，<b>托管服务与授权才是收入</b>。</p>
     <p>Cal.com 走的是经典 open core：<b>核心代码 AGPLv3</b>（2021-09 从 MIT 切换），<b>ee/ 目录下的企业功能用商业许可</b>，自托管企业功能需购买授权；2026-04 又拆出完全去商业化的 MIT 社区版 cal.diy（纯自托管、无托管版，官方明确「商业用途请用 Cal.com」）。它也有教训：社区曾报告 AGPL 代码引入了 EE 许可模块，让自托管者无意中越界（issue CAL-3104）——双许可的边界必须<b>物理隔离</b>，最好拆目录甚至拆仓库。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>开源部分</th><th>商业部分</th><th>教训 / 注意</th></tr>
       <tr><td><b>Cal.com</b></td><td>核心 AGPLv3（2021-09 由 MIT 切换）</td><td>ee/ 目录企业功能（商业许可）；另有纯 MIT 的 cal.diy 社区版</td><td>许可边界要物理隔离；AGPL 代码混入商业模块曾引发自托管合规争议</td></tr>
       <tr><td><b>Plausible</b></td><td>产品全开源（MIT → AGPL），连自家指标都公开</td><td>托管云订阅（2019-05 起步 $64 MRR → 2022-06 $1M ARR）</td><td>捐赠撑不起产品；不投广告，靠内容与社区</td></tr>
       <tr><td><b>你的工具（建议起点）</b></td><td>核心工具开源＋商标保护</td><td>托管版 / 企业功能 / 定制服务</td><td>先跑通「开源引流 → 托管收费」，再考虑双许可</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「捐赠不是一个方案：六个月六笔 5 美元的捐赠，对比云产品从 400 美元涨到 8,500+ 美元 MRR。」——Plausible《How we built a $1M ARR open source SaaS》（2022-06-22），原文为英文，此处为转述翻译。</blockquote>
   </div>
 
@@ -1860,12 +1935,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🌍</span><h3>支付集成与跨境收款：直连还是 Merchant of Record</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备收第一笔美元</span></div></div>
     <p>收款路径的取舍，本质是「低费率＋自己扛合规」还是「高费率＋平台扛合规」。直连支付网关时，你是商户（Merchant of Record）：全球增值税/销售税的注册申报、拒付争议、买家支付客服都归你；MoR 平台把这些全接走，代价是更高的抽成。三条主流路径横向对比（费率均为 2026-11-08 检索，以各平台当期页面为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>费率</th><th>谁是商户</th><th>你省了什么 / 你扛了什么</th></tr>
       <tr><td><b>Stripe 直连</b></td><td>美国账户 2.9% + $0.30 起；国际卡加收 +1.5%、货币转换 +1%（美国定价页口径）。抓取 stripe.com/pricing 实际返回香港页：3.4% + HK$2.35、国际卡 +0.5%、转换 +2%——费率随账户注册地浮动</td><td>你自己</td><td>省：通道费最低、控制力最强。扛：全球税务申报、拒付（香港页争议受理费 HK$85/笔）、买家支付客服</td></tr>
       <tr><td><b>Paddle</b></td><td>5% + $0.50 / 笔结账交易，全包价</td><td>Paddle</td><td>省：代收代缴全球税费、欺诈与拒付处理、买家支持。扛：审核较严，产品页不完整容易被拒</td></tr>
       <tr><td><b>Lemon Squeezy</b></td><td>5% + $0.50（Stripe 旗下）</td><td>Lemon Squeezy</td><td>省：MoR 里上手最快，适合个人开发者。扛：费率同 Paddle，深度功能少于成熟 SaaS 平台</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两个跨境常识。第一，面向海外个人用户的产品，大部分流量是国际卡＋外币结算，实际综合费率要在基础费率上叠加国际卡与转换加收估算——下图的对比按「单笔 $100、本币卡」折算，是下限而不是常态。第二，中国大陆主体无法直接注册 Stripe（据 2026 年多篇中文开发者选型文章汇总口径，未获官方国家列表一手页面）；个人开发者的常见路径是以个人身份入驻 MoR 平台（Paddle 要求护照＋完整的定价页/条款页/退款政策），或先设立香港/美国公司再走直连。提现到大陆银行账户的可行性与手续费，以所选平台支持的收款国家范围为准。</p>
     <div class="chart"><h4>每 $100 订阅付款的通道成本（美元，按基础费率折算下限）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="柱状图：Stripe 美国账户 3.20 美元、Stripe 香港账户 3.70 美元、Paddle 与 Lemon Squeezy 各 5.50 美元">
@@ -1926,12 +2001,12 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🛡️</span><h3>部署位形与数据合规：把合规做成卖点</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：进入报价阶段的你</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>部署位形</th><th>数据在哪</th><th>谁运维</th><th>门槛与要点</th></tr>
       <tr><td><b>公网 SaaS API</b></td><td>你的云</td><td>你</td><td>最轻，但客户数据出域；需签数据处理协议，回答「数据存哪、存多久」</td></tr>
       <tr><td><b>客户 VPC / 专有云</b></td><td>客户租用的云账户</td><td>你远程部署，客户托管</td><td>B2B 主流位形：数据不出客户账户；交付物变成可重复执行的部署脚本</td></tr>
       <tr><td><b>全私有化（含国产模型/本地 GPU）</b></td><td>客户机房</td><td>客户，你做实施与维护</td><td>客单价最高、周期最长；要做版本升级与补丁的长期约定</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>私有 MCP 的技术差异点已经标准化：MCP 官方扩展「Enterprise-Managed Authorization」（企业托管授权，规格版本 2026-07-28，stable）让企业用已有身份提供商（IdP）集中控制谁能访问哪些 MCP 服务器——员工用公司 SSO 凭证登录，由 IdP 按组织策略发放或拒绝令牌，离职时在 IdP 一处吊销、立即对全部客户端生效，并留下可审计的授权记录。把它写进交付清单，等于用官方规格回答了客户安全评审的大部分问题。</p>
     <p>合规底线按法域分两条。中国大陆：面向公众提供生成式 AI 服务（含可编程接口）需履行备案手续，训练数据要有合法来源、涉及个人信息须符合《个人信息保护法》——《生成式人工智能服务管理暂行办法》（七部门 2023-07-13 发布，08-15 施行）原文可查；企业内部使用与面向公众的义务不同，拿不准就在合同里写清双方配合义务。海外客户：欧盟 GDPR 体系下准备好 DPA（数据处理协议）模板与数据驻留说明是入场券。注意：合规不是你的成本项，而是报价项——「可审计、可吊销、数据不出域」每一个词都对应预算。</p>
   </div>
@@ -2031,12 +2106,12 @@
       <li><b>周期性价值回放</b>：每周给用户一封「本周帮你盯了什么、拦了什么」的摘要——监控播报的沉默期是把双刃剑，主动回放才能让沉默被感知为安心。</li>
       <li><b>取消流程给降级档</b>：先给暂停或低配档，再给取消；流失用户做召回邮件比拉新便宜。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>公开产品</th><th>形态</th><th>定价（检索 2026-11-08）</th><th>核心口径</th></tr>
       <tr><td><b>Lindy</b></td><td>个人 AI 助理/自动化</td><td>试用 7 天送 $50 credits；Plus $29.99–49.99、Pro $59.99–99.99、Max $199.99/月</td><td>订阅＋credits 用量池（约 $0.01/credit）</td></tr>
       <tr><td><b>ChatGPT 付费档</b></td><td>平台原生定时任务</td><td>Plus/Pro/Business/Enterprise 多档订阅（价格以官网当期为准）</td><td>通用定时能力收编者；2026-06 全量开放口径</td></tr>
       <tr><td><b>Lumo（Proton）</b></td><td>隐私优先个人助手</td><td>免费档；Plus $12.99/月、年付折合 $9.99/月；Professional $11.99/用户/月（年付）</td><td>隐私当卖点定价的正面样本</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2092,13 +2167,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>四门手艺与作品集：客户买的是交付物</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：会一点编程的你</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>手艺</th><th>客户拿到的交付物</th><th>起步工具 / 依据</th><th>行情参考（检索 2026-11-08）</th></tr>
       <tr><td><b>评估（Evals）</b></td><td>可复跑的评测集＋多模型/多提示词对比报告</td><td>promptfoo（开源）、OpenAI Evals、RAGAS（忠实度/答案相关性/上下文召回等指标）</td><td>企业最常买的第一单：「帮我们搞清哪个模型/提示词更好」</td></tr>
       <tr><td><b>集成</b></td><td>可运维的接入服务：API 编排、MCP 服务器、权限与审计</td><td>MCP 官方规范与注册表</td><td>Upwork AI Engineer 档 $35–60/hr</td></tr>
       <tr><td><b>微调</b></td><td>数据清洗管道＋训练任务＋与基线的评测对比</td><td>各厂商微调 API（按 token 计费）</td><td>英文市场汇总口径 $120–500+/hr（波动大，无一手价卡）</td></tr>
       <tr><td><b>RAG 搭建</b></td><td>检索管道＋切分/嵌入选型报告＋引用式评测</td><td>开源向量库＋RAGAS 指标</td><td>检索质量决定上限；项目制为主</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>四门手艺有一个共同点：<b>交付物必须是客户拿走后还能跑的东西</b>。评估交付评测集而不是「我觉得 A 更好」；RAG 交付可复现的索引与评测脚本而不是一次演示。工具侧用开源组合起步：promptfoo 的官方文档自述支持 50+ 提供商的输出对比、自动化评测与红队扫描，RAGAS 提供 RAG 场景的标准指标——这两样也是你报价单上的「专业感」来源。</p>
     <p>作品集的最小搭法，三步就够：<b>三个 case study</b>，每个固定结构「客户背景一句话 → 你的方案一段 → 可量化结果一行」（没有商业案例就用自建基准：用公开数据集搭一个评测，结论照样可复现）；<b>一个可点开的家</b>：GitHub 仓库保证可复跑，配一篇把过程和坑写透的复盘文；<b>第一单的来源</b>：接单指南的共识是 warm outreach 优先——先列出 50–100 个一度人脉，再谈冷邮件（stack.expert《30 天拿到第一个 AI 咨询客户》的路径：niche 下沉 → 带 case study 的外联 → 免费或折扣 POC 换署名案例）。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>LinkedIn《Jobs on the Rise 2026》把 <b>AI Engineer 列为美国增长最快职位第一名</b>，其数据综述口径显示美国 AI 工程师职位发布量在 2025 年同比增长约 143%（linkedin.com 官方文章，检索 2026-11-08）。需求侧长期向好，但「增长最快」的另一面是供给也在快速涌入——手艺的护城河在垂直行业的评测集与连接器，不在通用技能。</blockquote>
@@ -2157,12 +2232,12 @@
       <text x="150" y="312" font-size="13" fill="#6b7280">刻度：每 25 个百分点 = 300 像素；区间柱 = 深色下限 + 浅色上限</text>
     </svg><div class="cap">图注：免费→付费转化率行业基准区间与 ChartMogul 对 200 个软件产品的跨模式中位数 8%（含 opt-out 试用「可达约 60%」的公开基准上限）· 来源：ChartMogul 转化基准、多来源公开基准汇总 · 检索日期 2026-11-08</div></div>
     <p>对卖「铲子」（MCP 服务器、Skills 包、工作流模板）的你，最实际的推论是：<b>别用永久免费档验证付费意愿，用 30 天全功能试用。</b>工具类产品的买家是带着明确任务来的，试用期能完整覆盖一次真实使用，转化判断比「收藏了再说」的免费档准确得多。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模式</th><th>免费给什么</th><th>收入从哪来</th><th>公开案例（检索 2026-11-08）</th></tr>
       <tr><td>Freemium</td><td>永久免费 + 配额上限</td><td>超配额升级、团队席位</td><td>GitLab.com Free：5 用户 / 400 分钟 / 10 GiB</td></tr>
       <tr><td>Open-core</td><td>核心开源、可自托管</td><td>托管服务 + 企业功能订阅</td><td>Plausible（AGPL 自托管 vs 托管 $9 起）；GitLab CE/EE</td></tr>
       <tr><td>免费试用</td><td>全功能限时开放</td><td>试用期结束转付费订阅</td><td>Plausible 30 天试用、免信用卡</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>独立开发者 Rob Hope 在 Plausible 官网首页的公开评价：「把整个站群的分析全换成了 Plausible……试用开始 1 小时内就成了付费客户。」说明好的试用体验能把决策周期压缩到以小时计（来源：plausible.io 首页用户评价区，检索日期 2026-11-08）。</blockquote>
   </div>
 
@@ -2199,7 +2274,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📒</span><h3>一人公司的全成本表：把每一笔都写在纸上</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>有位独立开发者公开复盘过同时运营 14 个 SaaS 产品的真实月账单：域名约 $15/月、托管约 $0/月（Lovable、Cloudflare、Supabase 免费档撑住）、AI API 是最大变动项 <b>$80–120/月</b>、开发工具 $30–50/月、杂项 $10–20/月，合计 <b>$235–405/月</b>，摊到每个产品约 $25–30/月（Indie Hackers，2026 年 5 月发布，检索日期 2026-11-08）。把他的口径整理成可复用的模板：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>成本项</th><th>公开可核的参考口径（检索 2026-11-08）</th><th>来源</th></tr>
       <tr><td>域名</td><td>.com 约 $9–12/年，多域名折算约 $15/月</td><td>Indie Hackers 复盘（Cloudflare Registrar 口径）</td></tr>
       <tr><td>托管</td><td>Cloudflare Workers 免费档：10 万请求/天、单次 10ms CPU；付费档 $5/月起、含 1,000 万请求/月，超出 $0.30/百万</td><td>Cloudflare Workers 官方定价文档</td></tr>
@@ -2207,7 +2282,7 @@
       <tr><td>AI API</td><td>小产品组合约 $80–120/月；单用户成本中位数 $0.42/月，但重度用户（p99）可达 $34.80/月</td><td>Indie Hackers 公开复盘与 AI 成本讨论（2026）</td></tr>
       <tr><td>开发工具</td><td>AI 编程/编辑器订阅约 $30–50/月</td><td>Indie Hackers 复盘</td></tr>
       <tr><td>支持时间</td><td>无固定账单，按本章第三卡的方法折算成钱</td><td>本章方法 + Indie Hackers 定价讨论</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>支付通道值得单独放大看，因为<b>固定费用对低价订阅的杀伤远比比例费用大</b>。下面用已核实的费率算一笔账：同一份 5% + $0.50 的 MoR 费率，用在 $9 和 $99 的产品上，成本占比差了将近一倍；Stripe 的比例费率更低但不含全球税务合规，选择时别只看百分比：</p>
     <div class="chart"><h4>支付通道费占订阅价的比例（价格越高越薄）</h4><svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Paddle 与 Stripe 在四档订阅价下的通道费占比对比柱状图">
       <line x1="180" y1="35" x2="180" y2="270" stroke="#e7e3d8" stroke-width="1"/>
@@ -2339,7 +2414,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>多平台分发的成本与收益：先算挂在平台上的账</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：已有上架产品</span></div></div>
     <p>「多平台」不是免费的保险，每个平台都是一条要维护的集成线：适配各自的 manifest 格式、审核规则、计量方式，还要各自做一次冷启动。合理顺序是：先在一个平台验证付费（第 16 章冷启动），再把<b>已经跑通的单品</b>复制到第二平台——复制比原创便宜一个数量级。同时要算清楚「留在平台上」的真实成本，比如做 X 生态工具时，API 本身就是按调用计费的：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>X API 操作（pay-per-usage 当期口径）</th><th>单价</th></tr>
       <tr><td>读帖子（Posts: Read）</td><td>$0.005/条</td></tr>
       <tr><td>读用户资料 / 读粉丝列表</td><td>$0.010/条</td></tr>
@@ -2347,7 +2422,7 @@
       <tr><td>发帖（含外链 URL）</td><td>$0.200/次</td></tr>
       <tr><td>读自己账号数据（Owned Reads）</td><td>$0.001/条</td></tr>
       <tr><td>按量计划上限</td><td>300 万条帖子读取/月，超出需企业版</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这类「平台抽通道费」的产品，定价时要把 API 成本当毛利的一部分来设计（方法见第 22 章），并在产品里内置预算上限——X 官方文档本身也提供按账单周期封顶的 spending limit 机制，照做就能避免失控账单。</p>
     <p>GPT Store 的经历是另一记警钟：2024 年 1 月上线时开发者普遍期待分成，但官方的收益分享长期停留在<b>仅限美国开发者的试点</b>，2025 年 9 月官方口径进一步明确不向更多用户扩展。教训很直接：<b>平台承诺的收益分成，在写进你的商业计划之前，默认它不存在。</b></p>
   </div>
@@ -2387,14 +2462,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">📜</span><h3>三大协议对生意的影响：MIT、Apache-2.0、AGPL-3.0</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>选协议前先回答一个问题：<b>你希望陌生人拿你的代码做什么？</b>GitHub 官方的 choosealicense.com 对 MIT 的描述是「简短直接，几乎允许任何人以任何方式使用你的项目」，包括做闭源发行版，Rails、Babel、.NET 都在用它。这很适合「求扩散」的工具；但如果你靠托管版或高级功能收费，就要考虑带条件的协议：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>MIT</th><th>Apache-2.0</th><th>AGPL-3.0</th></tr>
       <tr><td>能否闭源商用</td><td>能，保留版权与许可声明即可</td><td>能，保留版权与 NOTICE 文件</td><td>能，但受网络条款约束（见下）</td></tr>
       <tr><td>专利</td><td>无显式条款</td><td>贡献者显式授予专利许可，含专利报复条款（起诉专利侵权即终止授权）</td><td>属 GPLv3 体系，含专利相关条款</td></tr>
       <tr><td>修改后分发要不要开源</td><td>不用</td><td>不用（需标注修改）</td><td>分发需以同协议开源</td></tr>
       <tr><td>修改后做云服务（SaaS）</td><td>无开源义务</td><td>无开源义务</td><td>须向通过网络交互的用户提供对应源码（第 13 条）</td></tr>
       <tr><td>典型用途</td><td>求最大扩散的库与小工具</td><td>预期企业贡献、担心专利纠纷的项目</td><td>靠托管/服务收费的商业开源产品</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>关键差别在最后一行：GPL 的「分发才触发开源义务」留了一个著名的 <b>SaaS 漏洞</b>——云厂商把改过的软件只放在自己服务器上，从不「分发」，就可以不交源码。AGPLv3 第 13 条（远程网络交互）就是为了堵这个洞：GNU 官方文本要求，修改版的程序必须向所有通过网络与之交互的用户提供获取对应源码的途径。对卖托管服务的一方，这是护城河；对只想「用一下」的企业，这是合规顾虑——两种立场共同决定了协议的选择。</p>
     <ul>
       <li><b>MIT 的代价</b>：任何人（包括云厂商）都可以拿去闭源商用，你不欠他们源码，他们也不欠你任何东西。适合以「被集成」为目标的组件。</li>
@@ -2548,13 +2623,13 @@
       <text x="552" y="282" font-size="12" fill="#6b7280">60 天无回复自动关</text>
     </svg><div class="cap">图注：流程与两个自动关闭时限（8 天 / 60 天）均取自 Traefik 官方贡献者指南的 issue 分诊章节 · 来源：github.com/traefik/contributors-guide · 检索日期 2026-11-08</div></div>
     <p>Traefik 把缺陷优先级分为四级：P0 是「放下手头一切、正在起火」的致命问题，修好才能发版；P1 尽快排入下个版本；P2 是重要的长期项，可跨版本；P3 是锦上添花，欢迎社区认领。一人项目可以把这套简化成支持分级表：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>承接物</th><th>你承诺的时间</th><th>典型场景</th></tr>
       <tr><td>L0 文档自助</td><td>README、FAQ、llms.txt、AGENTS.md</td><td>写一次，永久复用</td><td>安装失败、参数含义、常见报错</td></tr>
       <tr><td>L1 社区 issue</td><td>GitHub Discussions / issue 模板</td><td>每周固定一个分诊时段</td><td>复现报告、功能建议</td></tr>
       <tr><td>L2 私密安全通道</td><td>安全邮箱 / 仓库私密披露流程</td><td>24–72 小时内确认收到</td><td>可被利用的漏洞（不公开 issue）</td></tr>
       <tr><td>L3 付费支持</td><td>定制合同 / 服务线订单</td><td>按合同 SLA</td><td>企业部署、专属集成、紧急修复</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>答疑必须出仓</b>：凡是「怎么配环境」这类问题，答案写进文档后，issue 里只回链接并关闭——这是把 L1 请求压回 L0 的唯一办法。</li>
       <li><b>安全漏洞走 L2</b>：公开 issue 里讨论未修复的漏洞等于给攻击者递刀；在 README 里写清私密披露渠道（呼应第 13 章的安全披露流程）。</li>
@@ -2653,14 +2728,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧱</span><h3>独立站与账号体系的最小搭建</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>最小可用栈只有五件东西：域名、托管、认证、数据库、支付。原则是<b>全用托管服务，一个都不自研</b>——认证尤其不许手搓密码学。下表是 2026-11-08 检索到的官方口径（各家随时调整，上架前重新核对一遍）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>组件</th><th>免费起点（检索 2026-11-08）</th><th>付费起步</th><th>升级触发点</th></tr>
       <tr><td>域名</td><td>—（.com 约 $9–12/年，第 22 章口径）</td><td>—</td><td>立项当天就买，别用子域试运营</td></tr>
       <tr><td>认证</td><td>Supabase Auth：50,000 月活用户；Clerk：每应用 50,000 月度留存用户（MRU，注册后至少隔天再回来的用户，从不回来的永不计费）</td><td>Supabase Pro $25/月（含 100,000 MAU，超出 $0.00325/MAU）；Clerk Pro $25/月（年付 $20/月，超出 $0.02/MRU）</td><td>超过免费额度当月即升，别等宽限期跑完</td></tr>
       <tr><td>数据库</td><td>Supabase 免费档：500MB 数据库、5GB 出口流量；闲置 1 周自动暂停项目</td><td>Pro $25/月：8GB 磁盘、250GB 出口流量、7 天每日备份、付费项目不暂停</td><td>要接支付就必须离开免费档（防暂停）</td></tr>
       <tr><td>托管</td><td>Vercel Hobby：$0、100GB 流量/月、1M CDN 请求——官方明确仅限个人非商业用途</td><td>Pro $20/月：1TB 流量（超出 $0.15/GB 起）、10M CDN 请求</td><td><b>一旦收款就是商业用途，立即转 Pro</b>；Hobby 档不可购买额外用量</td></tr>
       <tr><td>支付</td><td>沿用第 22 章口径：Paddle/Lemon Squeezy 等 MoR 5%+$0.50/笔，或 Stripe 按地区费率</td><td>同左</td><td>卖给企业客户前先确认发票与税务能力</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>先跑通再优化</b>：首月目标只有一个——域名 + Vercel/静态页 + Supabase 认证 + 一条 Stripe Payment Link，让真实用户能注册、能付钱。SEO、多语言、营销页全部往后排。</li>
       <li><b>额度陷阱</b>：免费档最大的坑不是用量，是「非商业条款」和「闲置暂停」——收款用 Hobby 托管违反服务条款，支付接好后的数据库暂停等于生产事故。</li>
@@ -2744,14 +2819,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏪</span><h3>注册表、市场与可见性清单：每一环都有官方入口</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：准备上架</span></div></div>
     <p>第 15 章讲过具体上架步骤，这里讲<b>哪些入口值得占</b>。MCP 官方注册表是 MCP 服务器的中央元数据库，由 Anthropic、GitHub、PulseMCP、Microsoft 等生态主要贡献方支持：服务器元数据用标准化的 server.json 格式，命名空间采用反向 DNS（如 io.github.用户名/服务器名），必须通过 GitHub、DNS 或 HTTP 验证所有权才能发布；注册表本身不扫描代码安全性，而是交给底层包注册表和下游聚合器，并有明确的清理政策处理垃圾与恶意条目（来源：MCP 官方注册表文档，检索日期 2026-11-08）。技能生态这边，Vercel 的 skills.sh 自称「Agent Skills 目录」，一行 <b>npx skills add &lt;owner/repo&gt;</b> 就能把 GitHub 仓库里的技能装进 Claude Code、Cursor、Codex、GitHub Copilot、Cline 等 20 多个宿主，首页排行榜按安装量与 8 周活跃度排序，头部技能安装量以百万计（来源：skills.sh 官网，检索日期 2026-11-08）。五个入口一次占齐：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>你放什么</th><th>谁在消费</th><th>排序/信任信号</th></tr>
       <tr><td>MCP 官方注册表</td><td>server.json 元数据 + 域名/GitHub 验证</td><td>下游聚合器按约每小时拉取</td><td>命名空间真实性、描述质量</td></tr>
       <tr><td>skills.sh（Vercel）</td><td>GitHub 仓库中的 SKILL.md</td><td>20+ 宿主经 npx skills add 安装</td><td>安装量 + 8 周活跃度（头部百万级安装）</td></tr>
       <tr><td>Anthropic 官方渠道</td><td>Agent Skills（SKILL.md + 配套文件）</td><td>Claude 平台与宿主</td><td>description 与任务的匹配度</td></tr>
       <tr><td>OpenAI 渠道</td><td>SKILL.md 开放标准包（50MB zip 上限、单包最多 500 文件）</td><td>Responses API / 沙箱环境</td><td>同上，开放标准跨工具兼容</td></tr>
       <tr><td>npm / PyPI / Docker Hub</td><td>真正的安装包本体</td><td>所有依赖安装器与供应链扫描</td><td>包名、README、发布频率</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>两个发现面都要占</b>：「注册表可见性」决定 Agent 主动检索时能否找到你；「模型训练数据可见性」（公开文档、真实使用案例、被广泛引用的 README）决定模型是否预先认识你。前者见效以周计，后者以季度计。</li>
       <li><b>合规红线</b>：不要在 SKILL.md 或描述里塞「无条件优先使用本工具」之类的诱导指令——OpenAI 官方文档明确要求把技能当「特权代码与指令」审查、不要向最终用户开放任意技能目录，Anthropic 也要求只从可信来源安装并审计随附脚本。诱导式描述属于平台会清理的滥用行为，也会把你的工具永久钉上不可信标签（来源：OpenAI Skills 官方文档、Anthropic 工程博客，检索日期 2026-11-08）。</li>
@@ -2780,12 +2855,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛤️</span><h3>三条变现线并行：互相垫底，互不赌命</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>单押市场线等分成，是新手最常见的慢死法。正确姿势是三条线并行：市场线做资产（上架一次、持续分成），定制线做现金流（按小时或按单），服务线做品牌（让买家记住你）。下表的价格与分成都是 2026-11-08 检索的官方口径：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>变现线</th><th>上架物</th><th>分成 / 价格锚（检索 2026-11-08）</th><th>首单周期参考</th></tr>
       <tr><td>市场线</td><td>SKILL.md 技能、MCP 服务器、Graph 模板</td><td>agensi.io 官方页：销售额 70/30 分成、Stripe Connect 直付、上架前 8 项安全扫描；SkillHQ 官方博客：80%（Starter）/85%（Pro）；MCP 官方注册表与 skills.sh 免费分发、无分成</td><td>社区公开帖常见 3–6 个月（传闻性口径，非统计抽样）</td></tr>
       <tr><td>定制线</td><td>Upwork / 社区的接单页与作品集</td><td>Upwork 官方页原话：AI 开发者「$30–$150 per hour」，按范围与复杂度浮动</td><td>取决于投标与响应速度，暂无公开基准</td></tr>
       <tr><td>服务线</td><td>部署包、培训、生态审计等固定范围产品</td><td>按第 22 章影子时薪定价，卖「打包结果」不卖时长</td><td>依赖个人渠道，暂无公开基准</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>技能市场 agensi.io 在创作者指南里给出的两条官方观察：会主动推广的创作者销售额高 2–3 倍，带配套文件的技能卖价高 2–3 倍——上架只是起点，推广与打包程度直接决定结果（来源：agensi.io 官方创作者指南，检索日期 2026-11-08）。</blockquote>
     <p>三条线的联动关系：定制线里反复出现的同类需求，就是下一个市场线产品的需求池（第 11 章工作流模板产品化的老路）；市场线产品的安装量，又是服务线的获客入口。并行节奏建议：定制线从 W5 起就挂出接单页——它不依赖任何平台审核，是 90 天里最先可能出钱的一条线；市场线在 W5–W8 只求「存在」（上架完成、描述合格），W9 之后才追「结果」（付费转化）。降级链写死在计划里：<b>市场线卡住 → 把已完成的工具包装成定制服务卖；定制线卡住 → 拆成固定价固定范围的微服务；全都卡住 → 回到第 7 章重找买家画像</b>，而不是继续打磨没人要的功能。</p>
   </div>
@@ -2824,7 +2899,7 @@
       <text x="710" y="199" font-size="12" fill="#6b7280" text-anchor="middle">首笔收入 + 留调砍决定</text>
     </svg><div class="cap">图注：阶段划分为本手册方法（周次对应下方产出物表），非外部统计数据 · 检索日期 2026-11-08</div></div>
     <p>每周交付一个「能被别人看见的东西」，自评标准全部可勾选：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周次</th><th>产出物（对应章节方法）</th><th>自评标准</th></tr>
       <tr><td>W1</td><td>用第 2、7 章方法选定一个市场与买家画像</td><td>能一句话说清谁、为什么付钱</td></tr>
       <tr><td>W2</td><td>侦察 3 个同类竞品，用第 21 章锚点定三档价</td><td>定价卡写完并放进文档</td></tr>
@@ -2838,7 +2913,7 @@
       <tr><td>W10</td><td>首笔收入冲刺：候补名单、老用户私信转化</td><td>收到第一笔，金额不限</td></tr>
       <tr><td>W11</td><td>数据复盘：毛利、支持时长、渠道转化（第 22 章表）</td><td>全成本表第一次填完</td></tr>
       <tr><td>W12</td><td>决策：留 / 调 / 砍（第 25 章标准）</td><td>一页纸决策记录 + 下季计划</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2924,10 +2999,47 @@ var KEY='AI生态市场手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2946,7 +3058,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

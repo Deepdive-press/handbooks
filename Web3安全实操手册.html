@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/Web3%E5%AE%89%E5%85%A8%E5%AE%9E%E6%93%8D%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="20 章深度拆解：从看懂攻击面到拿到第一笔赏金。每章由独立研究员实时检索写成——智能合约审计报告、赏金平台公示、安全团队公开研究、项目方应急响应公告。四大板块：认知与基础、漏洞挖掘实务、赏金与实战、防护与运营。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《Web3 安全实操手册》· 20 章深度版 · 2026-10","alternateName":"Web3安全实操手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/Web3%E5%AE%89%E5%85%A8%E5%AE%9E%E6%93%8D%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/Web3%E5%AE%89%E5%85%A8%E5%AE%9E%E6%93%8D%E6%89%8B%E5%86%8C.webp","abstract":"20 章深度拆解：从看懂攻击面到拿到第一笔赏金。每章由独立研究员实时检索写成——智能合约审计报告、赏金平台公示、安全团队公开研究、项目方应急响应公告。四大板块：认知与基础、漏洞挖掘实务、赏金与实战、防护与运营。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"20 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📎 每章附来源链接</span>
     <span>🔗 配套：<a href="web3赚钱手册.html">《Web3 赚钱手册》</a> · <a href="个人隐私与数据安全手册.html">《隐私安全手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知与基础先建立地图——钱存在哪、攻击面有哪些、白帽的法律与道德边界；第二部分漏洞挖掘实务覆盖合约漏洞全景、工具链、两大经典漏洞、预言机操纵、签名钓鱼，以及审计报告怎么读怎么写；第三部分赏金与实战讲平台选择、报告怎么写、经典案例复盘、负责任披露，外加 AI Agent 安全与硬件助记词安全两条新前线；第四部分防护与运营给个人和项目方各一份清单，外加被攻击后的应急响应。<b>所有案例只收录已公开披露的漏洞与赏金公示；动手测试前务必确认已获得授权。</b></div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="Web3%E5%AE%89%E5%85%A8%E5%AE%9E%E6%93%8D%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>6.4 MB</i></a><a class="dl" href="Web3%E5%AE%89%E5%85%A8%E5%AE%9E%E6%93%8D%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>6.3 MB</i></a><a class="dl" href="Web3%E5%AE%89%E5%85%A8%E5%AE%9E%E6%93%8D%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>251 KB</i></a><a class="dl" href="Web3%E5%AE%89%E5%85%A8%E5%AE%9E%E6%93%8D%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>48 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/Web3%E5%AE%89%E5%85%A8_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>4.8 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知与基础先建立地图——钱存在哪、攻击面有哪些、白帽的法律与道德边界；第二部分漏洞挖掘实务覆盖合约漏洞全景、工具链、两大经典漏洞、预言机操纵、签名钓鱼，以及审计报告怎么读怎么写；第三部分赏金与实战讲平台选择、报告怎么写、经典案例复盘、负责任披露，外加 AI Agent 安全与硬件助记词安全两条新前线；第四部分防护与运营给个人和项目方各一份清单，外加被攻击后的应急响应。<b>所有案例只收录已公开披露的漏洞与赏金公示；动手测试前务必确认已获得授权。</b></div>
   <div class="stats">
     <div class="stat p"><div class="num">20</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 认知 → 挖洞 → 赏金</div></div>
@@ -374,13 +449,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>一、先建地图：你的资产在四个位置之一</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有人</span></div></div>
     <p>很多人第一次丢币，不是因为不懂代码，而是没意识到"币"根本不是一笔存在某个 App 里的余额，而是<b>链上一段记录 + 谁能动用它的凭证</b>。谁持有凭证、谁能发起那笔交易，决定了你的资产实际归谁保管。按托管关系，可以把资产分成四类：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>位置</th><th>谁真正保管</th><th>典型风险</th><th>丢了能找谁</th></tr>
       <tr><td><b>链上自持</b>（你自己用私钥/助记词的地址）</td><td>只有你自己</td><td>助记词泄露、签名被钓、设备中毒</td><td>没有任何机构可以帮你</td></tr>
       <tr><td><b>中心化交易所账户</b></td><td>平台（持钥方是它）</td><td>平台被黑、提币冻结、经营风险</td><td>平台客服与合规流程，且不保证结果</td></tr>
       <tr><td><b>钱包 App / 浏览器扩展 / 硬件钱包</b></td><td>你，但依赖软件与设备</td><td>恶意扩展、假站点、供应链投毒</td><td>钱包厂商只能协助排查，不能改链</td></tr>
       <tr><td><b>DeFi 合约 / 跨链桥 / 金库</b></td><td>代码 + 管理员密钥</td><td>合约漏洞、预言机被操纵、多签被攻破</td><td>项目方与安全公司，追回率不确定</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这张表的实用价值在于：<b>换一个托管位置，攻击方式就整套换掉</b>。放在交易所，你面对的是平台级风险；提链上自持，你面对的是自己成为唯一防线；存进协议，你面对的是代码和它的管理员。安全研究里没有"通用安全"，只有"针对某一层托管关系的安全"。</p>
     <ul>
       <li><b>自助检查：</b>打开你的资产分布，问自己三个问题——每一笔资产的私钥/授权现在在谁手里？哪些地址给过无限额度（approval）？如果这个 App 明天被换掉前端，我会损失什么？</li>
@@ -474,14 +549,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🪜</span><h3>一、五级阶梯：从语法到第一份报告</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：有编程基础</span></div></div>
     <p>不需要一开始就"很懂安全"。按下面五级走，每一级都有明确的产出物，可以用来判断自己是否真的过关：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>阶段</th><th>目标</th><th>过关产出</th></tr>
       <tr><td><b>L1 语言与工具</b></td><td>能写、能编译、能部署一个合约；会看事件与调用</td><td>独立写一个带测试的 ERC20/金库合约并部署到测试网</td></tr>
       <tr><td><b>L2 EVM 语义</b></td><td>理解 storage、call/delegatecall、gas、回滚与重入的底层原因</td><td>能解释一笔失败交易 trace 里每一层调用的状态变化</td></tr>
       <tr><td><b>L3 漏洞类型</b></td><td>掌握重入、访问控制、预言机操纵、签名与授权、升级陷阱等类别</td><td>对每个类别都能写出"触发条件 + 修复写法"对照</td></tr>
       <tr><td><b>L4 靶场实战</b></td><td>在沙盒里完整走一遍"读代码 → 找假设 → 写 PoC → 提修复"</td><td>通关 Ethernaut 全部关卡；DVDeFi 18 个挑战完成过半</td></tr>
       <tr><td><b>L5 真实产出</b></td><td>在授权范围内，对真实代码给出可复现、带修复建议的报告</td><td>一份被平台或项目方接收的报告（含严重度定级与 PoC）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>L4 到 L5 是绝大多数人卡住的地方，原因不是技术，而是<b>没有把"读代码"变成"读业务逻辑"</b>。Immunefi 的损失统计显示，2025 年 DeFi 协议 89% 的损失来自应用特定的逻辑漏洞——这类问题扫描器报不出来，只能靠你比开发团队更仔细地读他们的业务假设。</p>
   </div>
 
@@ -566,7 +641,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>一张清单：八类高频漏洞的识别信号与修复方向</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：能读 Solidity</span></div></div>
     <p>先说排序依据。Immunefi 在 2026-04-27 发布的六年 DeFi 损失复盘里，把「闪电贷预言机操纵 + 重入」这类生态级模板攻击的份额，从 2022 年的约 19% 压到了 2025 年的不足 1%；同期协议逻辑漏洞占到 2025 年 DeFi 协议损失的 89%。这告诉我们两件事：模板化的经典漏洞已经很难再靠"套模板"得手，但它们仍是每个新协议必须先堵住的地基；真正的新增量在业务逻辑里。所以下面的顺序是<b>先堵地基，再挖增量</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类型</th><th>公共编号</th><th>识别信号</th><th>修复方向</th></tr>
       <tr><td><b>重入</b>（含只读重入）</td><td>SWC-107</td><td>外部调用发生在状态更新之前；提款函数先转账后清零余额；view 函数在赎回回调中返回被扭曲的价格</td><td>Checks-Effects-Interactions 模式；nonReentrant 锁；把 view 函数也当重入敏感（详见第 07 章）</td></tr>
       <tr><td><b>访问控制 / 权限</b></td><td>SWC-115、SWC-106</td><td>用 tx.origin 做授权；敏感函数缺 onlyOwner；函数可见性写错；owner 是单地址且无时间锁</td><td>改用 msg.sender；显式声明可见性与修饰符；权限移交多签 + Timelock</td></tr>
@@ -576,7 +651,7 @@
       <tr><td><b>逻辑 / 业务漏洞</b></td><td>—</td><td>奖励可重复领取、精度截断方向错误、极端输入未测、时间窗口边界</td><td>单元测试 + 模糊测试 + 不变量测试；代码评审先读业务注释</td></tr>
       <tr><td><b>代理与初始化</b></td><td>SWC-118、SWC-124</td><td>实现合约未初始化、可被他人 initialize；构造函数名与合约名不一致导致变成普通函数；存储槽冲突</td><td>构造函数里调 _disableInitializers()；ERC-1967 存储槽；上线后核对实现合约状态</td></tr>
       <tr><td><b>签名重放 / 伪造</b></td><td>SWC-121、SWC-117</td><td>签名无 nonce；消息哈希不含 chainId 与合约地址；直接对签名做 ecrecover</td><td>EIP-712 域分隔 + 递增 nonce；记录已处理哈希（详见第 09 章）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>读这张表的方式：<b>先扫"识别信号"列，而不是先读代码</b>。信号都是 grep 级别的关键词——外部调用、tx.origin、unchecked、initialize、onlyOwner、ecrecover——第 06 章讲的 Slither 本质上就是把这些信号做成了 100 个检测器。差别在于人会结合上下文判断"这里到底可不可达"，工具不会。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Solidity 官方文档在安全注意事项里明确警告，合约之间的任何交互——哪怕只是一笔 ETH 转账——都会"把控制权交给对方合约"，所以重入风险不限于 ETH 转账，而是"对另一个合约的任何函数调用"；并且提醒被调合约还可能改动你所依赖的第三方状态。它同时给出建议：Checks-Effects-Interactions 应当普遍适用，而不是选择性使用，因为即使你眼里的"已知合约"也可能调用你不知道的合约。</blockquote>
   </div>
@@ -634,12 +709,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔨</span><h3>三件工具：定位、安装与最小命令</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：第一次配环境</span></div></div>
     <p>它们不是竞争关系，是三个不同的层次：<b>Slither 是秒级静态扫描，Echidna 是属性模糊测试，Foundry 是你写测试、跑测试、分叉主网的执行环境。</b>正常工作流是 Slither 先扫一遍 → 对可疑点用 Foundry 写测试复现 → 对"应该永远成立的规则"用 Echidna 或 Foundry fuzz 跑几千次。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>解决什么问题</th><th>怎么装</th><th>最小命令</th></tr>
       <tr><td><b>Foundry</b><br>（forge / cast / anvil / chisel）</td><td>用 Solidity 写测试：构建、测试、fuzz、调试、部署、链上查询。forge 是构建测试部署工具，cast 是与链交互的命令行，anvil 是本地节点，chisel 是 Solidity REPL</td><td>curl -L https://foundry.paradigm.xyz | bash，然后重启终端或 source ~/.bashrc / ~/.zshrc，再跑 foundryup。官方明确说明 PowerShell 与 CMD 不受支持，Windows 上请用 Git Bash 或 WSL</td><td>forge build<br>forge test<br>forge test -vvv</td></tr>
       <tr><td><b>Slither</b></td><td>静态分析框架，官方称"能正确解析 99.9% 的公开 Solidity 代码"，单个合约通常不到一秒；内置约 100 个检测器，覆盖重入、任意 ETH/ERC20 转账、受控 delegatecall、未初始化变量、危险的 tx.origin、未检查低级调用、喂价校验缺失等</td><td>需要 Python 3.10+。推荐 uv：装好 uv 后 uv tool install slither-analyzer，或免安装直接用 uvx --from slither-analyzer slither . ；也可以用 python3 -m pip install slither-analyzer 或 brew install slither-analyzer。不用支持框架时还需 solc，官方推荐 solc-select 管理版本</td><td>slither .<br>slither path/File.sol<br>slither . --checklist</td></tr>
       <tr><td><b>Echidna</b></td><td>属性模糊测试（Haskell 实现）：基于合约 ABI 生成随机调用序列，尝试推翻你写的不变量或 Solidity 断言，然后把失败的调用序列最小化后报给你</td><td>装好 Slither 后可用预编译 Linux/macOS 二进制；也可用 Homebrew、Docker、Stack 或 Nix。Docker 镜像自带 echidna + slither + crytic-compile + solc-select + foundry</td><td>echidna MyContract.sol<br>echidna contract.sol --contract TEST --config config.yaml</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>Echidna 最关键的一条约定：</b>默认的属性模式只检查"函数名以 echidna_ 开头、无参数、返回 bool"的函数。你写 <span style="font-family:monospace">function echidna_balanceNeverExceedsTotalSupply() public view returns (bool)</span>，它就跑几千次随机调用去看这条什么时候不成立。写不出不变量，Echidna 就什么都不做——这也是它相对 Slither 门槛更高的原因。</p>
   </div>
 
@@ -715,14 +790,14 @@
       <li>构造函数里赋值、之后永不改变，而团队口头说"之后会移交"——没有链上证据的承诺不算承诺。</li>
     </ul>
     <p><b>三、tx.origin 误用。</b>SWC-115 的标题就是"通过 tx.origin 授权"。注册表给的解释是：tx.origin 标识的是<b>整笔交易的发起账户</b>；当一个已授权账户被诱骗调用恶意合约时，那个中间合约可以回调目标合约，而基于 tx.origin 的检查会通过。修复建议只有一句："tx.origin 不应用于授权，请改用 msg.sender。"Solidity 官方文档也给了同一个场景的例子：一个用 tx.origin 做判断的钱包被恶意 fallback 接收合约掏空。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>权限问题</th><th>识别信号</th><th>加固方向</th></tr>
       <tr><td>实现合约未初始化</td><td>代理已上线，实现合约的 owner/initialized 仍是默认值；实现合约地址可被直接调用 initialize</td><td>构造函数里 _disableInitializers()；上线后逐项核对实现合约状态</td></tr>
       <tr><td>构造函数名写错</td><td>函数名与合约名不一致且无 constructor 关键字（SWC-118）</td><td>升级到 0.4.22+，统一用 constructor 关键字</td></tr>
       <tr><td>存储槽被覆写</td><td>代理与实现的变量声明顺序不一致；存在 delegatecall 到不可信地址（SWC-124）</td><td>ERC-1967 槽位；升级时核对存储布局；delegatecall 目标白名单</td></tr>
       <tr><td>owner 单点</td><td>单 EOA、无 Timelock、单步移交、可任意改核心参数</td><td>多签 + Timelock；nominate/accept 两步移交；分级权限（pauser ≠ admin）</td></tr>
       <tr><td>tx.origin 授权</td><td>require(tx.origin == owner)（SWC-115）</td><td>改用 msg.sender；确需防钓鱼时加"调用者必须是合约"之外的二次校验</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>OpenZeppelin 在 Contracts 5.x 的安全说明里只给了一条很朴素的建议："你应该始终按原样使用安装的代码。"对权限类漏洞来说这句话格外重——大多数未初始化代理和 storage collision 事故，根源都是团队自己改了代理样板或跳过了初始化，而不是 OpenZeppelin 的代码有问题。</blockquote>
   </div>
 
@@ -754,12 +829,12 @@
       <li><b>时间加权均价（TWAP）</b>：用一段时间内的累计价除以时长，单笔 swap 只能影响其中很小一段。Uniswap v3 的 <b>Oracle</b> 库把每次交互的 tick 累加进 observations 数组，源码注释明确写着 <b>write()</b> "Writable at most once per block"，查询时用 <b>observe()</b> 取一段时间的差值。TWAP 把操纵成本从"一笔交易"提高到"持续一段时间"，但<b>没有提高到不可能</b>。</li>
       <li><b>外部预言机（以 Chainlink Price Feeds 为代表）</b>：由去中心化节点网络从多个专业数据聚合商取价、取中位数、签名后上链。Chainlink 官方博客描述其阈值为：报告只有在 "at least two-thirds of the nodes within a DON must contribute their observations and signatures" 时才会被接受，链上值事后也难以改动。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>价格来源</th><th>操纵者要付出什么</th><th>典型风险</th></tr>
       <tr><td><b>单一 AMM 现货价</b></td><td>一笔交易内的 swap 资金量</td><td>可被闪电贷在单笔交易内推歪</td></tr>
       <tr><td><b>TWAP（单池、短窗口、浅流动性）</b></td><td>跨多个区块持续施压的资金</td><td>价格可被跨区块"按住"不让它回归</td></tr>
       <tr><td><b>多源聚合预言机</b></td><td>腐蚀多数节点 + 多个独立数据源</td><td>更新延迟、staleness、退化为单源</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>普通持有者能做的检查：</b>打开你存款的协议，看它的文档或源码里抵押物价格是哪个合约提供的。如果 README 里写的是某个 DEX 池地址、或代码里直接调用了 <b>getReserves()</b> / <b>getAmountsOut()</b> 来定价，这就是一个需要警惕的信号；如果写的是某个喂价合约地址并且文档说明了心跳与容差，风险结构会好得多。这不构成投资建议，只是一个廉价的初筛动作。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Chainlink 在官方教育页把话说得很直接："Flash loans aren't inherently the problem, since all they do is provide a source of capital"，"flash loans do not create vulnerabilities, but reveal vulnerabilities that may already exist in a protocol"——闪电贷不制造漏洞，它只是让已经存在的漏洞变得有利可图。<a href="https://chain.link/education-hub/flash-loans" target="_blank">chain.link/education-hub/flash-loans</a></blockquote>
   </div>
@@ -909,11 +984,11 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>二、严重度分级：至少要知道两套标尺</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有人</span></div></div>
     <p>不同平台用的尺子不一样，跨平台比"几个 High"是没有意义的。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>标尺</th><th>关键定义（原文）</th></tr>
       <tr><td><b>Immunefi</b></td><td>Critical / High / Medium / Low / None</td><td>Critical 含 "Direct theft of any user funds"、"Permanent freezing of funds"、"Protocol insolvency"；High 含 "Theft of unclaimed yield"、"Temporary freezing of funds"；Medium 含 "Smart contract unable to operate due to lack of token funds"、"Theft of gas"；Low 为 "Contract fails to deliver promised returns, but doesn't lose value"</td></tr>
       <tr><td><b>Code4rena</b></td><td>High(3) / Medium(2) / QA</td><td>High = "Assets can be stolen/lost/compromised directly"；Medium = "Assets not at direct risk, but the function of the protocol or its availability could be impacted"；QA 含 Low 与 Governance/Centralization risk</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>Immunefi 还明确了一条常被忽略的降级规则："if the exploit requires elevated privileges or uncommon user interaction, the level of the bug may be downgraded to reflect that or rejected." 也就是说，<b>触发条件的现实性会直接改变评级</b>——需要管理员作恶或用户极端粗心才能触发的漏洞，通常够不上高危。</p>
     <blockquote class="xq">💬 <span class="who">Zellic 的提醒：</span>不同公司的标尺不可直接比较——"Be wary of the differences in severity rating scales and criteria between firms"，因为"some platforms do not use a Critical category, so claiming another audit found no Criticals can be misleading because they weren't on the scale to begin with. A Medium at one firm may be a High at another." 它给出的对比问题很实用："Did the two audits have the same scope and same commit hash?"、"What are your criteria for assigning High severity?"、"Do either of the reports have multiple issues grouped into a single finding?"<a href="https://www.zellic.io/blog/audit-competition-faq" target="_blank">zellic.io/blog/audit-competition-faq</a></blockquote>
   </div>
@@ -978,14 +1053,14 @@
     </ul>
     <blockquote class="xq">💬 <span class="who">一线声音（A2 Security 团队，Immunefi 白帽聚焦博客）：</span>「一场 solo 的 critical 最多能拿到奖池的 39.6 份，而一个 solo 的 medium 大概只有 3.3 份。」同一支队伍还说，Immunefi 的验证速度是「24 小时内出结果，能拿到实时反馈」。</blockquote>
     <p class="cap">三平台模式对比（依据各平台当期公开文档整理，检索日期 2026-10-29）</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>Immunefi 赏金</th><th>Code4rena 竞赛</th><th>Sherlock</th></tr>
       <tr><td><b>时间形态</b></td><td>常驻，随时提交</td><td>限时 1–3 周</td><td>限时（AI + 人工混合）</td></tr>
       <tr><td><b>分级方式</b></td><td>五级 Critical→None</td><td>High / Medium / Low-QA</td><td>按场配置 + Invalid But Interesting</td></tr>
       <tr><td><b>奖金来源</b></td><td>项目方出资，平台代发</td><td>项目方奖池，按算法分配</td><td>项目方 + 平台机制</td></tr>
       <tr><td><b>结算</b></td><td>确认有效后付款，需 KYC</td><td>赛后分两批，法官从奖池抽成</td><td>按约定的 payout snapshot 日结算</td></tr>
       <tr><td><b>最适合谁</b></td><td>能独立读大型代码库的人</td><td>想练手、攒记录的新手</td><td>能适应规则快速变化的人</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1036,7 +1111,7 @@
     <div class="card-head"><span class="icon">📝</span><h3>必备五要素与一份可复制的模板</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：第一次提交</span></div></div>
     <p>把三个平台的要求合在一起，一份合格报告永远逃不掉这五件事：<b>标题与定位、影响、复现步骤、PoC、修复建议</b>。Code4rena 的提交指南要求「描述漏洞所在位置以及被利用后可能造成的影响」，并鼓励附上 coded PoC 或截图；Sherlock 的有效性准则要求「描述影响时要具体、足够充分」，并给出正反例——弱写法是「用户会丢失资金」，强写法是「用户会丢失资金，因为 withdraw 函数没有访问控制」。Immunefi 规则则要求报告用英文、是本人实质性工作、若项目方要求 PoC 就必须完整提供。</p>
     <p>下面这份模板按「judge 十秒内能定位严重度」来设计，可直接复制改写：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>区块</th><th>写什么</th><th>反例（会被降级）</th></tr>
       <tr><td><b>1. 标题</b></td><td>「[严重度][资产名] 漏洞类型 + 一句话后果」，如 <code>[Critical] Vault.withdraw 缺少访问控制导致任意用户可取走全部存款</code></td><td>「Bug in withdraw」</td></tr>
       <tr><td><b>2. 严重度与依据</b></td><td>对照平台分级表逐条对应（例：Immunefi v2.3 → Direct theft of user funds）</td><td>只写「我觉得很严重」</td></tr>
@@ -1044,7 +1119,7 @@
       <tr><td><b>4. 复现步骤</b></td><td>环境（foundry 版本/commit hash）→ 步骤编号 → 预期 vs 实际</td><td>「运行测试即可看到」</td></tr>
       <tr><td><b>5. PoC</b></td><td>可运行的测试文件 + 关键代码行 + 输出日志</td><td>粘贴整份合约源码</td></tr>
       <tr><td><b>6. 修复建议</b></td><td>最小改动方案 + 为何能阻断该路径</td><td>「建议加强安全」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音（A2 Security，Immunefi 白帽聚焦博客）：</span>该团队复盘自己早期失分的原因是「没完全理解影响就急着提交」，后果是严重度证明被削弱、与分诊来回扯皮，甚至可能把首报奖金让给一份更完整的重复报告。他们的结论是：把 PoC 写扎实、把影响写清楚、优先做 critical/high，比多提交几条低危更有价值。</blockquote>
   </div>
 
@@ -1086,13 +1161,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🏆</span><h3>四个公开公示的高额案件</h3><div class="badges"><span class="badge r5">难度 ★★★★</span><span class="badge">适合：所有人</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>研究员</th><th>项目</th><th>公示日期</th><th>赔付</th><th>名人堂标注</th></tr>
       <tr><td><b>Satya0x</b></td><td>Wormhole</td><td>2022-05-26</td><td><b>$10,000,000</b></td><td>影响 9 / 防御难度 2；Immunefi 称为「史上最大单笔赏金」</td></tr>
       <tr><td><b>pwning.eth</b></td><td>Aurora</td><td>2022-06-22</td><td><b>$6,000,000</b></td><td>首报；「挽回超过 1 亿美元」；影响 7 / 防御难度 4</td></tr>
       <tr><td><b>pwning.eth</b></td><td>Moonbeam（另涉 Moonwell）</td><td>2022-09-19</td><td><b>$1,000,000 + $50,000</b></td><td>「PoC 写得很好」；稀有/复杂型利用；影响 7 / 防御难度 5</td></tr>
       <tr><td><b>pwning.eth</b></td><td>Moonbeam / Astar / Acala</td><td>2023-02-08</td><td><b>$1,000,000</b></td><td>「挽回超过 1 亿美元」；影响 8 / 防御难度 6</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>案件一：Satya0x / Wormhole，$10,000,000。</b>这是目前公开可查的史上最大单笔白帽赏金。名人堂卡片给的两个数字很说明问题：<b>影响 9（满分 10）</b>，而<b>防御难度只有 2</b>——意味着修复成本很低。背景补充：Immunefi 的六年损失盘点把 2022 年的桥类攻击列为重灾区，全年九起桥漏洞合计损失约 19 亿美元，其中 Wormhole/Portal 一起即约 3.26 亿美元。一个影响接近满分、修复却极便宜的漏洞，就是赏金价格的天花板。</p>
     <p><b>案件二：pwning.eth / Aurora，$6,000,000。</b>名人堂标注为「首报」，并称该发现「挽回超过 1 亿美元」。值得注意的是这是 pwning.eth 的第一张名人堂卡片，之后他又连拿两张——说明<b>高额赏金往往是连续命中，而不是一次运气</b>。</p>
     <p><b>案件三：pwning.eth / Moonbeam，$1,050,000。</b>Immunefi 博客记载该漏洞于 2022 年 5 月 27 日报告，除 Moonbeam 赔付 100 万美元外，同样受影响的 Moonwell 另付 5 万美元。卡片把「<b>Well-written PoC</b>」单独列成一个图标，并把利用类型标为「稀有/复杂」。这条对新手最有用：<b>一个 PoC 写得干净的复杂漏洞，可以同时从多个项目拿到钱。</b></p>
@@ -1151,13 +1226,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📅</span><h3>第二步：各平台的公开时间表，一张表看清</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备提交的人</span></div></div>
     <p>「90 天」是流传最广的数字，业内常将其追溯到 Google Project Zero 面向传统软件厂商的披露政策（该页面在本次检索时无法打开，故未列入来源）；在 Web3 里，每个平台都有自己的计时方式。下表汇总你实际会遇到的规则：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台 / 规则来源</th><th>公开时机</th><th>关键限制</th></tr>
       <tr><td><b>Immunefi</b>（负责任发布政策）</td><td>按项目选择的发布类别：固定并赔付后可「随意发布」；或项目 21 天通知/审核期；或需项目明确批准</td><td>重复或已知问题、被 Immunefi 关闭的报告一律不得发布；升级满 90 天仍未解决且调解未在进行，才可发布</td></tr>
       <tr><td><b>HackerOne</b>（披露指南）</td><td>报告解决后默认 30 天公开；或双方约定；安全团队 180 天无回应可「最后手段」披露</td><td>项目可设为「禁止公开」；私有项目默认严格保密；发现正被利用时项目可立即公开修复细节</td></tr>
       <tr><td><b>Code4rena</b>（竞赛规则）</td><td>审计报告发布后，提交内容通常随报告公开</td><td>报告发布前公开或讨论发现＝立即失去奖金并取消后续资格</td></tr>
       <tr><td><b>CISA CVD</b>（政府协调流程）</td><td>首次联系厂商后最早 45 天可披露，无论补丁是否就绪</td><td>通过 VINCE-NT 提交，经七步流程与 CVE 判定，可能进入 KEV 目录</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>把表读成一个原则：<b>平台条款永远优先于「惯例」</b>。同一类漏洞，在 Code4rena 提前一天发推特是违约，在 Immunefi  Category 1 项目修复后立刻写复盘是你的权利。提交前花十分钟读当期规则页，比事后争辩便宜得多。</p>
   </div>
 
@@ -1210,13 +1285,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛡️</span><h3>防护：把「别让它拿到全能钥匙」落到实处</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：Agent 开发者与重度用户</span></div></div>
     <p>既然没有银弹，防护思路就是<b>降低单次成功的收益与可能性</b>。按角色分：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>原则</th><th>给 Agent 开发者的做法</th><th>给持币用户的做法</th></tr>
       <tr><td><b>最小权限</b></td><td>按 MCP 规范做渐进式授权：先给只读发现类权限，高风险操作首次触发时再逐项提升；拒绝通配 scope</td><td>只给 Agent 限额授权，拒绝无限额度 approval；用限额账户测试，主钱包不留大额</td></tr>
       <tr><td><b>人在环路</b></td><td>价值转移、合约部署、权限变更必须人工确认，且确认页要显示完整参数（地址、金额、合约）而非摘要</td><td>任何「确认交易」弹窗都自己读一遍参数，别让 Agent 替你点</td></tr>
       <tr><td><b>切断三要素</b></td><td>能读不可信内容的 Agent 不同时持有私钥；外发通道加白名单；日志脱敏</td><td>别把「读网页/读邮件」和「动钱」的 Agent 装在一起</td></tr>
       <tr><td><b>供应链</b></td><td>锁定依赖版本、审计第三方 MCP 服务器与工具包，警惕来路不明的「一键安装」</td><td>只用官方渠道的客户端与插件，安装前看它到底要什么权限</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>合约侧的对应实践可以看 OpenZeppelin Skills：它给 AI 编程代理立的核心规矩是「优先使用经过审计的库组件而非自写代码」，并强制决策树——先搜库、有匹配就导入、只允许在指定扩展点改写、自写代码是最后手段；同时「在提出修改前先读取用户现有项目」，避免顺手删掉安全控制。这恰好是 Agent 安全的两条通则：<b>不重新发明安全原语</b>，<b>不静默修改你看不见的部分</b>。</p>
     <p><b>一句提醒：</b>截至 2026-10-29，我没有检索到「提示注入直接盗走链上钱包」的、经项目方或权威机构公开认定的完整案例——公开研究集中在能力验证（AgentDojo）与协议层风险（MCP 规范）。这意味着两件事：攻击面已被学界确认存在，但把风险当既成事实去恐吓读者同样不诚实。正确的姿势是按上表减面，同时假定任何接入你私钥的 Agent 都可能被注入。</p>
   </div>
@@ -1231,13 +1306,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗝️</span><h3>四种托管方式的信任假设</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有人</span></div></div>
     <p>「安全」不是绝对值，而是<b>你在信任谁</b>。把资产放进任何一种方案前，先看清它替你防住了什么、又把什么风险留给了你：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方式</th><th>你信任的对象</th><th>主要风险</th></tr>
       <tr><td><b>软件钱包</b>（手机/浏览器插件）</td><td>设备操作系统、钱包代码本身</td><td>恶意插件、剪贴板劫持、钓鱼授权、设备中毒</td></tr>
       <tr><td><b>硬件钱包</b></td><td>厂商固件、供应链完整性、你的备份</td><td>买到被篡改设备、固件投毒、侧信道攻击、助记词备份泄露</td></tr>
       <tr><td><b>多签智能合约账户</b></td><td>合约代码与签名门槛</td><td>合约漏洞、签名设备集体失陷、门槛设置过低</td></tr>
       <tr><td><b>交易所/托管</b></td><td>平台的风控与偿付能力</td><td>平台被黑、冻结、跑路——你手里没有私钥</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>多签一栏值得多说一句。Safe（原 Gnosis Safe）的文档把智能合约账户定位为「数字资产托管的标准与合约标准」，并直指EOA 的短板：「EOA 有限的安全性阻碍我们走向真正的数字所有权」，助记词「secure 起来很麻烦」。硬件钱包 + 多签是常见的折中：私钥不离开硬件，转账却需要多把钥匙里的一半以上同意，单设备丢失或被入侵都不至于直接归零。代价是复杂度与恢复成本——门槛设 3-of-5，弄丢三把钥匙和弄丢一把一样致命。</p>
   </div>
 
@@ -1325,13 +1400,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏦</span><h3>四、大额与日常资金怎么分层</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：有一定仓位的人</span></div></div>
     <p>分层的目标只有一个：<b>让最常暴露在风险里的那层，只放得起损失的钱。</b>比例按自己的承受力调整，关键是每层的工具和交互范围不同。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>放什么</th><th>用什么工具</th><th>允许的交互</th><th>建议占比</th></tr>
       <tr><td><b>日常层</b></td><td>零钱、gas、要交互的代币</td><td>手机 / 浏览器热钱包</td><td>各类 dApp、空投、新协议</td><td>10%–20%</td></tr>
       <tr><td><b>中期层</b></td><td>一年内不动的核心仓位</td><td>硬件钱包</td><td>只与已知、已审计项目交互</td><td>30%–40%</td></tr>
       <tr><td><b>长期层</b></td><td>长期持有、几乎不动</td><td>硬件钱包 + 多签 / 冷存</td><td>仅在需要时动用，不做日常签名</td><td>40%–60%</td></tr>
       <tr><td><b>出入金通道</b></td><td>法币 ↔ 加密的换汇额度</td><td>固定几家，独立账户</td><td>独立邮箱、独立密码、独立 2FA</td><td>单点限额可控</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>出入金通道要和大额钱包分开：交易所账户被盗、被冻结、被钓鱼，都不该直接打到长期层。反过来，长期层的地址也尽量不出现在陌生站点的交互记录里。</p>
 
     <div class="chart">
@@ -1364,12 +1439,12 @@
       <li><b>文档清单：</b>流程图与时序图、用户故事、链上/链下假设（数据验证流程、预言机、跨链桥假设）、参与者及其角色与权限、术语表。复杂的流程录一段视频讲解——这是审计前准备清单的明确建议。</li>
     </ul>
     <p>想快速判断团队安全成熟度，可以用 Trail of Bits 等提出的 <b>Rekt Test</b>——12 道题，回答"是"越多越可信，且要求有证据支撑而非"有计划"：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>分组</th><th>问题</th></tr>
       <tr><td><b>文档与计划</b></td><td>① 是否记录所有参与者、角色和权限；② 是否维护外部服务/合约/预言机等依赖文档；③ 是否有成文并演练过的事件响应计划；④ 是否记录系统最可能被攻击的方式（威胁模型）</td></tr>
       <tr><td><b>人员与访问控制</b></td><td>⑤ 是否对员工做身份验证和背景调查；⑥ 是否有人把安全写进职责；⑦ 生产系统是否要求硬件安全密钥；⑧ 密钥管理是否要求多人、物理步骤或多签，避免单人破坏系统</td></tr>
       <tr><td><b>技术安全</b></td><td>⑨ 是否定义关键不变量并在每次提交时自动测试（Echidna/Medusa）；⑩ 是否使用最佳自动化工具（Slither 静态分析）；⑪ 是否接受外部审计并维护漏洞披露或赏金计划；⑫ 是否考虑并缓解针对用户的滥用途径（钓鱼、社工、经济攻击）</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1382,13 +1457,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>三、上线前检查清单：四件事必须闭环</h3><div class="badges"><span class="badge r4">难度 ★★★</span><span class="badge">适合：准备送审的团队</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>板块</th><th>必须做到</th></tr>
       <tr><td><b>明确审查目标</b></td><td>确认产品整体安全水平；列出最令人担忧的领域（综合历史审计与问题、复杂部分、脆弱组件）；想清楚项目的最坏情况</td></tr>
       <tr><td><b>先解决简单问题</b></td><td>分类处置静态分析结果（Solidity 用 Slither，Rust 用 dylint，Go 用 golangci，其他用 CodeQL/Semgrep）；提高单元测试与功能测试覆盖率并全量运行；删除死代码、无用库和多余负重</td></tr>
       <tr><td><b>确保代码可访问</b></td><td>给出待审文件的详细清单；写清构建指令并在全新环境克隆验证可构建；<b>冻结稳定的 commit hash / 分支 / 版本</b>；标出自研代码与 fork 代码的差异</td></tr>
       <tr><td><b>完善文档</b></td><td>流程图与时序图；用户故事；链上/链下假设；参与者角色与权限；函数级注释（含系统/函数不变量、参数取值范围、算术公式与精度损失）；术语表</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这份清单同时是给审计方的：范围不清、构建不了、文档缺失，会直接换来一句"建议补充文档后复审"。</p>
   </div>
 
@@ -1404,14 +1479,14 @@
     <div class="card-head"><span class="icon">💰</span><h3>五、Bug 赏金怎么设：钱、范围、规则三件事</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：创始人 / 安全负责人</span></div></div>
     <p>Immunefi 平台当前列出 <b>157 个赏金项目</b>，首页宣称有 85,000+ 研究员、每月确认 40+ 个 critical 漏洞、累计支付 $140M+ 覆盖 650+ 协议。它的 triage 会"close or escalate two in three reports"——所以规则写清楚，能省掉大量无效提交。</p>
     <p>以 Ethena 的公开项目页为例（2026-10-29 检索），智能合约部分的分级是：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>等级</th><th>奖励</th><th>说明</th></tr>
       <tr><td><b>Critical</b></td><td>Max $3,000,000 / Min $100,000</td><td>"10% of the funds directly affected"（按报告提交时点计算的受影响资金 10%）；设下限是为了避免研究者隐瞒漏洞</td></tr>
       <tr><td><b>High</b></td><td>Max $75,000 / Min $10,000</td><td>需 PoC</td></tr>
       <tr><td><b>Medium</b></td><td>Flat $10,000</td><td>需 PoC</td></tr>
       <tr><td><b>Low</b></td><td>Flat $2,500</td><td>需 PoC</td></tr>
       <tr><td><b>Web Critical</b></td><td>Max $50,000 / Min $20,000</td><td>仅"无需用户操作的盗资攻击"或"私钥/私钥生成泄露导致未授权访问用户资金"给上限，其他一律 flat $20,000</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>三件事要一起设：</b>① <b>钱要看得见</b>——Immunefi Vaults 基于 Safe 多签构建，官方称其为"one of the most battle-tested contracts in the industry, trusted with billions of funds"，且"You are the only one who can access and interact with your vault"；支持稳定币、ETH 及 Uniswap 列表上的任意资产，可一笔交易混合支付。② <b>范围要写死</b>——Ethena 页面明确列出禁止行为：不得在已部署主网或公共测试网代码上测试（只可本地 fork）、不得测试定价预言机或第三方合约、禁止对员工/客户钓鱼或社工、禁止 DoS、禁止高流量自动化测试、禁期内不得公开未修补漏洞。③ <b>披露要分级</b>——Immunefi 的 Responsible Publication 分三类：Category 1 修完付款后可自行公开；Category 2 需给项目方 21 天 review period；Category 3 未经明确许可不得披露 payout 与项目名。</p>
     <p><b>付款与合规：</b>Ethena 要求 KYC 才能付款（全名、出生日期、地址证明、护照或政府签发 ID），奖励以 USD 计价、按提交时 CoinMarketCap 与 CoinGecko 均价折算、以 USDC 支付至主网。赏金属应税收入，各地规则不同（示例：美国 IRS 的虚拟货币 FAQ 规定"in exchange for performing services... you recognize ordinary income"，按收到时的美元公允价值计税），请按所在司法辖区咨询专业人士。</p>
     <p><b>最后一条法律红线：</b>赏金计划的授权范围只覆盖页面写明的资产与行为。任何测试前必须取得明确书面授权；未授权测试可能违法并承担刑事责任。想给白帽"救火权"的团队，可参考 Immunefi 与 Security Alliance（SEAL）的 Safe Harbor 框架——它只覆盖"active exploitation by blackhat hackers"的真实攻击场景，并"expressly forbids all other hacking activity"。</p>
@@ -1427,14 +1502,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">⏱️</span><h3>一、第一小时：止损、确认、保全证据</h3><div class="badges"><span class="badge r5">难度 ★★★★</span><span class="badge">适合：值班工程师 / 技术负责人</span></div></div>
     <p>Trail of Bits 的应急响应建议把第一小时的目标压缩成一句话：<b>先止血，再归因，最后才解释。</b>不要在没有证据的情况下先发声明。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>时间</th><th>动作</th><th>要点</th></tr>
       <tr><td><b>T+0–10 分钟</b></td><td>确认是不是真的</td><td>看链上交易与合约余额，而不是看社媒。区分"被盗""价格异常""前端被篡改"三类完全不同的事件</td></tr>
       <tr><td><b>T+10–20 分钟</b></td><td>止损：暂停</td><td>触发应急暂停（circuit breaker）。OpenZeppelin 对 Pausable 的定义是"在补救措施就绪前暂停功能的常见应急响应机制"。但暂停前必须评估连锁影响——Trail of Bits 原话："you must assess its potential impact on other contracts"</td></tr>
       <tr><td><b>T+20–30 分钟</b></td><td>切断通道</td><td>轮换 owner / admin 密钥；冻结前端提现入口；如有预言机或价格源被操纵，先切断喂价而不是先修合约</td></tr>
       <tr><td><b>T+30–50 分钟</b></td><td>保全证据</td><td>导出攻击交易 hash、被调用的合约与函数、事件日志、前端与服务器的访问日志、部署记录。全部存到只读位置并做哈希留档——这是后续追责、理赔、复盘的唯一依据</td></tr>
       <tr><td><b>T+50–60 分钟</b></td><td>拉人进场</td><td>通知多签签署方、审计方、安全公司（如慢雾、CertiK 一类提供应急响应与资金追踪的机构）、律所。提前把联系方式和 runbook 准备好，不要现场翻通讯录</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>权限设计决定你能不能真的暂停。</b>Trail of Bits 的建议很直接：不要把关键权限集中在单一 EOA，用多签或 MPC，并分离职责——收费权与升级权应由不同主体掌握。否则出事时你会发现：能签暂停的人正在睡觉，而他的设备就是单点。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"The right communication at the right time is key to maintaining trust."——Trail of Bits《Incident Response Recommendations》要求提前指定三类角色：技术负责人（汇聚技术信息）、沟通负责人（对内对外）、法律负责人（对接法务或执法机构），并编制含可复现脚本的 runbook，同时记录特殊钱包的位置与访问步骤。<span class="who">来源：secure-contracts.com（2026-10-29 检索）。</span></blockquote>
   </div>
@@ -1462,7 +1537,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📝</span><h3>四、事后复盘：一份能用的报告写什么</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：技术负责人</span></div></div>
     <p>复盘不是公关稿，是给下一次的自己留的操作手册。建议固定写七节：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>章节</th><th>必须回答</th></tr>
       <tr><td><b>1. 时间线</b></td><td>从第一笔可疑交易到止损完成，每一分钟发生了什么、谁做的决定</td></tr>
       <tr><td><b>2. 根因</b></td><td>不是"被人攻击了"，而是哪一个假设不成立（缓存误判、权限过大、预言机被操纵、前端被篡改）</td></tr>
@@ -1471,7 +1546,7 @@
       <tr><td><b>5. 资金去向</b></td><td>已知的链上路径、已联系的交易所与机构、最终追回比例</td></tr>
       <tr><td><b>6. 修复项</b></td><td>每条修复绑定负责人、截止日期、验证方式（分叉测试、上线后脚本）</td></tr>
       <tr><td><b>7. 机制改进</b></td><td>新增的不变量、新的监控规则、权限变更、是否需要调整赏金范围</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>Trail of Bits 的建议是<b>定期开展培训与事件响应演练</b>，以发现现有协议漏洞；同时别忽视链下风险——前端或社媒账号被控同样属于事故源。预案要在没出事的时候写、在没出事的时候演。</p>
   </div>
 
@@ -1528,13 +1603,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🗓️</span><h3>四周总表与降级方案</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：打印贴墙</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>主题</th><th>核心动作</th><th>产出物</th><th>验收标准</th></tr>
       <tr><td><b>W1</b></td><td>环境与基础</td><td>Foundry + Solidity 安全清单 + Slither</td><td>检测器笔记表 + 3 个测试文件</td><td>10 分钟内跑通 clone → test → slither</td></tr>
       <tr><td><b>W2</b></td><td>靶场练习</td><td>Damn Vulnerable DeFi（18 题）+ Quill CTFs</td><td>8 个 Foundry PoC</td><td>不参考解答独立解出 5 题以上</td></tr>
       <tr><td><b>W3</b></td><td>工具与公开审计</td><td>Not So Smart Contracts + Solodit + 完整走一遍审计流程</td><td>1 份完整审计报告 + 20 篇笔记</td><td>报告含分级、PoC、修复建议</td></tr>
       <tr><td><b>W4</b></td><td>提交第一份报告</td><td>选项目 → 自评严重度 → 写报告 → 提交</td><td>1 份已提交的赏金报告</td><td>六要素齐全，PoC 可复现</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>卡住时的降级方案：</b></p>
     <ul>
       <li><b>W1 装不上环境：</b>不要硬刚，改用 Docker 镜像或在线 IDE；先保证能跑 forge test，编译细节以后补。</li>
@@ -1614,10 +1689,47 @@ var KEY='Web3安全实操手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -1636,7 +1748,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

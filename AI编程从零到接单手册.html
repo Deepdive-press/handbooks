@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/AI%E7%BC%96%E7%A8%8B%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%8E%A5%E5%8D%95%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="20 章深度拆解：不会写代码的人，怎么用 AI 做出能卖钱的东西。每章由独立研究员实时检索写成——工具官方文档、平台当期规则、真实接单案例与报价区间。四大板块：入门篇、技能篇、接单篇、进阶篇。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 编程从零到接单手册》· 20 章深度版 · 2026-10","alternateName":"AI编程从零到接单手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AI%E7%BC%96%E7%A8%8B%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%8E%A5%E5%8D%95%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AI%E7%BC%96%E7%A8%8B%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%8E%A5%E5%8D%95%E6%89%8B%E5%86%8C.webp","abstract":"20 章深度拆解：不会写代码的人，怎么用 AI 做出能卖钱的东西。每章由独立研究员实时检索写成——工具官方文档、平台当期规则、真实接单案例与报价区间。四大板块：入门篇、技能篇、接单篇、进阶篇。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"20 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📎 每章附来源链接</span>
     <span>🔗 配套：<a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="web3赚钱手册.html">《Web3 赚钱手册》</a> · <a href="个人隐私与数据安全手册.html">《隐私安全手册》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分入门篇解决"敢不敢开始"——工具怎么选、第一个页面怎么做、怎么把 AI 当实习生使唤；第二部分技能篇补齐"做出一个能收钱的成品"必需的全部环节（前端、调试、数据库与登录、支付、部署、域名备案与安全）；第三部分接单篇是全书的变现核心——去哪接单、怎么报价、怎么谈需求、怎么让客户痛快结款、怎么把客户变长期饭票；第四部分进阶篇讲从接单走向产品，以及哪些单不能接。所有平台规则与价格数据以成稿当日（2026-10-29）检索为准，动手前请再核对平台当期规则。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AI%E7%BC%96%E7%A8%8B%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%8E%A5%E5%8D%95%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>7.0 MB</i></a><a class="dl" href="AI%E7%BC%96%E7%A8%8B%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%8E%A5%E5%8D%95%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>7.0 MB</i></a><a class="dl" href="AI%E7%BC%96%E7%A8%8B%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%8E%A5%E5%8D%95%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>237 KB</i></a><a class="dl" href="AI%E7%BC%96%E7%A8%8B%E4%BB%8E%E9%9B%B6%E5%88%B0%E6%8E%A5%E5%8D%95%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>47 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/AI%E7%BC%96%E7%A8%8B_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>4.6 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分入门篇解决"敢不敢开始"——工具怎么选、第一个页面怎么做、怎么把 AI 当实习生使唤；第二部分技能篇补齐"做出一个能收钱的成品"必需的全部环节（前端、调试、数据库与登录、支付、部署、域名备案与安全）；第三部分接单篇是全书的变现核心——去哪接单、怎么报价、怎么谈需求、怎么让客户痛快结款、怎么把客户变长期饭票；第四部分进阶篇讲从接单走向产品，以及哪些单不能接。所有平台规则与价格数据以成稿当日（2026-10-29）检索为准，动手前请再核对平台当期规则。</div>
   <div class="stats">
     <div class="stat p"><div class="num">20</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 入门 → 技能 → 接单</div></div>
@@ -422,26 +497,26 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>四个工具的定位：不是谁替代谁，是分工不同</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>把这四个当成四种「让 AI 动手的方式」：<b>v0 和 Bolt 在浏览器里</b>，不装任何东西，输入一句话就出界面；<b>Cursor 装在电脑上</b>，是一个能写整个项目的编辑器；<b>Claude Code 住在终端和编辑器里</b>，直接读你的本地仓库、自己改文件。零基础第一周的选择标准只有一条：<b>哪个能让你最快看到一个能打开的页面，就先玩哪个。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>它是什么</th><th>在哪运行</th><th>最适合的场景</th><th>零基础上手</th></tr>
       <tr><td><b>v0</b><br>（Vercel）</td><td>用对话生成网页界面，产出可导出的代码</td><td>浏览器</td><td>快速做出好看的落地页/后台界面，可一键部署到 Vercel、同步 GitHub</td><td>最容易，注册即用</td></tr>
       <tr><td><b>Bolt</b></td><td>一句话生成并当场运行的完整网页应用</td><td>浏览器</td><td>不装环境就想看到「能点的成品」，适合验证想法</td><td>容易，注册即用</td></tr>
       <tr><td><b>Cursor</b></td><td>AI 代码编辑器（基于 VS Code）</td><td>本地安装</td><td>正经做一个项目：多文件、后续要反复改、要接手客户代码</td><td>中等，需装软件</td></tr>
       <tr><td><b>Claude Code</b></td><td>跑在终端/IDE 里的编程代理，自己读仓库、自己改文件</td><td>本地终端 / VS Code / 浏览器</td><td>多文件重构、批量改动、长任务（官方口径：「把 bug 修复、测试乃至持续数天的迁移交给它」）</td><td>偏难，要适应命令行</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>还有一类工具要特意说明：普通聊天窗口（直接和模型对话、让它写代码）也能出代码，但它给的是一屏文字——你还得自己建文件、自己保存、自己找错在哪一行；上面四个工具给的是一个能跑的工程，文件在哪、改了什么、报错在哪，都有地方看。零基础最缺的是「出错后知道去哪看」，所以从工具开始，别从聊天窗口开始。</p>
     <p>官方对 Claude Code 的描述是「 builds the plan, asks clarifying questions（先列计划、先问清楚问题），再处理能跑上几小时甚至几天的任务」，并且「在改动你的文件或执行命令前会征求许可」。这个「先问再干」的习惯，正是第 04 章要把 AI 当实习生的核心用法。</p>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>免费额度与付费档的真实差别（2026-10-29 检索）</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">价格随时会变</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>免费档能干什么</th><th>主力付费档（月付，美元）</th><th>接单视角的差别</th></tr>
       <tr><td><b>Cursor</b></td><td><b>$0</b>：有限的 agent 请求与 Chat 请求，够练手</td><td>Premium <b>$30</b>（官方建议新用户从这档开始）；Super <b>$100</b>（给每天重度用代理的人）；Ultra <b>$200</b>；Teams <b>$30</b>+/用户</td><td>页面注明第三方模型按 API 价另行购买，不包含在月费里</td></tr>
       <tr><td><b>Claude Code</b></td><td>免费版 <b>$0</b> 不含 Claude Code</td><td>Pro <b>$20</b>/月（年付折合 <b>$17</b>/月，$200 一次性）起，含 Claude Code 与「每 5 小时至少 5 倍于免费档」的用量；Max 从 <b>$100</b>/月；Team 标准座 <b>$20</b>/座/月（年付）</td><td>所有付费计划都包含 Claude Code，且与聊天共用同一用量池</td></tr>
       <tr><td><b>v0</b></td><td><b>$0</b>：每天 <b>7 条</b>消息额度，可部署到 Vercel、可同步 GitHub；新用户另有 <b>$5</b> 一次性额度</td><td>Plus <b>$30</b>/用户/月（含 $30 月度额度 + 每日 $2 登录额度）；Business <b>$100</b>/用户/月</td><td>额度制：生成复杂界面很烧额度，超了要另买</td></tr>
       <tr><td><b>Bolt</b></td><td><b>$0</b>：每月 <b>100 万</b> tokens（每日上限 30 万，不结转），网站带 Bolt 品牌、不能绑自有域名</td><td>Pro <b>$25</b>/月：<b>1000 万</b> tokens 且可结转，去掉品牌、可绑自有域名、可用最新模型</td><td>免费档做出的网站带着别人的品牌，给客户看之前先想清楚</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>对零基础最要紧的一条差别不在 AI，在部署：</b>Vercel 的 Hobby 免费档官方写明「Our Hobby plan is for personal, non-commercial use（仅供个人非商业使用）」，免费额度含每月 100 万 CDN 请求与 100GB 传输。接单给客户做的是商业用途，用免费档托管客户的站点在规则上说不通——<b>商用要升 Pro（$20/用户/月）</b>。这也是第 03 章部署环节会反复提醒的点。另外 Netlify 免费档（$0）含自定义域名与 SSL，带宽按 credits 折算（300 credits，每 GB 约 20 credits）；Cloudflare Pages 免费档每站最多 2 万个文件、每月 500 次构建、单文件 25MiB。</p>
     <blockquote class="xq">💬 <span class="who">价格提醒：</span>以上均为 2026-10-29 从各官方定价页检索到的标价，且各家调整频繁（分档名称、额度、打包内容都在变）。掏钱之前一定打开官方页面再看一遍，并留意是否含税、能否随时取消（Cursor 页面注明需在续费前至少 24 小时取消）。</blockquote>
   </div>
@@ -643,12 +718,12 @@
     <p>报错信息看着吓人，结构其实固定。以 MDN 官方教程里的教学案例为例：</p>
     <blockquote class="xq">💬 <span class="who">报错长这样：</span>第一行 <b>Uncaught TypeError: guessSubmit.addeventListener is not a function</b>，第二行 <b>number-game-errors.html:87:19</b>。第一行回答"发生了什么"，第二行回答"在哪儿发生的"——第 87 行第 19 个字符。MDN 的建议原话是："当错误出现时，看着给你的行号，跳到那一行，看看能不能发现问题。"</blockquote>
     <p><b>"Uncaught"的意思</b>是"没人接住"：代码里没有对应的处理逻辑，错误直接抛到了最顶层，脚本执行就停在这里。你不需要立刻搞懂 try/catch，只要知道它表示"程序在这里罢工了"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>报错开头</th><th>常见长相</th><th>多半是什么原因</th></tr>
       <tr><td><b>TypeError</b></td><td>Cannot read properties of null；"x" is not a function</td><td>变量是空的；或者拼写、大小写不对（JS 区分大小写）</td></tr>
       <tr><td><b>ReferenceError</b></td><td>"x" is not defined</td><td>变量没声明就用了；拼写错；或者用在了错误的作用域里</td></tr>
       <tr><td><b>SyntaxError</b></td><td>Unexpected token；missing ) after argument list</td><td>代码没写完整：括号、引号、逗号缺了——整份文件可能根本不运行</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>还要知道错误分三种，处理方式完全不同：<b>语法错误</b>是没运行就报错，通常是拼写和符号问题；<b>运行时错误</b>是跑到一半炸了，比如往一个空变量上取数据；<b>逻辑错误</b>最阴险——完全不报错，程序跑得顺顺畅，结果就是不对。MDN 教程里有个典型例子：想生成 1–100 的随机数，写成 <b>Math.floor(Math.random()) + 1</b>，结果永远是 1，因为 Math.random() 是 0 到 1 之间的小数，取整后恒为 0。这类错误只能靠打印变量的值来抓。</p>
   </div>
 
@@ -723,11 +798,11 @@
       <div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span><span class="badge">关键词：BaaS</span></div>
     </div>
     <p>给不会写后端的人，主流就三条路线：<b>① BaaS（后端即服务）</b>——数据库、用户登录、文件存储、接口全部打包好，你只写前端页面，这是接单选型的第一站；<b>② 云数据库 + 自己写后端</b>——等 BaaS 的限额或功能确实不够时再升级；<b>③ 纯静态页面 + 第三方表单</b>——只需要收集留言、报名信息的单子，连数据库都不用建。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>免费档（检索日 2026-10-29）</th><th>付费起步价</th><th>适合场景</th></tr>
       <tr><td><b>Supabase</b>（海外）</td><td>0 美元/月：每项目 500MB 数据库、最多 2 个活跃项目、5 万月活登录用户、5GB 出站 + 5GB 缓存流量、1GB 文件存储</td><td>Pro 25 美元/月起：8GB 磁盘、10 万月活用户、250GB 出站流量</td><td>出海单、英文客户、技术型 demo</td></tr>
       <tr><td><b>腾讯云开发 CloudBase</b>（国内）</td><td>新用户可免费体验 6 个月（官方活动，以当期页面为准）</td><td>个人版 19.9 元/月；标准版 199 元/月（数据库/存储/云函数配额约为个人版 4 倍以上）；企业版 999 元/月</td><td>国内客户、微信生态、要微信登录的单子</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>选型建议一句话：<b>客户在国内、要对接微信 → CloudBase；客户在海外、英文界面 → Supabase。</b>两个平台的登录、数据库、权限逻辑是相通的，学会一个就能迁移。</p>
     <p>三个必须提醒客户的点：免费档都有限额，用户量或数据量涨上去要付费或迁移，签约时把"超出免费额度怎么办"写清楚；<b>数据的导出和归属</b>要在合同里写明，别等项目做大了被平台锁死；如果服务器在境内，网站还涉及<b>备案</b>等监管要求——这类规则有很强的<b>地域性和时效性</b>，下单前以主管机关当期口径为准，本书第 10 章会专门展开。</p>
   </div>
@@ -795,7 +870,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">💳</span><h3>个人开发者可用的收款方式对比</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>按"门槛从低到高"排，个人开发者大致有六条路。下表为 2026-10-29 检索到的公开口径，<b>实际费率与到账时间以平台当期公示和你的签约协议为准</b>——微信支付、支付宝的费率与结算周期跟行业类目、服务商、活动强相关。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方式</th><th>准入条件</th><th>手续费参考</th><th>到账参考</th><th>适合场景</th></tr>
       <tr><td><b>微信/支付宝个人收款码</b></td><td>实名即可</td><td>提现约 0.1%</td><td>实时到余额</td><td>亲友、小额、线下；不宜用于经营性收款</td></tr>
       <tr><td><b>支付宝小微商户收款码</b></td><td>身份证 + 真实经营场景证明（摊点、档口等）</td><td>约 0.35%–0.38%（以当期为准）</td><td>约 T+1</td><td>有真实线下经营场景的小微</td></tr>
@@ -803,7 +878,7 @@
       <tr><td><b>微信小店等平台店铺</b></td><td>按店铺类型提交实名或营业执照</td><td>以平台技术服务费为主</td><td>按平台结算周期</td><td>卖虚拟商品、小课、模板</td></tr>
       <tr><td><b>Stripe（收境外）</b></td><td>个人或公司，需 Stripe 支持的国家/地区</td><td>美国 2.9% + US$0.30；国际卡 +1.5%；换汇 +1%</td><td>首笔 7–14 天，之后美国约 T+2 工作日</td><td>客户在海外、能收美元</td></tr>
       <tr><td><b>PayPal（收境外）</b></td><td>邮箱即可开户</td><td>Checkout 3.49% + $0.49；标准卡 2.99% + $0.49；跨境 +1.5%</td><td>提现到银行免费；即时提现 1.5%（最低 $0.50）</td><td>海外小额、跨境、个人对个人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>几个必须知道的细节：</p>
     <ul>
       <li><b>微信支付商户号的准入材料</b>：商户平台披露的进件要求是在线提交<b>营业执照、身份证、银行账户</b>等基本信息并完成账户验证，审核约 <b>1–2 个工作日</b>。没有营业执照就卡在这——这也是"注册个体工商户"成为分水岭的原因。</li>
@@ -852,12 +927,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚀</span><h3>静态站：三个免费档位怎么选</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>纯前端项目（HTML/CSS/JS、打包后的产物）没有服务器要管，上传即上线。三家最常用的免费档，额度差别很大：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>免费额度关键数字</th><th>自定义域名</th><th>商用限制</th></tr>
       <tr><td><b>GitHub Pages</b></td><td>源仓库建议 ≤1 GB，发布站点 ≤1 GB，构建超时 10 分钟，带宽软限制 <b>100 GB/月</b>，构建软限制 <b>10 次/小时</b>，超限返回 429；每账户 1 个用户/组织站点、每仓库 1 个项目站点</td><td>支持</td><td>无商用禁止条款</td></tr>
       <tr><td><b>Cloudflare Pages</b></td><td>静态资源请求<b>免费且无限</b>；Functions 请求计入 Workers 免费额度（与 Workers 合计 <b>10 万次/天</b>，UTC 午夜重置）；构建 <b>500 次/月</b>；并发构建 1；单文件 ≤25 MiB；站点文件数 ≤20,000；每账户最多 100 个项目；构建 20 分钟超时</td><td>免费档每项目 100 个</td><td>无商用禁止条款</td></tr>
       <tr><td><b>Vercel（Hobby）</b></td><td>出站流量 <b>100 GB/月</b>；Serverless Function <b>100 万次/月</b>、4 小时 Fluid Active CPU、360 GB-hrs 内存；且<b>不能购买额外用量</b></td><td>支持</td><td><b>仅限个人非商业用途</b>，Pro $20/月</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>结论很直接：<b>给客户做的商业站点，不要放 Vercel Hobby</b>——官方 FAQ 写明该计划面向 personal, non-commercial use。接单交付首选 Cloudflare Pages 或 GitHub Pages，两者都不禁止商用、都能绑自己的域名、都不用备案（服务器在境外）。</p>
     <p>如果客户要求"国内访问快、要用自己的国内服务器"，静态站可以放<b>腾讯云 CloudBase 静态托管</b>或<b>阿里云 OSS + CDN</b>——注意这类国内资源<b>需要先完成 ICP 备案才能绑定域名对外服务</b>（见第 10 章）。</p>
     <p>一个容易忽略的细节：Cloudflare Pages 绑自定义域名时，<b>必须先在仪表盘完成 Add a custom domain 流程</b>。官方文档明确警告，如果只是手动加一条 CNAME 记录而不走这个流程，"will result in your domain failing to resolve at the CNAME record address"，访问会直接报 522。apex 域名（如 example.com）还需要把站点加为 Cloudflare zone 并把 NS 指向 Cloudflare。</p>
@@ -973,7 +1048,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>六大渠道一张表：先看清门槛和抽成</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>选渠道只看三件事：<b>进不进得去、钱被分走多少、有没有人和你抢</b>。国内渠道的优势是沟通零障碍、结算走平台托管；国外渠道客单价高，但要用外语投标、自己处理收款和税务。下表把六个渠道放在一起对比，抽成与门槛一栏全部来自平台官方规则页或官方首页，检索日期为 2026-10-29。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>准入门槛</th><th>抽成 / 主要费用</th><th>客单价与竞争</th></tr>
       <tr><td><b>猪八戒网</b>（国内威客）</td><td>可「0 元开店」，但需缴诚信保证金：未入驻一级类目的服务商基础金额统一 5000 元；个人认证支持芝麻信用免缴，新商户 180 天内按「就低原则」缴纳</td><td>速配版订单按成交额收 0%–20% 技术服务费；付费会员「八戒来客任务通」刊例价 12688–24388 元/年（开发行业 24388 元/年），年度版含「招标模式」2% 技术服务费</td><td>用户超 2600 万、800+ 服务品类，竞争激烈；单笔金额从几百元到数万元都有，平台未公布统一客单价统计</td></tr>
       <tr><td><b>电鸭社区</b>（远程工作社区）</td><td>注册即可发帖与应聘，联系雇主或申请需消耗社区「电量」</td><td>首页未公示任何抽成或佣金比例，本质是社区撮合而非交易抽佣</td><td>共 2 万多个帖子，主打远程全职与项目合作</td></tr>
@@ -981,7 +1056,7 @@
       <tr><td><b>Upwork</b>（全球最大自由职业市场）</td><td>注册后用「Connects」虚拟币投标（每枚约 0.15–0.90 美元，一次投标通常消耗数枚）</td><td>自由职业者服务费按账单金额比例收取（第三方费用工具站 2026-02 口径为固定约 10%）；客户端另有市场费用</td><td>官方年报披露 2025 年平台撮合交易额（GSV）40 亿美元；注册自由职业者约 1200 万，新手时薪常见 20–35 美元区间</td></tr>
       <tr><td><b>Fiverr</b>（服务货架平台）</td><td>注册后把服务打包成「Gig」上架，买家直接下单</td><td>对卖家每单抽成约 20%，小订单另有附加费；买家另付服务费</td><td>起售价低、以小额订单为主，靠走量和评价往上爬，适合把重复服务标准化的人</td></tr>
       <tr><td><b>平台之外</b>（转介绍 / 社群 / 自媒体）</td><td>无准入，靠人脉与作品积累</td><td>无平台抽成，但也没有托管与仲裁</td><td>单价最稳、复购最高，问题是「从零开始没有客户」——它适合作为第二曲线，不适合当第一步</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>电鸭社区把它的社区文化写成了「潜规则」——「不舍得花电量联系或申请，大概率是不值得」，同时「优先展示非传统坐班机会」。翻译成接单语言：雇主愿意付出成本筛人，你也别什么单都投。（来源：eleduck.com，2026-10-29 检索）</blockquote>
   </div>
 
@@ -1039,12 +1114,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧮</span><h3>三种报价方式：按小时、按项目、按阶段</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>报价方式决定了风险由谁承担。<b>按小时，客户承担「你不熟练」的风险；按项目，你承担「需求会变」的风险。</b>所以需求越清楚，越敢按项目报价；需求越模糊，越应该按小时或按阶段报。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方式</th><th>适用场景</th><th>优点</th><th>风险与对策</th></tr>
       <tr><td><b>按小时</b></td><td>需求说不清、长期维护、技术咨询、按周投入的协作</td><td>改来改去也按时间算钱，不怕需求蔓延</td><td>做得越快赚得越少；对策是约定工时记录方式（每日打卡/截图），并设「效率封顶」条款，如「相同任务二次实现按半价计」</td></tr>
       <tr><td><b>按项目</b></td><td>边界清晰的小项目：落地页、表单工具、小程序展示版</td><td>客户好决策，你做熟了利润率最高</td><td>需求蔓延最致命；对策是合同附《交付物清单》和《不含项清单》，把「改需求」单列成流程</td></tr>
       <tr><td><b>按阶段</b></td><td>两周以上的中型项目：原型→开发→联调→上线</td><td>每阶段结束都有可见产出，客户敢付钱，你也敢往下做</td><td>阶段之间容易返工；对策是写清每阶段的验收标准与「进入下一阶段的确认动作」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>无论选哪种，动手前先做一道算术：<b>预估工时 × 时薪 × 风险系数</b>。新手最常见的失误是只估「写代码的时间」，漏掉沟通、改稿、部署、教客户使用的时间——实际可计费工时通常只有名义工时的一半左右，风险系数建议先乘 1.3 到 1.5。</p>
   </div>
 
@@ -1081,12 +1156,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔧</span><h3>定金、分期与改需求加价</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">钱怎么收</span></div></div>
     <p><b>定金有法律上限，别随口写。</b>《民法典》第五百八十六条规定：「定金的数额由当事人约定；但是，不得超过主合同标的额的百分之二十，超过部分不产生定金的效力。」第五百八十七条是定金罚则：给付方违约无权要求返还，收受方违约应当双倍返还。实操上的通行做法是：合同金额 20% 以内写「定金」（受罚则保护），超出部分写「预付款」或直接并入首期款，避免「定金」名义下的超额部分被认定无效。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目规模</th><th>常见分期（行业惯例，非法律强制）</th><th>说明</th></tr>
       <tr><td>小额（数千元内）</td><td>50% 启动 + 50% 验收后</td><td>简单直接，客户决策快</td></tr>
       <tr><td>中型（数千至数万元）</td><td>30% 定金 + 40% 中期 + 30% 验收</td><td>按阶段推进，每期都有可见产出</td></tr>
       <tr><td>长期 / 按月协作</td><td>按月结算，月初预付当月</td><td>避免垫资，写清工时记录方式</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>改需求是加价的唯一正当窗口，流程要走满三步：</b>一、把新需求写下来发给客户确认（「我理解你要增加的是……对吗？」）；二、评估工作量与工期影响，给出加价金额；三、双方书面同意后实施，并更新合同附件。口头答应的「顺手加个功能」，最后都会变成免费加班。区分两类情况也很重要：<b>没按约定做好是 Bug，你免费修；约定之外的新功能是变更，重新报价。</b>对付「就加一小个」的标准回应是：「可以，我评估一下要加多久，今天回你报价和工期。」</p>
   </div>
 
@@ -1135,7 +1210,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>一份可以复制的《需求确认单》</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">模板直接抄</span></div></div>
     <p>每次谈完需求，把下面这张单子填完发给客户，请对方回复「确认」。它就是第 12 章里合同的附件，也是你后期拒绝免费改需求的依据。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>栏目</th><th>要写清的内容</th></tr>
       <tr><td><b>项目目标</b></td><td>给谁用、解决什么问题、怎么算做成</td></tr>
       <tr><td><b>用户与场景</b></td><td>使用者角色、使用设备、典型使用流程</td></tr>
@@ -1145,7 +1220,7 @@
       <tr><td><b>资料与配合</b></td><td>客户需提供的内容（文案、图片、账号、接口权限）与时限</td></tr>
       <tr><td><b>报价与周期</b></td><td>总价或时薪、分期节点、交付日期、延期规则</td></tr>
       <tr><td><b>附件</b></td><td>原型截图、参考网站、流程图、涉及个人信息的数据清单</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>最后提醒一个行业常识：客户在平台上看到的服务承诺，往往是「保证提供源码」「修改到满意为止」「中途不加价」这类条款。你要在自己的合同里把「满意」定义成<b>可验收的客观标准</b>，把「不加价」定义成<b>清单不变的前提</b>——承诺写得越模糊，返工越无限。</p>
   </div>
 
@@ -1180,27 +1255,27 @@
     <p>不走平台、自己接单，就靠合同里的里程碑。一位 37 岁被裁后转做外包的程序员在 CSDN 分享了他的硬规则（2026-10-23）：</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「定金必须 40% 以上，没有定金不开工；项目分阶段交付，每阶段验收后付阶段款；尾款在验收后 7 天内结清，写进合同。」新增需求则记进变更单，报价后双方确认再开发，增量部分按新工时的八折算，给老客户一个折扣价。——CSDN，2026-10-23</blockquote>
     <p>一个常见可抄的里程碑切分（按合同总额）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>阶段</th><th>交付内容</th><th>收款比例</th><th>放款条件</th></tr>
       <tr><td>1 立项</td><td>需求确认单、原型图、里程碑计划</td><td><b>30%–40%</b></td><td>双方签字确认需求文档</td></tr>
       <tr><td>2 开发中</td><td>可点击的半成品、周进度说明</td><td>0%–20%</td><td>可选，用于长项目</td></tr>
       <tr><td>3 上线</td><td>正式地址可访问、部署文档</td><td><b>30%</b></td><td>上线成功并交付文档</td></tr>
       <tr><td>4 验收</td><td>交付物清单全部交齐、验收通过</td><td><b>20%–40%</b></td><td>验收期满无书面异议</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>注意程序员客栈帮助文档里那句提醒：<b>「项目未完成，不要进行打款和源码交付。」</b>源码是你最后的筹码，全款到账前不要先交完整源码——可以交演示版、交部署包，但把仓库权限留到结款后。反过来，如果客户已经付清，就要按清单爽快移交，别为拿捏客户而拖着，那是砸自己口碑。</p>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>源码与账号的移交清单</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>尾款到账那天，按这张表逐项移交，每移一项打一个勾，最后双方各留一份签字版。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>具体内容</th><th>移交方式与注意</th></tr>
       <tr><td>代码</td><td>前端、后端、脚本、数据库迁移文件</td><td>Git 仓库加对方为 owner，或打包 + 网盘；附 README 说明如何本地跑起来</td></tr>
       <tr><td>服务器与域名</td><td>云服务器、域名、DNS、SSL 证书</td><td>过户或续费责任写清楚；域名 whois 与备案信息要改到客户名下</td></tr>
       <tr><td>第三方服务</td><td>短信、邮件、支付、统计、对象存储</td><td>改成客户自己的账号，或书面约定由谁续费；支付商户号归属要明确</td></tr>
       <tr><td>设计与素材</td><td>设计源文件、字体、图片、图标</td><td>附授权说明，避免客户日后收到字体公司律师函</td></tr>
       <tr><td>账号</td><td>后台管理员、数据库、第三方平台管理员</td><td>移交后<b>立即修改密码</b>，并把自己移出协作成员</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>合同用电子方式签有没有效力？有。<b>《电子签名法》第十四条</b>规定：「可靠的电子签名与手写签名或者盖章具有同等的法律效力。」第十三条给了四个条件：签名数据专属于签名人、签署时仅由签名人控制、签署后改动可被发现。用主流电子签平台，或至少用能证明身份与意思表示的微信/邮件确认并保存记录，别用匿名小号。</p>
   </div>
 
@@ -1358,11 +1433,11 @@
       <div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">起步成本：0–249 美元</span><span class="badge">风险：被平台官方功能替代</span></div>
     </div>
     <p>从"复用代码"到"卖产品"有三条路，门槛和风险递增，建议按顺序走，别一上来就做 SaaS。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><td><b>① 模板站（最稳）</b></td><td>把做得最好的案例脱敏，做成可在线演示的 demo 加部署脚本</td><td>接单时当作品集用，把交付周期从三周压到三天，收的是"定制费"</td></tr>
       <tr><td><b>② 半成品出售</b></td><td>整理成可下载的代码包，附部署文档和授权说明，一次性收费</td><td>买家在自己账号部署，你不承担运维，售后也轻</td></tr>
       <tr><td><b>③ 真 SaaS</b></td><td>一套代码多租户，客户注册即用，你负责运维、备份、更新</td><td>按月或按年收订阅，收入可持续，但你也背上了服务器和客服</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>第三条路的真实样本：<b>ShipFast</b> 是一个 Next.js 项目模板。其官网（2026-10-29 抓取）显示一次性付费，Starter 199 美元、All-in 249 美元（划线价 299 / 349 美元），宣传语是"Pay once. Build unlimited projects!"，页面称有 8443 名独立开发者在用，并列出用户反馈如"上线一天赚了 170 美元""450 美元 MRR""收入是模板价格的 8 倍"。同一位作者 Marc Lou 的个人页（同日抓取）显示其合计月收入 91.1 千美元，其中 ShipFast 贡献 1.7 千美元/月、CodeFast 4.6 千美元/月，另有项目 MakeLanding 以 3.5 万美元售出。<b>结论：模板不是摇钱树，但是一条不占时间的现金流。</b></p>
     <p>起步成本低到可以忽略。Vercel 免费 Hobby 套餐（定价页 2026-10-29 抓取）含每月 100 万次 CDN 请求、100 GB 传输、4 小时 Active CPU、360 GB·时 Provisioned Memory 与 100 万次函数调用，但只有 1 个开发席位，超量或需要团队协作要升 Pro（20 美元/月起）。Cloudflare Pages 的静态资源请求在免费与付费套餐下都"免费且无限"，函数请求计入 Workers 免费额度，每日 5 万次函数请求加 5 万次 Workers 请求，UTC 午夜重置。两家都不要求你先注册公司。</p>
     <blockquote class="xq">💬 <span class="who">一句话记住：</span>模板卖的不是代码，是你已经踩完的坑。买家省下的是一周试错时间，这一周就是你的定价权。</blockquote>
@@ -1467,12 +1542,12 @@
       <div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有人</span><span class="badge">收益：拒绝也是专业</span></div>
     </div>
     <p>把客户的需求分成四类，处理方式完全不同：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><td><b>直接拒绝</b></td><td>刷量刷单、外挂、越权爬虫、赌博棋牌、洗钱通道、任何要你"绕过平台风控"的需求</td><td>这类需求本身违法，做的人可能被判刑（见第 19 章）。不要报价，不要试探，直接说不接</td></tr>
       <tr><td><b>拒绝但留个口子</b></td><td>要你对接支付清结算、要做等保测评、要处理敏感个人信息</td><td>"这块我不专业，硬接会耽误你。我可以做外围部分，支付/合规建议找有资质的服务商"</td></tr>
       <tr><td><b>转介给同行</b></td><td>需要原生 App、需要特定行业经验（医疗、金融、教育备案）、需要长期驻场</td><td>介绍给靠谱同行。转介是接单里回报率最高的动作之一</td></tr>
       <tr><td><b>接下来，但要写清楚</b></td><td>常规展示型、表单型、内部工具型需求</td><td>把 AI 生成代码的验收标准写进合同：你交付的是"按需求文档实现并自测通过的功能"，不是"永不出错的系统"</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>拒绝的话术可以很朴素，不用编理由："这个需求超出了我目前的能力范围，我不想接了之后做不好耽误你。"客户听到这句话，多数会记住你的可靠；硬接下来做砸，损失的是一单的钱加上一个圈子的口碑。</p>
   </div>
 
@@ -1504,13 +1579,13 @@
     </div>
     <p>纠纷打的是证据。先说个让人安心的前提：<b>电子合同和电子签名在中国有法律效力。</b>《电子签名法》第十四条规定"可靠的电子签名与手写签名或者盖章具有同等的法律效力"，第十三条给出四个条件：电子签名制作数据属于签名人专有、签署时仅由签名人控制、签署后对电子签名和数据电文内容的任何改动能够被发现。《民法典》第四百六十九条也明确："以电子数据交换、电子邮件等方式能够有形地表现所载内容，并可以随时调取查用的数据电文，视为书面形式。"所以微信里谈定的内容、邮件确认的需求，都不是"不算数"。</p>
     <p>最高人民法院《关于民事诉讼证据的若干规定》（2019 修正）第十四条把电子数据范围列得很清楚：网络平台发布的信息、短信与电子邮件、即时通信与通讯群组信息、电子交易记录与登录日志，以及文档、图片、音视频、数字证书、计算机程序等。你平时随手要留的正是这几类：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><td><b>聊天记录</b></td><td>微信、QQ、企业微信、邮件</td><td>全程保留别删，重要节点录屏（含对方微信号与头像），云盘和本地各存一份</td></tr>
       <tr><td><b>合同与需求文档</b></td><td>电子合同、PDF、在线文档</td><td>留存签署版本与历次修改记录</td></tr>
       <tr><td><b>交付凭证</b></td><td>源码包、部署记录、Git 提交历史</td><td>Git 历史是最硬的交付时间证据</td></tr>
       <tr><td><b>付款凭证</b></td><td>转账记录、发票、平台结算单</td><td>导出带流水号的凭证，截图容易被质疑</td></tr>
       <tr><td><b>验收记录</b></td><td>对方的确认消息、验收单</td><td>"可以了""没问题"这类消息也要存，它是结款依据</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>证据的真实性怎么被认可？同规定第九十三条要求结合软硬件环境是否完整可靠、是否在正常往来中形成和存储等因素综合判断；第九十四条明确<b>"电子数据的内容经公证机关公证的，人民法院应当确认其真实性"</b>。金额较大、对方可能耍赖的单子，花几百元做一次公证，是最省事的保险。</p>
   </div>
 
@@ -1551,21 +1626,21 @@
       <div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span><span class="badge">每天投入：90 分钟</span></div>
     </div>
     <p>不要一开始就同时学工具、做作品、找客户。四周各有唯一目标：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><td><b>第 1 周（Day 1–7）</b></td><td>工具上手</td><td>装好工具，跟着教程做出第一个能打开的网页，并部署到公网</td><td>一个公网可访问的 URL</td></tr>
       <tr><td><b>第 2 周（Day 8–14）</b></td><td>做作品</td><td>做两个能演示的作品：一个展示型网站，一个带表单或数据库的小工具</td><td>两个可点开的 demo</td></tr>
       <tr><td><b>第 3 周（Day 15–21）</b></td><td>上架与展示</td><td>作品集页面、平台账号、报价单、需求确认模板</td><td>陌生人 30 秒能看懂你的服务</td></tr>
       <tr><td><b>第 4 周（Day 22–30）</b></td><td>谈首单</td><td>主动沟通、报价、签约、收款</td><td>1 份报价进入合同阶段</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>时间不够的人，把周期拉长到 60 天，但顺序不要变。<b>顺序是本计划唯一不能妥协的部分</b>——没做过作品就去谈单，等于没学走先学跑。</p>
     <p>把第 1 周再拆到天，你就知道每天该干什么了（后面三周照这个粒度自己排）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><td><b>Day 1</b></td><td>注册 GitHub 账号，装好编辑器，申请 AI 工具免费档</td><td>能打开编辑器，AI 工具能对话</td></tr>
       <tr><td><b>Day 2–3</b></td><td>跟一个"一句话做网页"的完整教程，从零做出第一个页面</td><td>本地能打开，改一句话页面会变</td></tr>
       <tr><td><b>Day 4–5</b></td><td>学部署：把页面推到 GitHub，用 Pages 或 Vercel 发布</td><td>拿到一个公网 URL，手机能打开</td></tr>
       <tr><td><b>Day 6</b></td><td>绑定自己的域名（可选），补 HTTPS 与 favicon 等细节</td><td>链接发给别人不会显得粗糙</td></tr>
       <tr><td><b>Day 7</b></td><td>写《我的工具清单》与《本周踩坑记录》</td><td>一份能复述给别人的操作文档</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1682,10 +1757,47 @@ var KEY='AI编程从零到接单手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -1704,7 +1816,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

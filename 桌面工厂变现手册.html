@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="24 章深度拆解：把桌面上的打印机与电路板变成一门生意。3D 打印与开源硬件两条产线，从卖模型文件、接打印订单，到开发板套件、AI 硬件与众筹——每条路径拆到门槛、成本与真实收益。四大板块：起步与装备、3D 打印变现、开源硬件变现、经营与防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《桌面工厂：3D 打印与开源硬件变现手册》 · 24 章深度版 · 2026-11","alternateName":"桌面工厂变现手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C.webp","abstract":"24 章深度拆解：把桌面上的打印机与电路板变成一门生意。3D 打印与开源硬件两条产线，从卖模型文件、接打印订单，到开发板套件、AI 硬件与众筹——每条路径拆到门槛、成本与真实收益。四大板块：起步与装备、3D 打印变现、开源硬件变现、经营与防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"24 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI编程从零到接单手册.html">《AI 编程接单手册》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a> · <a href="一人公司财务与合规手册.html">《一人公司手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分起步与装备解决「有没有装备、会不会做」——全景变现地图、设备选型、建模、模型库协议、开源硬件生态与电子第一课；第二部分 3D 打印变现走「模型与成品」产线：卖模型文件、爆款选题、接单履约、手办涂装、文创铺货到自有品牌；第三部分开源硬件变现走「电路与整机」产线：变现路径总览、AI 硬件浪潮、打样量产、套件经济、众筹与内容带货；第四部分经营与防线把两条产线合成一门生意：全成本核算、知识产权、合规红线、出海、教学社群与 90 天启动计划。所有平台规则与价格以 2026-11-07 检索口径为准，动手前请核对当期页面。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>7.8 MB</i></a><a class="dl" href="%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>7.7 MB</i></a><a class="dl" href="%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>338 KB</i></a><a class="dl" href="%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>55 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E6%A1%8C%E9%9D%A2%E5%B7%A5%E5%8E%82_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>5.6 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分起步与装备解决「有没有装备、会不会做」——全景变现地图、设备选型、建模、模型库协议、开源硬件生态与电子第一课；第二部分 3D 打印变现走「模型与成品」产线：卖模型文件、爆款选题、接单履约、手办涂装、文创铺货到自有品牌；第三部分开源硬件变现走「电路与整机」产线：变现路径总览、AI 硬件浪潮、打样量产、套件经济、众筹与内容带货；第四部分经营与防线把两条产线合成一门生意：全成本核算、知识产权、合规红线、出海、教学社群与 90 天启动计划。所有平台规则与价格以 2026-11-07 检索口径为准，动手前请核对当期页面。</div>
   <div class="stats">
     <div class="stat p"><div class="num">24</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">2</div><div class="lbl">条产线 · 3D 打印 × 开源硬件</div></div>
@@ -378,12 +453,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏭</span><h3>两条产线：你的桌面工厂是什么</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：总览</span></div></div>
     <p>先把概念说清。<b>3D 打印线</b>的输入是数字模型（自己建模、下载开源模型或 AI 生成），输出是两种东西：实物（打印出来卖）或文件（模型本身当商品）。它的核心技能是建模、打印参数和后处理，库存压力可以做到零。<b>开源硬件线</b>的输入是电路与固件，输出是能跑起来的功能设备或套件，核心技能是电子设计与编程，客单价更高，但要多闯「打样、小批量、认证」三道关。两条线的定位与出口如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>产线</th><th>输入 → 输出</th><th>核心技能</th><th>主要变现出口</th><th>手册章节</th></tr>
       <tr><td><b>3D 打印线</b></td><td>模型文件 → 实物 / 文件</td><td>建模、切片参数、后处理</td><td>卖文件、按单代打印、卖成品（手办/文创/配件）</td><td>第 02–04、09–12 章</td></tr>
       <tr><td><b>开源硬件线</b></td><td>电路 + 固件 → 设备 / 套件</td><td>电子设计、编程、供应链</td><td>卖整机与套件、众筹、技术接单</td><td>第 05–08、13–15、17 章</td></tr>
       <tr><td><b>组合打法</b></td><td>打印外壳 × 硬件内核 → 差异化整机</td><td>两条线都要一点</td><td>电商平台、众筹、定制订单</td><td>第 13、14、17 章</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>只想轻启动：</b>先走 3D 打印线的「卖模型文件」——零库存、零场地，唯一的硬投入是学会建模（第 03 章），连打印机都可以先不买，用云打印或外包打样验证产品（第 15 章）。</li>
       <li><b>有电子底子：</b>开源硬件线的套件与整机毛利更好，但要预留打样返版与合规的时间成本（第 15、21 章）。</li>
@@ -431,7 +506,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>变现地图：六条路径的门槛与收入区间</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：规划路线</span></div></div>
     <p>下面是本手册反复出现的六条路径总览。纪律先说在前面：<b>收入区间只给有公开来源的数字</b>——平台分成、官方费率、电商检索价都可以核实；而个人实际月收入高度依赖选品与运营，行业里没有可靠的统计口径，查不到就写「暂无公开数据」，不要拿个案当 promise。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>门槛</th><th>启动资金（检索日参考）</th><th>收入区间与依据</th><th>章节</th></tr>
       <tr><td><b>① 卖模型文件</b></td><td>会建模（第 03 章）</td><td>0–2,000 元：可不买打印机，建议留一台入门机做打样验证</td><td>上限由平台规则决定：Cults3D 设计师拿销售额 80%；MakerWorld 独家积分约 0.47 元/点、满 500 元可提现，创客宝库佣金 3%–15%；社区自述个案从首月数十美元到头部创作者数千美元（非典型）</td><td>第 04 章</td></tr>
       <tr><td><b>② 按单代打印与本地接单</b></td><td>一台出片稳定的 FDM + 耐心的售后</td><td>800–2,300 元：Ender-3 V3 SE 京东促销约 799 元，拓竹 A1 mini 史低约 1,104 元</td><td>电商平台灰模代打检索价约 50–150 元/件；从业者收入暂无公开数据</td><td>第 09 章</td></tr>
@@ -439,7 +514,7 @@
       <tr><td><b>④ 开源硬件产品与众筹</b></td><td>电子设计 + 固件 + 小批量供应链</td><td>500–2,000 元：开发板与套件成本（第 05 章价格带）</td><td>众筹费率公开：Kickstarter 收 5% 平台费 + 支付 3% + 每笔 0.30 美元，不达标分文不收；项目收入区间见第 17 章</td><td>第 13、17 章</td></tr>
       <tr><td><b>⑤ 内容、教程与社群</b></td><td>会做，更要会讲</td><td>0–1,000 元：手机拍摄即可起步</td><td>各平台分成规则差异大，暂无公开数据</td><td>第 18、23 章</td></tr>
       <tr><td><b>⑥ 企业打样与小批量服务</b></td><td>懂工艺、会报价、管交期</td><td>0 元：纯外包起步，用嘉立创 3D 打印等厂商的在线实时报价（单件起订）赚差价与服务费</td><td>市场检索参考：树脂 SLA 约 0.38–0.39 元/克起（活动价口径，官方以上传模型实时报价为准）</td><td>第 15、19 章</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>怎么选？三问定位：</b>一问<b>有没有设备</b>——没有就先从①⑥这类「零设备路径」练手；二问<b>想卖文件还是卖实物</b>——卖文件重设计与授权（第 04 章），卖实物重供应链与品控（第 19 章）；三问<b>有没有电子技能</b>——有，就走②④的组合拳，没有，就从①③起步、用软件补硬件的课。六条路径不是单选题，成熟玩家的典型组合是：①养流量、③赚现金、④做品牌、⑤放大一切。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>Cults3D 在官方博客里写得很直白：「设计师拿销售额的 80%，我们的佣金是 20%，主要用于支付银行手续费（约 5%）、托管与带宽等技术成本。」——平台费率直接决定你的模型生意上限，动手前先看第 04 章的拆解。</blockquote>
   </div>
@@ -454,7 +529,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔬</span><h3>FDM 与光固化：两台机器的原理账</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p><b>FDM（熔融沉积）</b>像「挤奶油」：喷嘴把加热熔化的 PLA 等线材一圈圈堆出来。优点是材料便宜、件大、强度好，缺点是表面有层纹，精细度受喷嘴直径（常见 0.4mm）和层高限制。<b>光固化（LCD/DLP）</b>像「晒图章」：屏幕把整层树脂一次性曝光固化，成型精度取决于屏幕分辨率——纵维立方 Photon Mono M7 Pro 的 14K 屏 XY 精度为 16.8×24.8 微米（官方参数），不足头发丝直径的一半，所以手办、模型这类细节件都走这条线。代价是：树脂件偏脆、有气味，打印完必须戴手套清洗再二次固化，环保与安全成本都不为零。一句话分工：<b>做结构和工具选 FDM，做手办和精细文创选光固化</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>FDM（熔融沉积）</th><th>光固化（LCD/DLP）</th></tr>
       <tr><td>原理</td><td>喷嘴逐层挤出熔融线材</td><td>屏幕整层曝光固化液态树脂</td></tr>
       <tr><td>典型精度</td><td>受 0.4mm 喷嘴与层高限制，层纹可见</td><td>14K 屏 XY 精度约 16.8×24.8μm（M7 Pro 官方参数）</td></tr>
@@ -463,7 +538,7 @@
       <tr><td>安全与清洁</td><td>基本无味，通风即可</td><td>树脂有气味，需手套、酒精清洗与二次固化</td></tr>
       <tr><td>占地</td><td>半米见方即可</td><td>主机 + 清洗固化台，双倍台面</td></tr>
       <tr><td>适合变现</td><td>代打印、结构件、工具、多色摆件</td><td>手办、文创、模型、细节件</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -512,7 +587,7 @@
       <div class="cap">图注：统计口径为中国电商活动价（京东促销/史低、天猫券后、拼多多官方旗舰店活动价、首发或双十一特价）· 检索日 2026-11-07 · 仅比价不比能力</div>
     </div>
     <p>官方定价（美元）与人民币参考对照：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>机型</th><th>官方定价（USD，官方店）</th><th>中国电商检索价</th><th>一句话定位</th></tr>
       <tr><td><b>拓竹 A1 mini / A1</b></td><td>A1 单机 $399、Combo $549；A1 mini Combo 官方店促销 $299</td><td>A1 mini 史低约 ¥1,104；A1 约 ¥1,189；A1 Combo 约 ¥2,329（京东）</td><td>开箱即用+自动调平，入门首选档</td></tr>
       <tr><td><b>拓竹 P2S</b></td><td>单机 $549、Combo（AMS 2 Pro）$649，2025-10-14 发布</td><td>以官方店与电商大促为准</td><td>封闭 CoreXY 中端，进阶接单主力</td></tr>
@@ -521,21 +596,21 @@
       <tr><td><b>纵维立方 Kobra S1 系列</b></td><td>S1 单机 $349（原价 $549）、S1 Combo $549、S1 Max Combo $899（官方店）</td><td>S1 Max Combo 拼多多官方旗舰店活动约 ¥2,829</td><td>600mm/s 高速多色，大尺寸上探</td></tr>
       <tr><td><b>纵维立方 Photon Mono M7 Pro</b></td><td>$489（官方店）</td><td>以电商活动价为准</td><td>14K 光固化，手办细节主力</td></tr>
       <tr><td><b>爱乐酷 Saturn 4 Ultra 16K</b></td><td>以官方渠道为准</td><td>天猫活动券后约 ¥2,294（京东在售）</td><td>16K 高精度，手办与文创出货档</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>爱乐酷 2025 年 10 月发布 CC2 时，被多家媒体称作「3D 打印卷王」：CoreXY 结构、350℃ 高温热端、CANVAS 多色系统，双十一特价 1,996 元，是同类机型首发定价最低的一次（知乎评测与媒体报道口径，见文末来源）——价格战让新手的试错成本一年比一年低。</blockquote>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>耗材、维护与按方向反推的决策表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：算长期成本</span></div></div>
     <p>买机器只付了首付款，<b>耗材才是持续成本</b>。FDM 侧：拓竹原厂 PLA Basic 1kg 京东价约 80–120 元，第三方大厂（如易生 eSun）约 50–70 元，比原厂低 30%–40%，日常批量打草稿用第三方、对外出货用稳定品牌是通行做法。光固化侧：国产标准树脂约 40–70 元/kg，品牌树脂 80–120 元，水洗树脂 60–90 元省掉酒精钱，柔性等特种树脂约 280 元/kg——按此折算，一只 50g 的树脂手办坯，材料成本仅 2–6 元，<b>溢价空间全在后处理与设计</b>。维护上，FDM 常换的是喷嘴与贴板，光固化常换的是离型膜与树脂槽；光固化多出的清洗固化环节，意味着你要多备手套、酒精和一块通风的台面。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>变现方向</th><th>推荐配置</th><th>检索日参考机型/渠道</th></tr>
       <tr><td>卖模型文件（先验证爆款）</td><td>入门 FDM 打样，或零设备外包</td><td>Ender-3 V3 SE、A1 mini；嘉立创 3D 打印在线报价（单件起订）</td></tr>
       <tr><td>手办与文创成品</td><td>14K/16K 光固化 + 清洗固化</td><td>Saturn 4 Ultra 16K（约 ¥2,294）、Photon Mono M7 Pro（$489）</td></tr>
       <tr><td>功能件定制与代打印</td><td>稳定优先的中速 FDM</td><td>拓竹 A1、Kobra S1（$349）、Ender-3 V3 KE（约 ¥517）</td></tr>
       <tr><td>多色摆件与玩具</td><td>FDM + 多色系统</td><td>A1 Combo（AMS lite，约 ¥2,329）、CC2（CANVAS，约 ¥1,996）、Kobra S1 Combo（ACE）</td></tr>
       <tr><td>开源硬件结构件小批量</td><td>中端封闭 FDM 打样 + 批量外包</td><td>拓竹 P2S（$549 起）＋嘉立创小批量报价</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>占地预算：</b>FDM 一张书桌角落即可；光固化是「主机+清洗固化台」双件套，按 1.5 倍台面预留。</li>
       <li><b>多色是溢价点：</b>双色的摆件在电商上比单色好卖，但多色系统会拉长打印时间、增加废料，报价时把这部分算进成本（第 19 章）。</li>
@@ -587,12 +662,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🤖</span><h3>AI 文生 3D 与图片转 3D：现状、价格与可商用性</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：提效者</span></div></div>
     <p>2026 年的 AI 生成 3D 已经能当「初稿车间」：一句话或一张图，几十秒到几分钟出可打印网格。但<b>「能生成」和「能卖」是两回事</b>——各家的免费档与付费档在可商用性上规则完全不同，上传平台还有各自的 AI 政策（MakerWorld 的独家计划明确不把 AI 生成内容算作原创，Thingiverse 干脆禁止 AI 上传，第 04 章展开）。先把账算清：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>免费档</th><th>付费档（检索日）</th><th>可商用性</th></tr>
       <tr><td><b>Meshy</b></td><td>有限积分，输出按 CC BY 4.0 授权</td><td>Pro $20/月起；Premium $40、Studio $70、Ultra $100 每月</td><td>免费档可商用但<b>必须署名</b>；付费档完全商用、资产私有、无需署名</td></tr>
       <tr><td><b>Tripo</b></td><td>约 13 个模型/月，仅限非商业</td><td>Pro $20/月（年付约 $13/月）；Max $90/月；API 图转 3D 约 $0.20–0.30/次</td><td>付费订阅后可用、修改、分发并商业利用生成模型；免费档禁止商用</td></tr>
       <tr><td><b>Rodin（Hyper3D）</b></td><td>注册约 10 积分，按下载付费约 $1.50/积分</td><td>Creator $30/月；Business $120/月（年付约 8 折）</td><td>付费下载的资产含商用权（官方定价页口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>质量现状（第三方实测口径）：</b>有作者把 Meshy、Tripo、Rodin 生成的模型直接上打印机测试，Meshy 以约 97% 的切片通过率和均衡质量居首；社区普遍反馈 Tripo 出稿最快、拓扑干净适合改，Rodin 保真与贴图最好但网格更重、常需修模。结论：AI 适合<b>出初稿与装饰件</b>，精度件与装配件仍要手工建模收尾。</li>
       <li><b>最小技能集（参数化建模六件套）：</b>①草图与几何约束；②拉伸/旋转/扫掠；③圆角与抽壳；④布尔运算（合并/挖切）；⑤矩形与环形阵列；⑥量尺寸导出 STL 打印验证。这套动作在三个软件里都通用，学会即可迁移。</li>
@@ -620,13 +695,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>四大模型库：定位与「钱从哪来」</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：选渠道</span></div></div>
     <p>四大平台的底层差异是<b>商业模式</b>：Printables 是 Prusa 买流量的社区（激励是实物兑换，不给现金）；MakerWorld 是拓竹的生态入口（积分可兑现，独家计划换现金，但拿的是「你在别处不能发」的排他权）；Thingiverse 是最中立、存量最大的老库，2026 年 2 月被 MyMiniFactory 收购后开始清理 AI 内容；Cults3D 是纯付费下载市场，现金分成最直接。同一批模型多平台分发是通行做法，但<b>独家计划与多平台分发互斥</b>，签之前想清楚。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>归属</th><th>变现机制</th><th>关键数字（检索日）</th><th>适合谁</th></tr>
       <tr><td><b>MakerWorld</b></td><td>拓竹</td><td>积分 + 独家积分提现 + 创客宝库佣金</td><td>独家积分约 0.47 元/点、满 500 元可提现；独家计划锁定 90 天（另有 14 天首发计划，奖励 +10%）；佣金 3%–15%；2025 年底月活约 1,000 万</td><td>拓竹用户、想拿现金的原创作者</td></tr>
       <tr><td><b>Printables</b></td><td>Prusa</td><td>Prusameters 积分兑换实物券，无现金</td><td>350 积分约兑 1 卷 Prusament 线材券；高积分可兑打印机折扣券</td><td>Prusa 用户、攒社区声誉的作者</td></tr>
       <tr><td><b>Thingiverse</b></td><td>2026-02-12 起归 MyMiniFactory（自 UltiMaker）</td><td>无直接分成，靠存量曝光</td><td>收购公告口径：约 800 万用户、250 万+ 模型；收购方正清理 AI 生成内容</td><td>要最大存量曝光、追求品牌中立的作者</td></tr>
       <tr><td><b>Cults3D</b></td><td>独立公司</td><td>付费下载市场，纯现金分成</td><td>设计师拿销售额 80%、平台抽 20%（含约 5% 银行手续费），无订阅费</td><td>有付费设计能力、想直接卖文件的作者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>MyMiniFactory 在 2026 年 2 月 12 日的收购公告中称，此次合并把全球最老牌的两大社区聚到一起（近 800 万用户、超过 250 万个模型），并直言 Thingiverse 「需要从 AI 生成模型的泛滥中被拯救」——平台方对 AI 内容的态度，直接决定你的 AI 模型能不能发、独家能不能签。</blockquote>
   </div>
 
@@ -699,12 +774,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>三大生态：定位、体量与文化</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础选型</span></div></div>
     <p>选板子之前先选生态，因为<b>社区决定你卡住时能不能搜到答案</b>。三家的「人设」差异很大：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>生态</th><th>一句话定位</th><th>代表板</th><th>社区与文化</th></tr>
       <tr><td><b>ESP32（乐鑫）</b></td><td>Wi-Fi/蓝牙 MCU，性价比与联网之王</td><td>ESP32-S3-DevKitC-1、ESP32-C3 系列</td><td>中国厂商，官方中文文档友好；Wi-Fi MCU 出货量连续多年全球第一（份额约 20%–30%，券商报告口径）</td></tr>
       <tr><td><b>Arduino</b></td><td>「点灯文化」发源地，教学标准</td><td>UNO R4 Minima / WiFi</td><td>全球创客入门生态最大，库与教程最多，抽象层最厚，隐藏底层细节</td></tr>
       <tr><td><b>树莓派</b></td><td>信用卡大小的完整 Linux 电脑</td><td>Pi 5、Zero 2 W、Pico 2</td><td>英式基金会运营，社区项目存量最大；Pico 系另立微控制器赛道，官方页面直接标价 $5</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>体量参照：</b>乐鑫官方口径物联网芯片累计出货已超 10 亿颗、树莓派 2025 财年累计销量超 7300 万块（两处均为经检索快照的官方口径，暂无稳定链接可附，仅作量级参照）。谁出问题都能搜到前人踩坑帖，这就是生态的真正价值。</li>
       <li><b>文化差异：</b>Arduino 把复杂度藏进函数库里，照抄教程就能动；ESP32 资料开放但偏工程流，看 datasheet 是常态；树莓派更像计算机社区，入门要会一点点 Linux 命令行。</li>
@@ -749,14 +824,14 @@
       <div class="cap">图注：官方/官方商店售价 · 树莓派各产品页与官方涨价公告（2026-11-02，内存涨价致 16GB 版上调 $80）；Arduino 商店价经搜索快照（直连限流未打开）· 检索日期 2026-11-07</div>
     </div>
     <p>算力差异决定了「什么活归哪块板」：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>板卡（生态）</th><th>主控与主频</th><th>内存</th><th>官方价 / 常见到手价</th></tr>
       <tr><td>ESP32-S3-DevKitC-1（乐鑫）</td><td>双核 Xtensa LX7 @240MHz，CoreMark 双核 1329.92</td><td>512KB SRAM</td><td>第三方板约 ¥12.8–32.5；官方 DevKit 约 ¥78–99（电商检索快照）</td></tr>
       <tr><td>Pi Pico 2（树莓派）</td><td>双核 Cortex-M33 或 Hazard3 RISC-V @150MHz</td><td>520KB SRAM + 4MB flash</td><td>$5（官方页标价）</td></tr>
       <tr><td>UNO R4 Minima（Arduino）</td><td>Arm Cortex-M4 @48MHz（Renesas RA4M1）</td><td>256KB flash / 32KB SRAM，5V 逻辑</td><td>$14（官方商店检索快照）</td></tr>
       <tr><td>Pi Zero 2 W（树莓派）</td><td>四核 Cortex-A53 @1GHz（RP3A0）</td><td>512MB RAM</td><td>$15（官方页口径，零售常 $19 左右）</td></tr>
       <tr><td>Pi 5 · 16GB（树莓派）</td><td>四核 Cortex-A76 @2.4GHz（BCM2712）</td><td>16GB LPDDR4X-4267</td><td>$385（2026-11-02 上调后官方公告）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>ESP32 是无线性价比首选：</b>国行第三方 S3/C3 板十几到三十几元人民币即可开跑，官方 DevKitC-1 的原理图与硬件参考在官方文档站全文公开（见文末乐鑫文档链接）。</li>
       <li><b>树莓派注意内存行情：</b>2026 年存储涨价波及高内存型号——官方 11 月公告把 Pi 5 16GB 上调 $80 至 $385，并称内存价格回落后会调回。买板前先看官方最新公告，别按旧价格做预算。</li>
@@ -832,11 +907,11 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔥</span><h3>焊接：工具、温度与基本功</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：第一次拿电烙铁</span></div></div>
     <p>焊接是硬件创客的「字」——写不写得出来，决定你的作品能不能交付。2025–2026 年的主流入门工具是 USB-C 便携温控烙铁：Tom's Hardware 的横评把 <b>Pinecil V2</b> 放在第一梯队（约 12 秒升到工作温度、USB-C PD 供电、可刷开源固件 IronOS），<b>Miniware TS101</b> 以 TS 系列替换式烙铁头紧随其后，预算更紧可以看 <b>Fnirsi HS-02</b>；要长时间焊大焊盘，再考虑 T12 级别的台式焊台。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>焊料</th><th>熔点</th><th>建议烙铁温度</th><th>备注</th></tr>
       <tr><td><b>有铅焊锡</b>（63/37、60/40）</td><td>约 183°C</td><td>300–330°C</td><td>好用易学，但含铅：只在自己工作台用，注意通风与洗手</td></tr>
       <tr><td><b>无铅焊锡</b>（SAC305 等）</td><td>约 217–220°C</td><td>340–370°C</td><td>合规产品与出口产品都用它；热容大、手法要更利落</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>共同红线：<b>温度宁低勿高</b>，能焊上就别超——长期超过 400°C 会加速烙铁头氧化、更容易抬起飞焊盘。基本功这样练：找一块废板，先焊通孔排针（目标：焊点呈光亮小山丘），再练贴片元件定位与拖焊，最后练习用吸锡带拆件。<b>每个焊点焊完多花一秒用镊子拨一拨</b>——虚焊的典型特征是「看着焊了、一拨就动」，这一秒能省掉后面几小时的故障排查。</p>
     <blockquote class="xq">💬 <span class="who">横评口径：</span>Tom's Hardware《Best Soldering Irons》对 Pinecil V2 的评价是温控聪明、升温快、精度好；并提示便携烙铁功率受供电限制，重活还是交给台式焊台（来源见文末）。</blockquote>
   </div>
@@ -878,11 +953,11 @@
       </svg>
       <div class="cap">图注：价格与时效口径——JLCPCB 官网首页「FR-4 板 $2.00 / 5 片起、24 小时出货、SMT 装配 $8 起」；立创EDA「永久免费」与设计规模来自其官方页 · 检索日期 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>打样价</th><th>出货速度</th><th>贴片（SMT）</th><th>适合谁</th></tr>
       <tr><td><b>嘉立创（国内，jlc.com）</b></td><td>经典活动 5 元/款（单/双层、10×10cm 内、10 片，活动口径以官网实时报价为准）；免费打样券每月两张额度（FR-4/铝基/FPC 共用）</td><td>最快 24 小时（官网口径）</td><td>50 元起（检索快照）</td><td>国内读者，元件与打样一站配齐</td></tr>
       <tr><td><b>JLCPCB（国际站）</b></td><td>$2.00 / 5 片起（官网首页）</td><td>24 小时（官网首页）</td><td>$8 起（官网首页）</td><td>海外读者、面向国际社区的硬件项目</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>免费打样券的规则细节要读官方公告（2026-02-04 起四层 FPC 软板也纳入免费范畴）：条件是 10×10cm 以内、5 片、有效期 30 天、须通过嘉立创小助手下单、不可与其他优惠叠加；FPC 免费券每月限领 1 张，且要求上月有 ≥20 元实单消费。<b>新手第一块板就按 10×10cm 以内、双面板设计，正好落在免费额度内。</b></p>
   </div>
 
@@ -911,13 +986,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏛️</span><h3>四家平台规则对照（2026-11-07 检索口径）</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备上架的你</span></div></div>
     <p>四家的商业模式根本不同，直接决定了「同一份文件放哪儿最值钱」：<b>Cults3D 与 Thangs 是卖场</b>（卖出才分钱），<b>MakerWorld 是积分生态</b>（免费模型也能换钱，但积分≠现金），<b>Printables 是荣誉与实物体系</b>（不产生现金）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>变现形式</th><th>分成与奖励（检索口径）</th><th>门槛与锁定</th><th>风险提示</th></tr>
       <tr><td><b>MakerWorld</b></td><td>积分兑换 + 独家计划现金提现</td><td>独家积分每个价值 0.47 元（独立统计口径约 $0.066）；独家计划积分加成 +25%，14 天首发 +10%；另有 3%–15% 现金佣金规则（2026-03-01 调整，经检索快照）</td><td>入驻需累计打印 100 次、满 18 岁、原创；独家有 90 天锁定期</td><td>普通积分<b>不能提现</b>，只能换礼品卡周边；社区反映积分收益会随算法调整波动</td></tr>
       <tr><td><b>Cults3D</b></td><td>按件付费卖文件</td><td>平台抽 20%，设计师约得 80%；无订阅费、无固定费用（官方页口径）</td><td>上传即可卖，价格自定</td><td>无现金激励冷启动；新店流量靠自己引流</td></tr>
       <tr><td><b>Thangs</b></td><td>按件付费 + 会员订阅 Bundle</td><td>单卖阶梯抽成：&lt;$5 抽 30%、$5–10 抽 20%、≥$10 抽 15%；会员平台费 14%；Bundle 订阅费设计师共分 50%（按订阅者下载对象分摊）；月入超 $7,500 可减 2%、独家再减 2%（帮助中心原文）</td><td>无硬门槛</td><td>Bundle 收入取决于订阅者下载了谁，波动大；另付支付通道费</td></tr>
       <tr><td><b>Printables</b></td><td>不产生现金；Prusameters 积分换实物</td><td>350 Prusameters 换 1 卷 Prusament 耗材；比赛奖金常见第一 1750 / 第二 1050 / 第三 700；下单记录后 60 天到账（官方帮助口径）</td><td>免费上传即可</td><td>不产生现金收入；兑换耗材运费自付（社区口径约 $30）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>单卖一个付费模型：设计师到手比例（未计支付通道费）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="四档平台抽成下设计师到手比例柱状图，从 70% 到 85%">
         <text x="24" y="34" font-size="15" fill="#2f3345">定价越高、抽成越低：Thangs 与 Cults3D 的到手比例对比</text>
@@ -994,14 +1069,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>榜单画像：谁在下载，谁在掏钱</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：规划作品线的你</span></div></div>
     <p>免费平台（Printables、MakerWorld）的下载榜常年被<b>收纳与桌面整理、工具墙挂件、打印机自身配件、关节手办与减压玩具</b>占据——MakerWorld 给单模型 5000+ 次成功打印的作品发「Popular Model」热门徽章（社区官方帖口径）。付费平台 Cults3D 的官方畅销分类则是另一幅图：<b>Art、Fashion、Jewelry、Home、Architecture、Gadget、Game、Tool</b>——成品感、装饰性与实用性兼备的东西才有人愿意掏钱。简单说：<b>免费榜靠「有用」，付费榜靠「值得拥有」。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>主战场</th><th>付费意愿</th><th>打印难度与成功率</th><th>选题提示</th></tr>
       <tr><td><b>收纳与桌面整理</b></td><td>免费平台为主，下载量巨大</td><td>低—中（免费为主，精品可付费）</td><td>低，成功率高，新手友好</td><td>适配真实物件尺寸（卷纸、螺母、路由器），用参数化出一个尺寸矩阵</td></tr>
       <tr><td><b>关节手办 / 减压玩具</b></td><td>免费+付费皆可</td><td>中—高（成品感强、传播性好）</td><td>中：活动部件的公差要反复调</td><td>只做原创形象；搜索热词里的 IP 角色一律不能碰（见下）</td></tr>
       <tr><td><b>Cosplay 道具与盔甲</b></td><td>付费+定制服务</td><td>高（客单价高）</td><td>高：大件分件、拼接、后加工</td><td>只做原创道具设计；分件与隐藏接缝是专业门槛</td></tr>
       <tr><td><b>节日品与装饰</b></td><td>免费引流 + 付费精品</td><td>中，强季节性</td><td>低—中</td><td>节前上架，给下载者留足打印验证时间</td></tr>
       <tr><td><b>硬表面模型（载具/工业件）</b></td><td>付费平台</td><td>高（单件价值高）</td><td>高：曲面、分色、多材质</td><td>技术门槛即护城河（第三方市场趋势口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">合规红线：</span>Cults3D 的月度搜索热词长期被 warhammer、pokemon、star wars 这类 IP 内容占据（检索快照）——<b>热词越热越碰不得</b>：版权与商标物既不能卖文件也不能卖打印件，平台对盗版复刻文件一律封号处理。手办与文创只走原创或已获授权两条路；本书不点名任何在售侵权店铺，也不教翻模复刻。</blockquote>
   </div>
 
@@ -1149,13 +1224,13 @@
       </svg>
       <div class="cap">图注：柱高对应该档位检索到的报价上限，标签为完整区间 · 来源：闲鱼在售商品页行情综述、jlc-3dp.cn（嘉立创三维猴） · 检索 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>模式</th><th>费用结构</th><th>适合谁</th></tr>
       <tr><td>闲鱼</td><td>个人挂单代打</td><td>按克报价 0.04–0.2 元/克（行情）</td><td>起步练手、攒案例</td></tr>
       <tr><td>淘宝店</td><td>类目店铺</td><td>按件报价＋建模费，需缴保证金（见第 12 章）</td><td>想做长期复购</td></tr>
       <tr><td>JLC3DP／三维猴</td><td>自营代工厂</td><td>SLA $0.30 起、FDM/SLS $1 起</td><td>比价基准、溢出单外发</td></tr>
       <tr><td>Treatstock</td><td>全球撮合平台</td><td>服务费不低于 $2.99、不超过 25%</td><td>能做英语沟通的接单方</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「不能接的单别硬接，有问题随时和客户沟通，前期充分评估风险，前 3 单要有亏本的心理预期。」——一位做私人代打满月的新手在经验总结中写道（2024-05，检索 2026-11-07）。</blockquote>
   </div>
 
@@ -1240,12 +1315,12 @@
       </svg>
       <div class="cap">图注：流程与标注参数来自 ELEGOO 官方产品页（0.05mm 常用层高、150mm/h 最高速度、水洗树脂） · 抓取 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>交付内容</th><th>行情区间</th><th>说明</th></tr>
       <tr><td>白模／素体</td><td>打印＋去支撑，不上色</td><td>小型树脂白模 29–165 元</td><td>淘宝行情，尺寸比例影响大</td></tr>
       <tr><td>平涂成品</td><td>白模＋基础手涂</td><td>约 35 元/颗起</td><td>头壳类约 50–60 元</td></tr>
       <tr><td>精涂成品</td><td>喷涂阴影渐变＋打桩无缝</td><td>整尊 5000 元起，高阶 2 万起</td><td>工期常以 2–3 周计</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三档之间的差价，就是<b>涂装工艺的溢价</b>：GK 圈里涂装成品与白模本就是两种商品，整尊重涂动辄上千元，高阶代工上探数万元（检索 2026-11-07）。新手从「白模＋平涂」起步最稳：先按档一交付，攒够作品集再涨价。</p>
     <p>定价时把隐形成本也摊进去：树脂废料与清洗耗材、运输破损率、反复改模与重打的时间。白模档看似毛利高，但退换与重打大多发生在这一档；精涂档工期长，单价却撑得起你的挑剔。涂装入门按顺序练：先喷水补土让瑕疵现形，再练单色平涂，稳了才上喷罐或喷笔做渐变阴影——把涂装当成第二棵技能树，而不是「顺手免费送」的附赠。</p>
     <p>出货前自检三件事：支撑接触点是否藏在视线死角（发际线、腋下、裙底）、桩孔是否提前留好、底座水口打磨是否平整。清洗固化按厂商说明书的参数执行——固化不足的手办会发黏，过曝则会发脆发黄。手办是「近距离观赏」的商品，客人会举到眼前看，这些细节就是复购与差评的分界线。</p>
@@ -1279,13 +1354,13 @@
       <li><b>警惕同质化价格战</b>：北京日报 2026 年 5 月调查发现，网购平台 3D 打印龙最低 <b>2 元/条</b>，不足 8 元的仿拉布布、3 元的奥特曼摆件随处可见——无版权的大路货会迅速跌穿成本线，也涉嫌侵权。</li>
     </ul>
     <p>选品还有一条硬约束：<b>打印时长</b>。拳头大的产品就要打约 5 小时（北京日报，2026-05），一晚产能只够几十只小件——所以起步只选「小件、能一版多印、支撑少」的款式，把单件工时压到半小时级，摆摊与电商的补货逻辑才成立。大件留给定制单和预售，不压现货库存。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>代表爆款</th><th>为什么能卖</th><th>试错成本</th></tr>
       <tr><td>灯具</td><td>月球灯、光影照片灯</td><td>夜景自带流量，景区渠道溢价高</td><td>一卷 PLA 可出多只</td></tr>
       <tr><td>收纳</td><td>壁挂收纳架、桌面分格</td><td>实用＋颜值，Etsy 热销品类</td><td>低，可按需改尺寸</td></tr>
       <tr><td>钥匙扣</td><td>定制姓名／图形钥匙扣</td><td>客单低决策快，现场定制感强</td><td>极低，适合引流</td></tr>
       <tr><td>桌面摆件</td><td>手机支架、花盆花瓶</td><td>可叠加渐变耗材与多色溢价</td><td>低，款式易迭代</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1404,12 +1479,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏪</span><h3>店铺三渠道：入驻成本与运营底线</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：准备开售自有产品的人</span></div></div>
     <p>三个渠道不是单选题，而是先后题：先淘宝立人设与搜索词，再拼多多走量摊薄机器闲置，最后用独立站沉淀老客。入驻成本按 2026-11-07 检索的官方口径如下表——<b>开店本身都免费，花钱的是保证金与流量</b>。淘宝官方服务大厅写明：表外类目基础额度 1000 元，开店后无成交暂无需缴纳，也可用约 30 元/年的保证金保险替代；拼多多 2024 年 9 月起将基础保证金最低下调至 500 元，特殊类目更高，以后台《拼多多保证金规则》为准；Shopify 中国区 Basic 套餐 ¥179/月（月付）或 ¥159/月（年付）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>入驻成本（检索 2026-11-07）</th><th>适合阶段</th><th>底线提醒</th></tr>
       <tr><td>淘宝</td><td>开店免费；表外类目基础保证金 1000 元，或约 30 元/年保证金保险</td><td>立品牌与搜索词</td><td>额度随近 30 天成交额动态上浮</td></tr>
       <tr><td>拼多多</td><td>2024-09 起基础保证金最低 500 元，特殊类目更高</td><td>走量、摊薄闲置产能</td><td>低价心智下退款与比价压力大</td></tr>
       <tr><td>独立站（Shopify）</td><td>Basic ¥179/月（月付）、¥159/月（年付），另计域名与支付费率</td><td>沉淀老客、复购私域</td><td>无平台自然流量，全靠内容引流</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>上新节奏</b>：主力款每月迭代 1–2 个新款，节庆商品提前 4–6 周打样备货，卖不动果断下架，别让慢打印吃掉产能。</li>
       <li><b>履约与退款是利润的隐形漏斗</b>：定制类商品要在详情页写清工期、可改稿次数与退款口径，严守平台规则；退货率与纠纷率上去了，流量权重跟着掉。</li>
@@ -1441,13 +1516,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>四条路：门槛、现金流与风险</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：已有作品的新手</span></div></div>
     <p>开源硬件变现听起来像一个大决定，其实拆开只有四个动作：把<b>电路板</b>做出来卖、把<b>套件</b>配好卖、把<b>整机</b>装好卖，或者把你的<b>时间和经验</b>直接卖掉。四条路不是并列选项，更像一段台阶——资金和责任都逐级上升。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>卖什么</th><th>启动门槛</th><th>现金流特征</th><th>主要风险</th></tr>
       <tr><td><b>卖板</b></td><td>设计好的 PCB/模块（裸板或焊好的板）</td><td>低：一轮打样几百元起</td><td>先付款后生产，回款快</td><td>设计无壁垒，容易被人照抄</td></tr>
       <tr><td><b>卖套件</b></td><td>PCB+元器件+外壳+教程的组合包</td><td>中：备料与包装占压资金</td><td>备货周期长，但客单价高</td><td>缺料、焊错、售后讲解成本</td></tr>
       <tr><td><b>卖整机</b></td><td>装好调好、开箱即用的设备</td><td>高：认证、库存、售后都要接</td><td>压货最重，回款最慢</td><td>库存积压与售后压力同时来</td></tr>
       <tr><td><b>卖服务</b></td><td>设计外包、代打样、调试、内容与教学</td><td>≈0：卖的是你的时间</td><td>即时回款，最稳</td><td>收入上限=你的时间上限</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>看一个真实参照：把整机做到上市规模的 Raspberry Pi，其 2024 财年毛利率也只有 24.4%（来源见文末投资者关系页）——整机生意对供应链和库存管理的要求远超个人作坊。<b>新手从「卖服务」或「卖套件」起步、暂缓「卖整机」，是回款最健康、学费最便宜的顺序。</b></p>
     <ul>
       <li><b>卖服务先行：</b>帮人画板、写固件、代下单打样，零库存验证自己的交付能力，还顺便攒客户。</li>
@@ -1572,7 +1647,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>ESP32-S3 语音方案的成本结构</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：算账型读者</span></div></div>
     <p>一台最小可用的小智语音终端，硬件就是「主控模块 + 麦克风 + 功放喇叭 + PCB + 外壳」五件事。主控模块按立创商城在售单品价：乐鑫 ESP32-S3-WROOM-1-N16R8 参考单价 21.52 元（N8R8 版 21.03 元），加上检索到的周边件常见价，一台裸机 DIY 成本大致落在 30–60 元区间；对照官方整板（立创实战派 S3，148 元），个人做套件的价差空间主要来自物料自采与 3D 打印外壳。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>部件</th><th>代表型号/来源</th><th>参考价（元）</th><th>口径</th></tr>
       <tr><td>主控模块</td><td>ESP32-S3-WROOM-1-N16R8（立创商城单品）</td><td>21.52</td><td>官方商品页，2026-11-07</td></tr>
       <tr><td>主控开发板（替代方案）</td><td>ESP32-S3-DevKitC-1 / SuperMini（淘宝）</td><td>约 14.5–35</td><td>检索摘要，2026-11-07</td></tr>
@@ -1580,7 +1655,7 @@
       <tr><td>功放+喇叭</td><td>MAX98357A + 小喇叭</td><td>约 5–10</td><td>检索摘要，2026-11-07</td></tr>
       <tr><td>PCB 打样</td><td>双层板一版（嘉立创口径见第 15 章）</td><td>个位数到十几元</td><td>同上</td></tr>
       <tr><td>外壳</td><td>3D 打印（PLA，含后处理）</td><td>约 5–15</td><td>经验区间，按机型实测</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>裸机 BOM 成本构成（约值，元）</h4>
       <div class="hbar-row"><span>主控模块 N16R8</span><div class="hbar-track"><div class="hbar-fill" style="width:100%"></div></div><span class="hbar-val">21.5</span></div>
@@ -1624,7 +1699,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧪</span><h3>打样与贴片：先算清三笔钱</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：第一次发板的读者</span></div></div>
     <p><b>第一笔：PCB 打样。</b>嘉立创 2026 年 2 月公告显示，免费打样券规则为「每位客户每月两张免费额度」，FR-4 双层板、四层板均在免费范畴内（FPC 四层板新纳入）；领取条件包括用嘉立创 EDA/小助手下单、每月实单消费满 20 元等，券有效期 30 天。<b>第二笔：SMT 贴片固定费。</b>嘉立创官方计价指南写明两条产线：<b>经济型——钢网免费、工程费 50 元、只能单面贴装；标准型——钢网 100 元、工程费 300 元</b>。<b>第三笔：可变费。</b>焊点费按全单焊盘点数计（官方帮助文档口径：经济型 0–10000 点约 0.1 元/点，随总量阶梯降至 0.07 元/点），器件费按 BOM 实价，另有换料费；批量拼版订单还要注意「最低单片（大片）贴片加工费，成本价 2.9 元每大片」的保底规则——低于 2.9 元/大片时按大片数×2.9 元计。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>费用项</th><th>金额/规则</th><th>口径与来源</th></tr>
       <tr><td>PCB 免费打样券</td><td>每月 2 张，FR-4 双层/四层免费，10×10cm 内 5 片（FPC 版条件另见公告）</td><td>嘉立创官方公告，2026-11-07 抓取</td></tr>
       <tr><td>SMT 经济型</td><td>钢网免费 · 工程费 50 元 · 仅单面贴</td><td>嘉立创官方计价指南，2026-11-07 抓取</td></tr>
@@ -1632,7 +1707,7 @@
       <tr><td>焊点费（经济型）</td><td>约 0.1 元/点，1 万点以上阶梯降至 0.07 元/点</td><td>官方帮助文档检索摘要，2026-11-07</td></tr>
       <tr><td>批量保底</td><td>单片（大片）贴片加工费最低 2.9 元/大片</td><td>嘉立创官方计价指南，2026-11-07 抓取</td></tr>
       <tr><td>选型代办</td><td>「嘉立创帮我选型」30 元</td><td>同上</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>SMT 固定费用：经济型 vs 标准型（元）</h4>
       <div class="hbar-row"><span>标准型工程费</span><div class="hbar-track"><div class="hbar-fill" style="width:100%"></div></div><span class="hbar-val">300</span></div>
@@ -1765,12 +1840,12 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>三个成熟品类拆解</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：选品阶段</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>代表商品与价格</th><th>买家买什么</th><th>你的机会</th></tr>
       <tr><td><b>焊接练习套件</b></td><td>数字钟套件约 3.4–25.9 元、贴片练习板约 8.9 元（淘宝，检索摘要 2026-11-07）</td><td>「从零焊到亮」的成就感</td><td>极致性价比红海，靠品类组合与批量分装效率赚钱</td></tr>
       <tr><td><b>STEM 教学套件</b></td><td>ELEGOO UNO R3 套装 $19.99–56.99，附 22+ 课时 PDF 教程（官方店，检索 2026-11-07）</td><td>成体系的课程与家长可信赖的文档</td><td>中文场景课、竞赛训练包，教程本地化是溢价点</td></tr>
       <tr><td><b>复古游戏机/复古电脑</b></td><td>RC2014 Classic II £14–£73（官方经销商，抓取 2026-11-07）；Pro 版约 $199（Tindie 在售，检索摘要）</td><td>亲手装一台能跑 BASIC 的 Z80 机器</td><td>情怀+社区，复购与改装件长尾；注意只用原创或授权设计</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三个品类对应三种打法：焊接练习拼<b>供应链效率</b>，教学套件拼<b>课程文档</b>，复古电脑拼<b>社区运营</b>。开源教程+卖套件的模式已经有标杆——Ben Eater 的 8-bit 计算机项目把零件清单、来源和原理图全部免费公开，商店只卖套件，教程本身就是获客机器。想入复古方向，从「给 RC2014 这类开源平台做扩展模块」起步，比从零造整机现实得多。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Tindie 卖家清单原文：「Keep listings accurate, set realistic processing times, respond to buyers, and update order status」（商品信息要准确、处理时效要写实、买家消息要回、订单状态要更新）——四句话全是服务，不是技术。<span class="src">来源：tindie.com/about/sell（抓取 2026-11-07）</span></blockquote>
   </div>
@@ -2025,7 +2100,7 @@
     </svg>
     <div class="cap">图注：单件成本构成示例测算 · 输入口径：拓竹官方 Wiki 功耗实测、电商渠道比价、其余为标注假设 · 检索日期 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>成本项</th><th>取值</th><th>依据与口径</th></tr>
       <tr><td>材料（PLA 120g）</td><td>8.4 元</td><td>官方定价约 119 元/kg，促销渠道常见 60–80 元/kg，取 70 元/kg（2026-11-07 比价）</td></tr>
       <tr><td>电费</td><td>0.3 元</td><td>拓竹官方 Wiki：P1S 打 PLA 平均功率约 105 W；居民电价 0.5 元/度上下（各地不同）</td></tr>
@@ -2034,7 +2109,7 @@
       <tr><td>平台费</td><td>0.4 元</td><td>拼多多/闲鱼基础费率 0.6%；天猫类目佣金另计（常见约 2.5%）</td></tr>
       <tr><td>退货预提</td><td>3.0 元</td><td>按 5% 自行假设；美国线上零售整体退货率 19.3%（NRF 2025 口径）偏高，手工定制品通常更低</td></tr>
       <tr><td><b>单件变动成本合计</b></td><td><b>18.9 元</b></td><td>售价 59 元 − 18.9 = 毛利 40.1 元（毛利率 68%）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>固定成本也要摊</b>：设备按 24 个月摊销、通电时长折算进单件——批量的经济学只在「机器真的在跑」时成立，停着吃灰的机器每月都在吃掉利润。</li>
       <li><b>每个渠道一张表</b>：众筹、平台店、私域成交的费率与退货率各不相同，别用一张表打天下；换渠道先复制表格再改费率行。</li>
@@ -2078,12 +2153,12 @@
     <div class="card-head"><span class="icon">🛡️</span><h3>外观设计专利：最便宜的一道护城河</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：有原创设计的卖家</span></div></div>
     <p>外观设计专利是三种专利里最快最便宜的：按国家知识产权局收费公示（2020 年第 244 号公告），<b>外观设计申请费 500 元</b>（实用新型同为 500 元，发明 900 元＋实审费 2500 元）；<b>年费第 1–3 年每年 600 元</b>。官方咨询答复口径：外观设计一般 <b>0.5 年左右</b>可获授权，实用新型约 1 年。保护期按《专利法》第四十二条：外观设计 <b>15 年</b>、实用新型 10 年、发明 20 年，均自申请日起算。符合条件的申请人还能申请费减——按《专利收费减缴办法》，上年度月均收入低于 5000 元的个人或应纳税所得额低于 100 万元的企业，单个主体<b>减缴 85%</b>（500 元申请费实缴 75 元），两个以上主体共同申请减缴 70%；先在专利费减备案系统备案，再逐案提交请求。</p>
     <p>但要看清它的边界：《专利法》第六十四条第二款写明，外观设计专利权的保护范围<b>以表示在图片或者照片中的该产品的外观设计为准</b>——它保护的是「长相」，不保护功能与内部结构（那是实用新型和发明的事）。所以申请时照片角度、六视图质量直接决定保护范围大小；别人改成「长得不一样但功能一样」的外观专利未必能拦住，反之亦然。三种专利怎么选，看下面这张对比表。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类型</th><th>申请费（官费）</th><th>年费第1–3年</th><th>授权周期（官方口径）</th><th>保护期</th><th>保护什么</th></tr>
       <tr><td>外观设计</td><td>500 元</td><td>每年 600 元</td><td>约 0.5 年</td><td>15 年</td><td>图片/照片所示的外观（形状、图案、色彩）</td></tr>
       <tr><td>实用新型</td><td>500 元</td><td>每年 600 元</td><td>约 1 年</td><td>10 年</td><td>产品的形状、构造</td></tr>
       <tr><td>发明</td><td>900 元＋实审费 2500 元</td><td>每年 900 元起</td><td>平均 15.5 个月（2024 年官方报告口径）</td><td>20 年</td><td>技术方案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>授权周期对比（官方口径，检索 2026-11-07）</h4>
       <div class="hbar-row"><span>外观设计：约 0.5 年</span><div class="hbar-track"><div class="hbar-fill" style="width:25%"></div></div><span class="hbar-val">约 6 个月</span></div>
       <div class="hbar-row"><span>实用新型：约 1 年</span><div class="hbar-track"><div class="hbar-fill" style="width:50%"></div></div><span class="hbar-val">约 12 个月</span></div>
@@ -2252,13 +2327,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📦</span><h3>带电货的三条出路：渠道对比</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：选渠道阶段</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>前提条件</th><th>限制与风险</th></tr>
       <tr><td>中国邮政国际小包</td><td>——</td><td>已暂停收寄含锂电池邮件（含内置电池），带电产品基本无解</td></tr>
       <tr><td>货代 / 国际快递专线</td><td>UN38.3 测试摘要；如实申报品名</td><td>单独电池 UN3480 按 ≤30% 荷电量交运；内置/配套电池按 PI966/967；谎报即拦关退运</td></tr>
       <tr><td>海外仓 + 海运/铁路头程</td><td>9610/9810 出口申报</td><td>头程不走空运，电池限制大幅降低；需备货资金与库存压力</td></tr>
       <tr><td>人员随身携带</td><td>充电宝 ≤100Wh（100–160Wh 需航司批准），仅随身</td><td>2025-06-28 起境内航班查充电宝 3C 标识，被召回型号禁带</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -2279,13 +2354,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>四个渠道怎么选：费率、流量与品类适配</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备出海的人</span></div></div>
     <p>每个渠道的「扣点结构」不同，先算到手价再定价。Etsy 按件收 0.20 美元上架费（4 个月或售出即续费），成交收 6.5%（含运费），美国站收款再加约 3% + 0.25 美元；若订单来自站外广告，年销 1 万美元以下的店按 15%、以上按 12% 强制扣收。eBay 多数类目收 13.6% + 0.40 美元/单（2025-02-14 调整后口径）。速卖通 2025 年起把费用拆成「佣金 + 交易服务费」：交易服务费全类目 2.5%，佣金按类目 3.5%–9%（2025-08-01 上调后），另按类目有约 6000–10000 元/年技术服务费（达标可返还）。独立站用 Shopify Basic：约 39 美元/月（年付约 29 美元），收款约 2.9% + 0.30 美元/单——固定月租换客源归自己，还能承接众筹与复购。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>费用（检索 2026-11-07）</th><th>流量逻辑</th><th>适合品类</th></tr>
       <tr><td>Etsy</td><td>上架 0.20 美元/件；成交 6.5%（含运费）；收款约 3%+0.25 美元；站外广告命中 12%–15%</td><td>手作/原创搜索 + 平台站外广告</td><td>原创饰品、桌面摆件、手作文创、数字图纸</td></tr>
       <tr><td>eBay</td><td>多数类目 13.6% + 0.40 美元/单</td><td>搜索 + 拍卖，收藏与二手需求强</td><td>二手设备、停产物料、收藏级模型</td></tr>
       <tr><td>速卖通</td><td>佣金 3.5%–9% + 交易服务费 2.5%；年费约 6000–10000 元</td><td>平台活动 + 联盟流量，价格敏感</td><td>走量的打印配件、电子套件、耗材</td></tr>
       <tr><td>独立站（Shopify）</td><td>Basic 约 39 美元/月（年付 29）；收款 2.9%+0.30 美元</td><td>自来流量靠自己：内容 + 社群 + 广告</td><td>定制品、高客单、众筹与会员承接</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>经验法则：原创小件、有故事的成品优先 Etsy；二手设备与停产件去 eBay；标准化套件与配件走速卖通吃平台流量；定制品和高客单放独立站。</li>
       <li>定价从「到手价」倒推：售价 − 平台费 − 支付费 − 站外广告（如有）− 头程物流 − 税，剩下的才是毛利；先保毛利，再谈销量。</li>
@@ -2398,12 +2473,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">💎</span><h3>会员与订阅：权益设计先于平台选择</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：已有稳定更新能力的人</span></div></div>
     <p>先设计权益，再挑平台。三档结构最稳：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>定价思路</th><th>权益示例</th><th>履约成本</th></tr>
       <tr><td>免费公开层</td><td>0 元，涨粉入口</td><td>视频、开源文件链接、月度公开直播</td><td>低</td></tr>
       <tr><td>订阅层</td><td>按月，轻量价位</td><td>提前看、专属图纸、每月答疑直播</td><td>中</td></tr>
       <tr><td>高阶层</td><td>年费制、限量</td><td>一对一调试、定制件、署名致谢</td><td>高，须限量</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>平台费率对比（检索 2026-11-07）：爱发电总计扣 6%（5% 平台服务费 + 1% 支付渠道费），每月 1 日后可提现；知识星球按官方通知口径，企业星球年收入 10 万元以内部分收 10%、超出部分收 5%，另加微信支付约 1%——个人星球历史口径为 10 万元以内 20%、超出 5%，以官方最新通知为准；Patreon 平台费 Pro 档 8%、Premium 档 12%（另有约 2.9% + 0.30 美元的支付处理费）；GitHub Sponsors 对个人开发者的赞助零平台费，组织账号赞助收 6%（3% 通道费 + 3% 平台费）。</p>
     <ul>
       <li>权益别承诺「无限服务」：一对一调试按次限量，定制件写明工期，署名致谢要先拿到对方授权。</li>
@@ -2537,7 +2612,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>每周产出物与自评线</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：每周复盘用</span></div></div>
     <p>把路线图拆到周。自评线故意定得低：它们不是 KPI，而是「本周没有白过」的证明；连续两周不过线，就是启动降级方案的信号。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>产出物</th><th>自评线（过线标准）</th></tr>
       <tr><td>1</td><td>装备开箱、校平、首印</td><td>打出一张合格测试件（无翘边、无断料）</td></tr>
       <tr><td>2</td><td>成本表 + 选定 1–2 个主攻品类</td><td>每个候选品能算出材料+电费+工时</td></tr>
@@ -2551,7 +2626,7 @@
       <tr><td>10</td><td>开第二渠道（平台↔独立站/国内↔海外）</td><td>双渠道在售且各成交 1 单</td></tr>
       <tr><td>11</td><td>工艺文件化：切片参数、工装、打包 SOP</td><td>换人也能照文件做出同品质</td></tr>
       <tr><td>12</td><td>算清 90 天净利，写下一季计划</td><td>明确「升级、维持或降级」三选一</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>复盘只用三个问题：哪款产品带来最多询单？询单最终卡在哪一步（价格、运费还是货期）？已成交的买家有没有第二单的理由？把答案落到下周动作上——涨价或降价、改运费模板、加赠品或上套装，每次只改一个变量，改完观察七天，别一次改三样。</p>
   </div>
 
@@ -2642,10 +2717,47 @@ var KEY='桌面工厂变现手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2664,7 +2776,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

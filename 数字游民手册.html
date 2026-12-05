@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E6%95%B0%E5%AD%97%E6%B8%B8%E6%B0%91%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="28 章深度拆解：把「边工作边旅居」变成可执行的人生方案。58 国签证地图、远程工作获取、税务与社保合规、旅居城市实操、健康安全与家庭同行，到收入放大与落地转型——每个环节拆到门槛、成本与真实代价。四大板块：认知与准备、签证与法律身份、旅居实操、长期主义。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《数字游民手册》 · 28 章深度版 · 2026-11","alternateName":"数字游民手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E6%95%B0%E5%AD%97%E6%B8%B8%E6%B0%91%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E6%95%B0%E5%AD%97%E6%B8%B8%E6%B0%91%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：把「边工作边旅居」变成可执行的人生方案。58 国签证地图、远程工作获取、税务与社保合规、旅居城市实操、健康安全与家庭同行，到收入放大与落地转型——每个环节拆到门槛、成本与真实代价。四大板块：认知与准备、签证与法律身份、旅居实操、长期主义。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI时代个人效率系统手册.html">《AI 时代的个人效率系统》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="一人公司财务与合规手册.html">《一人公司手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="AI赚钱手册.html">《AI 赚钱手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与准备回答「靠什么活、准备好了吗」：数字游民全景与生活方式光谱、四种收入引擎、远程工作获取、自由职业接单、技能地图、财务准备、心理与身份的真实代价；第二部分签证与法律身份是全书硬核：签证全景地图（58 国三梯度）、低门槛与中高端目的地对比、亚洲基地、税务居民身份与 183 天规则、社保医保断缴与国际保险、银行开户与文件公证；第三部分旅居实操是落地手艺：城市四维评估、住宿与看房清单、共享办公与网络实测、机票与一箱生活、健康安全与紧急预案、社群社交、家庭伴侣同行；第四部分长期主义回答「然后呢」：收入放大、多币种财务系统、旅居中的深度工作、候鸟模式、落地转型、风险退路与 90 天出发计划。所有签证政策与费用以 2026-11-18 检索口径为准，动手前请核对官方当期页面。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E6%95%B0%E5%AD%97%E6%B8%B8%E6%B0%91%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>10.1 MB</i></a><a class="dl" href="%E6%95%B0%E5%AD%97%E6%B8%B8%E6%B0%91%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>10.0 MB</i></a><a class="dl" href="%E6%95%B0%E5%AD%97%E6%B8%B8%E6%B0%91%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>375 KB</i></a><a class="dl" href="%E6%95%B0%E5%AD%97%E6%B8%B8%E6%B0%91%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>65 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E6%B8%B8%E6%B0%91_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>7.0 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与准备回答「靠什么活、准备好了吗」：数字游民全景与生活方式光谱、四种收入引擎、远程工作获取、自由职业接单、技能地图、财务准备、心理与身份的真实代价；第二部分签证与法律身份是全书硬核：签证全景地图（58 国三梯度）、低门槛与中高端目的地对比、亚洲基地、税务居民身份与 183 天规则、社保医保断缴与国际保险、银行开户与文件公证；第三部分旅居实操是落地手艺：城市四维评估、住宿与看房清单、共享办公与网络实测、机票与一箱生活、健康安全与紧急预案、社群社交、家庭伴侣同行；第四部分长期主义回答「然后呢」：收入放大、多币种财务系统、旅居中的深度工作、候鸟模式、落地转型、风险退路与 90 天出发计划。所有签证政策与费用以 2026-11-18 检索口径为准，动手前请核对官方当期页面。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 准备 → 身份 → 旅居 → 长期</div></div>
@@ -422,13 +497,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>生活方式光谱：四种原型</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：规划期读者</span></div></div>
     <p>「游民还是定居」不是二元选择。多数人最终落在四种原型之间，边界可以滑动。这本手册不预设标准答案，只把每种模式的代价摆出来：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模式</th><th>典型节奏</th><th>适合谁</th><th>主要代价</th></tr>
       <tr><td>全职环游</td><td>1–3 个月换一座城，全球走</td><td>已有稳定远程收入、行李极简的人</td><td>连续搬家、签证排期、社交断裂</td></tr>
       <tr><td>候鸟双基地</td><td>一年在两个基地各住约半年（如冬住清迈、夏住里斯本）</td><td>需要人际延续与固定角落的人、携伴者</td><td>双份房租与家具、往返机票波动</td></tr>
       <tr><td>一国深耕</td><td>在一个城市长住，办长期签证或居留</td><td>想深耕语言、本地网络或某产业的人</td><td>与「环游世界」的想象有落差</td></tr>
       <tr><td>本地远程</td><td>不迁徙，只是工作摆脱通勤</td><td>有家庭、学业或健康约束的人</td><td>生活半径变小，需主动经营社交</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>选择顺序建议：<b>收入稳定性 &gt; 签证可行性 &gt; 城市成本 &gt; 社群氛围</b>。顺序反了的人，通常在第三个月开始为房租焦虑——这也是第 02 章先讲收入、签证章节放在后面的原因。注意具体签证类型与要求各国调整频繁，本书所有签证信息均标注检索日期，申请前以目的地移民局当期官方页面为准。</p>
     <p>四种模式之间可以渐进迁移：多数老游民的路径是「全职环游两年 → 双基地 → 一国深耕」——随着对孤独与效率的理解加深，移动半径自然收窄；反向路径也存在，通常发生在收入足够稳定之后。启动阶段最稳妥的做法，是先用「本地远程 + 目的地试住一个月」验证真实偏好，再决定要不要长期移动：试住的成本，远低于错误签一年租约的成本。</p>
   </div>
@@ -470,13 +545,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">⚙️</span><h3>四种收入引擎</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有读者</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>引擎</th><th>现金流特征</th><th>启动门槛</th><th>规模上限</th><th>典型人群</th></tr>
       <tr><td>远程雇佣</td><td>月薪制，最稳</td><td>中：需通过面试与背景评估</td><td>受雇天花板</td><td>在职转远程者</td></tr>
       <tr><td>自由职业</td><td>按单结算，波动中</td><td>低：接单即可起步</td><td>中等：受个人工时约束</td><td>设计/开发/写作/翻译</td></tr>
       <tr><td>在线生意</td><td>产品化收入，前期慢、后期复利</td><td>高：冷启动难，周期长</td><td>高：可脱离工时</td><td>独立开发者、内容创作者</td></tr>
       <tr><td>被动资产</td><td>股息/利息/版权费</td><td>高：需本金或存量作品</td><td>取决于本金规模</td><td>有积蓄的长期主义者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>规模参照（均已核实，检索 2026-11-18）：美国独立工作者总量 <b>7,490 万</b>（MBO Partners 2026 口径），其中约 1,200 万人以专业服务为核心业务、近 600 万人年入超 10 万美元；麦肯锡 2016 年研究（经维基百科转引）估计约 1.62 亿人从事某种独立工作；Gallup 2018 年口径 36% 的美国劳动者以主业或副业参与零工经济。游民实测更直接：MBO 2025 数字游民口径中，受雇者 1,120 万 vs 独立工作者 730 万——<b>远程雇佣是游民的第一大收入来源</b>。</p>
     <p>口径提醒：「7,490 万独立工作者」统计的是身份，不等于全职收入——其中大量是兼职与过渡状态。引用任何规模数字前，先看它数的是人、是全职身份还是收入笔数。</p>
     <div class="hbar-row"><span>受雇于传统雇主</span><div class="hbar-track"><div class="hbar-fill" style="width:61%"></div></div><span class="hbar-val">1,120 万（61%）</span></div>
@@ -524,14 +599,14 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧮</span><h3>从哪一种切入：决策表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：规划期读者</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>你的现状</th><th>首选切入</th><th>12 个月目标组合</th></tr>
       <tr><td>在职，雇主可谈远程</td><td>远程雇佣</td><td>雇佣为主 + 副业接单试水</td></tr>
       <tr><td>在职，无法远程</td><td>自由职业夜间起步</td><td>平台接单 → 直客 → 视收入转全职</td></tr>
       <tr><td>已有作品集或粉丝</td><td>在线生意</td><td>产品 + 服务双轨（服务养产品）</td></tr>
       <tr><td>有 6–12 个月生活费积蓄</td><td>自由职业快速全职</td><td>同时投远程雇佣 offer 作兜底</td></tr>
       <tr><td>已有版权或投资性收入</td><td>被动资产打底</td><td>主动收入补波动、被动资产抗淡季</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>判断顺序：先看现金储备能撑几个月，再看技能的市场需求密度，最后才看生活方式偏好。</li>
       <li>两条红线：不留 3 个月应急金不上路；不靠单一平台或单一客户过夜（见上文 30–40% 法则）。</li>
@@ -556,7 +631,7 @@
       <li>经验门槛没你想的高：Buffer 2023（3,000 名远程工作者）中，远程经验不足 3 年的受访者占 60%——你并不晚。</li>
       <li>同类平台还有 RemoteOK 等（职位结构与 WWR 类似）；国内平台见第 04 章横评。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>WWR 在招类别</th><th>职位数</th></tr>
       <tr><td>销售与营销</td><td>155</td></tr>
       <tr><td>全栈编程</td><td>124</td></tr>
@@ -564,7 +639,7 @@
       <tr><td>其他远程职位</td><td>96</td></tr>
       <tr><td>管理与财务</td><td>81</td></tr>
       <tr><td>DevOps 与系统管理</td><td>30</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>营销与客服的量级常被低估——技术只是远程岗位的一个切面。</p>
     <div class="chart">
       <h4>远程工作者最大的困扰（多选勾选率）</h4>
@@ -648,14 +723,14 @@
     <ul>
       <li>隐藏成本清单：除了抽成，还有提案成本（Upwork 的 Connects 消耗）、订阅费、提现费与汇率差。比较平台时用「到手率」而不是「抽成率」——Fiverr 抽 20% 但零提案成本，Upwork 抽 10% 但每次投标都要花钱，二者的真实差距比表面数字小。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>卖家费率（官方口径）</th><th>结算与保障</th><th>备注</th></tr>
       <tr><td>Upwork</td><td>0–15%／合同，合同开始后锁定；Enterprise 客户通常 10%</td><td>小时保护计划、里程碑托管</td><td>提案消耗 Connects；Plus 订阅每月送 100 个；自带来的客户走 Direct Contracts，0% 服务费</td></tr>
       <tr><td>Fiverr</td><td>卖家每单到手 80%（含附加服务与打赏）</td><td>订单制、平台托管</td><td>提前收款 Early Payout 收 1%；单次提现上限 5,000 美元</td></tr>
       <tr><td>Freelancer.com</td><td>固定项目 10%（最低 5 美元）、小时项目 10%、Recruiter 项目 15%</td><td>里程碑托管</td><td>提现 1 美元起（国际电汇 25 美元）；6 个月不活跃每月最高收 14 美元</td></tr>
       <tr><td>猪八戒（国内）</td><td>公开页面未列佣金比例，以规则中心当期规则为准</td><td>资金托管、验收后付款</td><td>有诚信保证金规则；自称 800+ 服务品类、2,600 万+ 用户</td></tr>
       <tr><td>Toptal（高端筛选制）</td><td>费率未公开（检索日官网拒绝自动化访问，暂无可核实数字）</td><td>严筛选、高单价</td><td>适合已有成熟作品集的顾问型选手</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>主流平台卖家侧抽成对比（%）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="平台卖家抽成对比柱状图：Upwork典型10%、Freelancer 10%、Fiverr 20%">
@@ -739,7 +814,7 @@
       <li><b>教学：</b>italki 上英语家教 $4–$60/小时，30 分钟短课常见 $4–$10。</li>
     </ul>
     <p>读这张地图的正确姿势：<b>价格带低 ≠ 收入低</b>。真实收入 = 时薪 × 可售小时 × 客户周转率。教学和运营单价低，但需求分散、易起步；开发和设计上限高，但吃作品集和项目复杂度。写作是唯一「AI 敏感度最高」的品类，下一节展开。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>技能类别</th><th>典型远程工作</th><th>时薪带（平台口径）</th><th>入门难度</th><th>AI 敏感度</th></tr>
       <tr><td><b>开发</b></td><td>整站、电商、定制应用</td><td>$15–$50；项目 $500–$50,000</td><td>中–高</td><td>中（初级任务被压缩）</td></tr>
       <tr><td><b>设计</b></td><td>UI/平面/品牌</td><td>$15–$35（资深 $60–$120）</td><td>中</td><td>中–高（模板件被压缩）</td></tr>
@@ -747,7 +822,7 @@
       <tr><td><b>营销</b></td><td>投放、SEO、社媒代运营</td><td>$15–$45</td><td>中</td><td>中（执行被压缩，策略留存）</td></tr>
       <tr><td><b>教学</b></td><td>语言、学科、技能教练</td><td>$4–$60</td><td>低</td><td>中（陪伴与反馈难替代）</td></tr>
       <tr><td><b>运营</b></td><td>虚拟助理、客服、流程管理</td><td>$10–$20</td><td>低</td><td>高（流程化任务被替代）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>新手定价的三条现实规则：先把报价落在价格带的<b>下限</b>，用 3 个真实订单换作品集与评价，再逐单上浮；能按月长约（retainer）就不按小时计费——同样的工时，客户更愿意为确定性付溢价；警惕「免费试做」，真客户会用小额付费订单测试你，要求免费产出的多半不会付尾款。</p>
     <blockquote class="xq">💬 <span class="who">平台口径：</span>Upwork 官方招聘页写明，网页开发者在平台上「general cost $15–$50 per hour」（通常每小时 15–50 美元），并按项目类型给出 $500–$50,000 不等的整包报价；设计页则写明资深设计师「$60–$120 per hour」。这是平台对买方的定价引导，不是你的收入承诺。</blockquote>
   </div>
@@ -900,12 +975,12 @@
       <div class="hbar-row"><span>高物价/携伴</span><div class="hbar-track"><div class="hbar-fill" style="width:100%"></div></div><span class="hbar-val">12 个月</span></div>
       <div class="cap">图注：应急金月数为本书建议的练习基准（CFPB 官方指南不设固定月数，按个人意外支出历史定额）；3–6 个月为通用理财常见口径 · 检索日期 2026-11-18</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>出发预算分级</th><th>内容</th><th>时长</th><th>预算区间（示例）</th><th>适合</th></tr>
       <tr><td><b>试点档</b></td><td>用年假实地测试目标城市，照常工作与交付</td><td>4–8 周</td><td>$2,000–$5,000</td><td>尚未辞职者</td></tr>
       <tr><td><b>单基地档</b></td><td>首站固定城市，签证走数字游民/长期签</td><td>3 个月</td><td>$6,000–$15,000</td><td>已过「绿线」者</td></tr>
       <tr><td><b>候鸟档</b></td><td>双基地轮换 + 一次回家</td><td>6–12 个月</td><td>$15,000–$40,000</td><td>携伴或收入已稳者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>表中区间是本书按 Numbeo 物价指数与平台价格带构造的<b>量级示例</b>，随目的地、居住标准与家庭人数大幅变化；它不是统计数据，出发前请用你自己的月支出清单重算。</p>
   </div>
 
@@ -1016,13 +1091,13 @@
       <li><b>全球求助资源：</b>Find A Helpline（IASP 与 ThroughLine 合作维护，覆盖 150 多个国家的免费保密热线，支持电话/短信/在线聊天/WhatsApp）；Befrienders Worldwide（32 个国家 349 个支持中心）；Lifeline International（20 个国家）。出发时把所在国的热线号码存进手机收藏夹——这一步只要五分钟。</li>
       <li><b>本节是公开科普口径，非医疗建议</b>：个体差异大，任何诊断与治疗请交给医生与持牌心理专业人士；严重症状一律先就医。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>指标</th><th>数字</th><th>口径</th></tr>
       <tr><td><b>全球有心理健康问题的人口</b></td><td>近 1/7（2023 年约 12 亿）</td><td>WHO《mental disorders》资料页</td></tr>
       <tr><td><b>焦虑障碍患者</b></td><td>4.70 亿人</td><td>WHO，2023 年</td></tr>
       <tr><td><b>抑郁症患者</b></td><td>3.22 亿人</td><td>WHO，2023 年</td></tr>
       <tr><td><b>抑郁患者获正规治疗比例</b></td><td>约 1/3</td><td>WHO</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>全球求助热线资源的覆盖</h4>
       <div class="hbar-row"><span>Find A Helpline</span><div class="hbar-track"><div class="hbar-fill" style="width:75%"></div></div><span class="hbar-val">150+ 国家</span></div>
@@ -1112,7 +1187,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>58 国清单：收入门槛、费用与时长对比</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：选目的地时对照</span></div></div>
     <p>「58 国」的口径来自长期维护数字游民签证清单的 NomadGirl（2024 年 4 月）：名单从 2021 年 2 月的 <b>21 国</b>扩大到 <b>58 国</b>，「仍在增长」。各家统计口径在 50–70 国之间浮动，因为「算不算」标准不一——有的把退休签、长期旅游签也算了进去。下面这张表只收官方页面或官方文件可查的代表性样本，并标注来源性质：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>国家/地区</th><th>类别</th><th>收入门槛</th><th>官费</th><th>时长</th><th>来源性质</th></tr>
       <tr><td><b>爱沙尼亚</b></td><td>D 签证（远程工作）</td><td>€3,960/月</td><td>€120</td><td>12 个月内最多 365 天</td><td>官方外交部 + 官方机构</td></tr>
       <tr><td><b>巴巴多斯</b></td><td>Welcome Stamp</td><td>年收入 $50,000</td><td>$2,000（家庭 $3,000）</td><td>12 个月</td><td>官方</td></tr>
@@ -1122,7 +1197,7 @@
       <tr><td><b>葡萄牙</b></td><td>D8（远程工作者）</td><td>€3,680/月（4×2026 最低工资 €920）</td><td>€110 签证费</td><td>2 年，可续</td><td>第三方汇总，官方以当期为准</td></tr>
       <tr><td><b>迪拜（阿联酋）</b></td><td>一年期虚拟工作计划</td><td>$3,500/月（聚合报道一致口径）</td><td>—</td><td>1 年，可重新申请</td><td>官方 PDF + 第三方</td></tr>
       <tr><td><b>美国</b></td><td>O-1 特殊人才签</td><td>无收入线；需「杰出能力」证据链</td><td>—</td><td>最长 3 年，可按年续</td><td>官方（USCIS）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>数字游民签证国家数量的增长（NomadGirl 清单口径）</h4>
       <div class="hbar-row"><span>2021 年 2 月</span><div class="hbar-track"><div class="hbar-fill" style="width:36%"></div></div><span class="hbar-val">21 国</span></div>
@@ -1155,13 +1230,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏝️</span><h3>四地一张表看懂</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：月入 $700–2000</span></div></div>
     <p>「低门槛」不等于「没有要求」，而是把收入证明、停留时长和费用放到多数远程工作者够得着的位置。下表为 2026 年口径（检索日期 2026-11-18，政策变动频繁，以各国官方当期页面为准）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>目的地</th><th>身份类型</th><th>收入门槛</th><th>可停留</th><th>费用</th></tr>
       <tr><td>格鲁吉亚</td><td>免签入境</td><td>无固定门槛（须为境外工作）</td><td>多数国家护照 1 年；中国/港澳护照 30 天</td><td>免签免费；电子签另计</td></tr>
       <tr><td>哥伦比亚</td><td>V Nómadas 访客签证</td><td>月收入 ≥3 倍当地最低月薪（2026 年 COP 5,252,715 ≈ US$1,582）</td><td>最长 2 年</td><td>全线上申请，约 30 个日历日审批</td></tr>
       <tr><td>毛里求斯</td><td>Premium Visa</td><td>成年申请人 US$1,500/月（据行业法规库口径）</td><td>1 年，可续</td><td>官方明确「free of cost」</td></tr>
       <tr><td>阿根廷</td><td>数字游民临时居留</td><td>官方未公布具体数字</td><td>180 天 + 延期 180 天（最长 360 天）</td><td>以移民局当期公布为准</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>月入 $700–2000 的最优路径通常是「先用免签档位落地试住，再决定是否办长居」，把申请费花在确定喜欢的城市上。</li>
       <li>毛里求斯是四地中唯一把收入门槛写成明确美元数字的，材料预期最清晰。</li>
@@ -1255,13 +1330,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">💶</span><h3>欧洲四国的收入线</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：月入 $3,500+</span></div></div>
     <p>欧洲游民签几乎都锚定一个可验证的收入数字，而且随当地最低工资、平均工资逐年自动上调——2026 年的门槛比前两年整体抬高了一截。注意口径差异：四国里只有希腊明确按<b>税后净收入</b>计算，其余按毛收入或平均工资倍数计——同样是「3,500」，含金量并不一样。下表金额按 2026-11-18 汇率（1 EUR ≈ US$1.10）折算。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>国家 / 项目</th><th>收入门槛（月）</th><th>口径</th><th>可停留</th><th>费用（当期口径）</th></tr>
       <tr><td>爱沙尼亚 DNV</td><td>€3,960 ≈ US$4,355</td><td>外交部官方生计标准 €132/日；行业法规库另见 €4,500/月税前收入口径，以 PBGB/使领馆审核为准</td><td>D 签最长 365 天（12 个月内；730 天内累计 ≤548 天）</td><td>签证费 €120，审批 ≤30 天</td></tr>
       <tr><td>葡萄牙 D8</td><td>€3,680 ≈ US$4,047</td><td>4 倍国家最低工资（€920），近 3 个月月均（据法规库 2026 口径）</td><td>居留路径，首期以领馆/AIMA 为准</td><td>以领馆当期公布为准</td></tr>
       <tr><td>克罗地亚</td><td>€3,622.50 ≈ US$3,984</td><td>2.5 倍上年月均净工资（€1,449）；每名家属另 +10%</td><td>最长 18 个月（2025 年 3 月起由 12 个月延长）</td><td>以内政部（MUP）当期公布为准</td></tr>
       <tr><td>希腊 Z.1</td><td>€3,500 ≈ US$3,849</td><td>税后月净收入；配偶 +20%、每名子女 +15%</td><td>D 签入境 → 2 年居留，可续</td><td>D 签 €75</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>葡萄牙多数领馆还会看存款（约 12 倍最低工资 ≈ €11,040 ≈ US$12,141，属实务预期而非法定条文）。</li>
       <li>克罗地亚允许用存款替代收入：12 个月居留一次性 €43,470、18 个月 €65,205（2026 口径）。</li>
@@ -1344,14 +1419,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛂</span><h3>五张证件一张表</h3><div class="badges"><span class="badge r2">难度 ★★–★★★★</span><span class="badge">适合：按收入对号入座</span></div></div>
     <p>亚洲各国对「远程工作者」的定义与门槛差异极大：从看存款的泰国 DTV，到看年薪的日本特定活动签，再看资质的台湾金卡——先分清自己属于「有存款」「有年薪」还是「有特殊资质」哪一层，再决定投哪份材料。下表为 2026 年口径（检索日期 2026-11-18，以各国官方当期页面为准）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>收入 / 资金门槛</th><th>有效期与停留</th><th>费用</th><th>特点</th></tr>
       <tr><td>马来西亚 De Rantau</td><td>科技/数字岗年收入 ≥US$24,000（≈$2,000/月）；非科技 ≥US$60,000/年</td><td>3–12 个月多次入境，可续 1 次（最长 24 个月）</td><td>RM1,000 + 8% SST ≈ RM1,080（≈US$264）</td><td>MDEC 在线申请，6–8 周；家属（含事实伴侣、父母）随行</td></tr>
       <tr><td>泰国 DTV</td><td>存款 ≥฿500,000（≈US$14,782）</td><td>5 年多次，每次停留 180 天、可延 180 天</td><td>฿10,000/次入境（≈US$296，部分领馆按当地货币收）</td><td>年龄 ≥20 岁；2026-08-31 起新增永居证明与无犯罪记录材料</td></tr>
       <tr><td>泰国 LTR（远程工作者类）</td><td>年收入 ≥US$80,000（前 2 年均值；硕士以上可降至 US$40,000）</td><td>10 年（5+5）</td><td>฿50,000（境内收取，≈US$1,478）</td><td>健康险 ≥US$50,000（或等效资产/社保）</td></tr>
       <tr><td>日本特定活动（数字游民）</td><td>年收入 ≥¥10,000,000（≈US$62,700/年、$5,228/月）</td><td>6 个月，不可延期；期满离境 6 个月后才能再申</td><td>以驻外使领馆当期公布为准</td><td>医疗补偿 ≥¥10,000,000 的私人保险；不发在留卡</td></tr>
       <tr><td>台湾就业金卡</td><td>月薪 ≥NT$160,000（≈US$4,853），或博士/专业/贡献四选一</td><td>1–3 年，可延期</td><td>以官方申请页当期为准</td><td>工作许可+居留+签证+重入国四证合一</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>亚洲五项目月收入门槛对比（US$/月，2026 年口径）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="De Rantau、台湾金卡、日本、泰国LTR月收入门槛对比柱状图">
@@ -1483,12 +1558,12 @@
       </svg>
       <div class="cap">图注：依据《个人所得税法》第一条（主席令第9号，2019-01-01 施行）、《实施条例》第四条（国务院令第707号）、财政部税务总局居住时间判定公告及税务总局英文说明页整理；具体适用以税务机关认定为准。检索日期 2026-11-18。</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>身份</th><th>判定条件</th><th>征税所得范围</th><th>关键依据</th></tr>
       <tr><td>居民（有住所）</td><td>因户籍、家庭、经济利益关系在中国境内习惯性居住</td><td>境内 + 境外所得</td><td>个税法第一条</td></tr>
       <tr><td>居民（无住所）</td><td>年内累计居住满 183 天；境外所得按六年规则分流</td><td>前六年：境外来源且境外支付部分经备案免税；第 7 年起：境内外所得</td><td>实施条例第四条</td></tr>
       <tr><td>非居民</td><td>无住所且年内累计不满 183 天</td><td>仅境内来源所得</td><td>个税法第一条</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1542,14 +1617,14 @@
     <div class="card-head"><span class="icon">🛡️</span><h3>游民险 vs 旅行医疗险：一张表看懂怎么选</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有出境者</span></div></div>
     <p>两类产品定位不同：旅行险按"一段行程"设计，以 World Nomads 为代表，覆盖行程取消、行李和 150+ 冒险活动，出发前甚至旅途中都能买（旅途中购买有等待期），到期不自动续；游民险按"一直在路上"的生活方式设计，按 4 周/月计费、边旅行边续保，核心只保医疗和紧急撤离。没有孰优孰劣，只有场景匹配：三个月短途试水用旅行险更划算，全年流动的游民更依赖游民险。</p>
     <p>以 SafetyWing 官方页面（2026-11-18 检索）为例：Nomad Insurance Essential 报价 $62.72/4 周（10–39 岁），医疗总限额 $25 万，紧急撤离 $10 万终身额度，行李每件 $500、每单上限 $3,000；明确不含既往症、孕产和癌症治疗，在本国最多覆盖 30 天，美国境内覆盖需额外加购。进阶的 Complete（18–39 岁 $177.50/月）把限额提到 $150 万，覆盖例行检查（$350）、心理健康门诊（每年 10 次、门诊上限 $5,000）和癌症治疗，并附 $2,500 孕产额度（10 个月等待期）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比项</th><th>SafetyWing Essential</th><th>SafetyWing Complete</th><th>World Nomads</th></tr>
       <tr><td>计费方式</td><td>$62.72 / 4 周（10–39 岁）</td><td>$177.50 / 月（18–39 岁）</td><td>按行程报价（年龄/目的地/天数）</td></tr>
       <tr><td>医疗限额</td><td>$250,000</td><td>$1,500,000</td><td>依计划而异</td></tr>
       <tr><td>紧急撤离</td><td>$100,000（终身）</td><td>$100,000（终身）</td><td>含医疗撤离/送返</td></tr>
       <tr><td>既往症</td><td>不覆盖</td><td>不覆盖</td><td>部分国家可保 40+ 种</td></tr>
       <tr><td>本国覆盖</td><td>最多 30 天（美国需加购）</td><td>不限</td><td>依居住国计划而定</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>保额门槛：</b>不少长期签证对保险有硬性数字——泰国官方 LTR 签证要求最低 5 万美元保额的医疗保险（陪同家属每人 2.5 万美元），或泰国社保、或 12 个月 10 万美元存款证明，购买前先对照签证要求。</li>
       <li><b>慢病与用药：</b>Essential 明确不含癌症治疗，既往症两档都不覆盖——有慢性病的人重点看条款，而不是看价格。</li>
@@ -1670,14 +1745,14 @@
       <text x="620" y="300" font-size="12" fill="#6b7280">流程以公证处/认证机构当期要求为准</text>
     </svg>
     <div class="cap">图注：海牙公约对中国生效日 2023-11-7 · 来源：HCCH 缔约状态表 · 检索日期 2026-11-18</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>领事公证费用（领事服务网口径）</th><th>金额/时效</th></tr>
       <tr><td>民事类公证（平件）</td><td>150 元，第 4 个工作日出件</td></tr>
       <tr><td>商事类公证（平件）</td><td>300 元，第 4 个工作日出件</td></tr>
       <tr><td>加急</td><td>加收 170 元，第 3 日出件</td></tr>
       <tr><td>特急</td><td>加收 250 元，第 2 日出件</td></tr>
       <tr><td>副本</td><td>每份 50 元</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1732,7 +1807,7 @@
       <text x="30" y="268" font-size="14" fill="#2f3345">里斯本</text><rect x="170" y="250" width="519" height="36" rx="6" fill="#7d76cf"/><text x="697" y="274" font-size="14" fill="#2f3345">$4,636</text>
     </svg>
     <div class="cap">图注：游民单人月成本（含房租与日常开销，Nomads.com 社区口径）· 检索日期 2026-11-18 · 仅供参考，个体消费差异大</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>清迈</th><th>坎古（巴厘岛）</th><th>里斯本</th><th>墨西哥城</th></tr>
       <tr><td>游民月成本</td><td>$1,587</td><td>$3,436</td><td>$4,636</td><td>$3,195</td></tr>
       <tr><td>平均网速</td><td>25 Mbps</td><td>25 Mbps</td><td>92 Mbps</td><td>21 Mbps</td></tr>
@@ -1740,7 +1815,7 @@
       <tr><td>不利季节</td><td>2–4 月烧季（AQI 1 月 139、4 月 154 vs 6 月 37）</td><td>12–2 月最湿（月降雨 252–289mm）</td><td>11 月最湿（87mm）；冬季房屋保温差、仅 21% 有空调</td><td>6–10 月雨季（9 月 183mm）；冬季空气转差</td></tr>
       <tr><td>安全子项</td><td>治安 Good，交通安全 Bad</td><td>治安 Okay，交通安全 Bad</td><td>治安 Good</td><td>治安 Okay，犯罪子项 Very bad</td></tr>
       <tr><td>1BR 中心租金（Numbeo）</td><td>฿16,550</td><td>Rp 17,052,879</td><td>€1,441.94</td><td>Mex$21,608</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Nomads.com 用户这样描述清迈烧季——"an AQI of 200+ requiring staying indoors or leaving"（空气质量指数超 200，要么待在室内，要么离开）。烧季是清迈低成本的代价，预算里要留一张"逃离机票"。</blockquote>
   </div>
 
@@ -1806,12 +1881,12 @@
       <line x1="660" y1="152" x2="530" y2="196" stroke="#9aa1ae" stroke-width="2" marker-end="url(#ar16)"/>
     </svg>
     <div class="cap">图注：口径来自 Airbnb 官方帮助文章（月住福利/支付/折扣三篇）· 检索日期 2026-11-18 · 印度境内 28 晚以上订单一次性全额扣款为例外</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方式</th><th>优势</th><th>代价</th><th>适合阶段</th></tr>
       <tr><td>长租公寓/本地中介</td><td>通常月单价最低，可做饭</td><td>押金多为 1–2 个月，多为半年起租，家具差异大</td><td>已决定长住 3 个月以上</td></tr>
       <tr><td>Airbnb 月住</td><td>价格锁定、分期付款、30 天通知机制、平台争议介入</td><td>单位价高于本地长约</td><td>试住期 1–3 个月</td></tr>
       <tr><td>月付酒店/公寓式酒店</td><td>零押金、可当日入住、含清洁</td><td>单位价最高，做饭受限</td><td>落地过渡 1–2 周</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>价格基准（Numbeo 一居室用户贡献均值，2026-11-18 检索，币种为当地货币）：清迈市中心 ฿16,550（区间 12,000–22,000）、巴厘 Rp 17,052,879、里斯本 €1,441.94（1,200–1,900）、墨西哥城 Mex$21,608（15,000–31,400）。注意这是"普通一居室"口径——游民聚集区（如墨城 Roma、清迈宁曼）实际挂牌价普遍高于均值，做预算时按均值上浮 20–30% 更接近现实。</p>
     <ul>
       <li>落地组合拳：月付酒店 1–2 周 → Airbnb 月住试住 → 现场找长约。三段式把"选错房"的风险切成三次小额赌注。</li>
@@ -1867,13 +1942,13 @@
       <li><b>先用日票再月付</b>：对一座新城的门店，先买一张日票实测（网络、噪音、通勤），满意再谈月付——月度会员常带最短承诺期，冲动签约的止损成本高。另一条零成本路径是公共图书馆与酒店大堂：安静、插座友好，只是不适合打会议电话。</li>
     </ul>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Ookla Speedtest 全球指数以"各国中位速度"为口径（2026 年 9 月更新）：新加坡固网中位下载 667.71 Mbps、阿联酋移动 761.17 Mbps，全球移动中位下载也有 202.96 Mbps——看起来"处处网速飞快"，但中位数衡量的是整个国家，你租的那栋公寓、常去的那家咖啡馆才是真实网络，所以下一节的方法比数字更重要。</blockquote>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>会员口径</th><th>适合谁</th><th>成本口径</th><th>注意</th></tr>
       <tr><td><b>按日/按小时通行</b></td><td>刚到一城试水、偶尔进城</td><td>以门店当期报价为准（本次检索未获公开统一价）</td><td>热门门店高峰时段需预约</td></tr>
       <tr><td><b>月度热桌</b></td><td>同城停留 1–3 个月</td><td>以当地门店报价为准</td><td>座位不固定，贵重设备随身</td></tr>
       <tr><td><b>固定桌/独立办公室</b></td><td>长驻、需常年开会</td><td>以当期报价为准，注意最短租期条款</td><td>确认押金与退订规则</td></tr>
       <tr><td><b>连锁通租</b></td><td>多城轮转的游民</td><td>WeWork 官网口径：All Access 覆盖 600+ 空间</td><td>各城市可用门店数差异大，先查目的地</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2033,14 +2108,14 @@
     <div class="card-head"><span class="icon">🔋</span><h3>装备取舍与跨境合规：电池、海关两条线</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：带全套设备的重度数码党</span></div></div>
     <p><b>重度数码 vs 极简</b>：双屏外接 + 全尺寸键盘能显著提速写代码，代价是每城多 5 公斤；极简党一台笔记本加手机也能活得很好，代价是颈椎和效率下限。折中方案是"核心三件随身，外设到了再租再买"，二手闲置在游民社区流通很快，离开时卖掉回收一半很常见。</p>
     <p><b>电池是航空安全红线</b>。美国 TSA 的"What Can I Bring?"页面（2026-11-18 检索）明确：含锂电池的设备应<b>随身携带</b>，安检时官员可要求设备开机——<b>无法开机的设备不得登机</b>。新西兰航空官网的危险品页面给出更细的分档（下表），各航司口径略有差异，出发前查你订的航司当期页面。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>锂电池情形</th><th>随身</th><th>托运</th></tr>
       <tr><td><b>备用电池 / 充电宝（各类容量）</b></td><td>可带，需正确包装、端子绝缘</td><td><b>一律禁止</b></td></tr>
       <tr><td>设备内置电池 ≤100Wh</td><td>可带</td><td>一般可带（以航司当期规则为准）</td></tr>
       <tr><td>设备内置电池 100–160Wh</td><td>可带</td><td>需<b>事先获得航司批准</b></td></tr>
       <tr><td>超过 160Wh（多数电助力车/滑板车电池）</td><td>禁止</td><td><b>禁止</b></td></tr>
       <tr><td>行李定位器</td><td>—</td><td>锂离子电池 ≤2.7Wh 可保持开机；超出必须<b>完全关机</b>（睡眠模式不算）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>跨境携带的海关常识</b>：各国对"个人自用物品 + 礼品"都有免税额度，但英国政府官网的规则表述适用于大多数海关的底层逻辑（2026-11-18 检索）——免税额只覆盖<b>自用或送礼</b>的商品；<b>超出免税额时按该类商品的全部价值征税，不是只对超出部分征税</b>；带货去卖属商业货物，没有免税额；违规可能被没收、罚款甚至起诉，并可在抵达前最多 120 小时在线申报。中国海关对进境旅客另有自用物品免税额度，本次检索未能打开海关总署原文页面，请以口岸与海关总署当期公告为准，并在入境时如实申报——申报不是麻烦，是护身符。</p>
     <p><b>证件与支付备份</b>：护照与签证页扫描件存云端，并给一位家人留副本；两张银行卡分开放（一张贴身、一张在另一个包），出发前告知银行行程，避免境外消费触发风控冻结——跨境资金请走合规渠道，不要试图用"带大量现金"绕开监管，那是海关重点关注的行为。</p>
   </div>
@@ -2056,7 +2131,7 @@
     <div class="card-head"><span class="icon">🛡️</span><h3>保险：游民险与传统旅行险，买的是两样东西</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：零基础</span></div></div>
     <p>两类保险的本质区别在承保逻辑：<b>传统旅行险按"行程"承保</b>——固定起止日期、通常要求出发前购买，保障里行程取消与行李占大头；<b>游民险按"状态"承保</b>——人在路上也能投保，按 4 周滚动续费，适配"下个月在哪都不知道"的生活。以 Nomad Insurance（SafetyWing，官方定价页 2026-11-18 检索）为例：Essential 档 10–39 岁为 <b>US$62.72 / 4 周</b>，总医疗限额 US$250,000；Complete 档 18–39 岁为 <b>US$177.50 / 月</b>，限额 US$1,500,000；年付可省 10% 并获赠预付借记卡。另一家常见选择 World Nomads 的官方页面口径是：保障覆盖紧急医疗与牙科、医疗转运、行程取消与行李等类别、150+ 种活动，<b>价格因年龄、行程长短、目的地与活动而异，须询价</b>——它更像"行程型"选手。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>SafetyWing 官网页面明确：允许<b>已在旅途中投保</b>——错过出发前买保险不等于裸奔，但已患病时投保属于既往症，<b>既往症两类保险都不保</b>，这是最需要提前买的原因。（官方定价页，检索于 2026-11-18）</blockquote>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>Nomad Essential</th><th>Nomad Complete</th></tr>
       <tr><td>参考价格（年轻档）</td><td>US$62.72 / 4 周（10–39 岁）</td><td>US$177.50 / 月（18–39 岁）</td></tr>
       <tr><td>医疗总限额</td><td>US$250,000</td><td>US$1,500,000</td></tr>
@@ -2066,7 +2141,7 @@
       <tr><td>母国保障</td><td>每程 30 天</td><td>无限制</td></tr>
       <tr><td>既往症</td><td>不保</td><td>不保</td></tr>
       <tr><td>美国境内保障</td><td>加价可选</td><td>加价可选（可加港/新）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三条阅读条款的硬规则：看<b>免责清单</b>而不是宣传语；确认你的常去目的地是否在承保范围（不少游民险对母国保障打折）；带运动爱好（潜水、滑雪）的一定买附加险，基础档基本不覆盖。价格与条款以官方当期页面为准。</p>
     <p><b>一个常见误区</b>：把保险当"随时能退的门票"。多数游民险按周扣费、随时可停，灵活是真灵活，但它不保投保时已经发生的疾病——所以用预算倒推而不是出了事才补。若你的收入完全依赖连续工作，把"因病中断收入"列为保险之外的独立风险，用 3–6 个月生活费的现金缓冲来兜底：缓冲不是投资，是刹车。</p>
   </div>
@@ -2194,14 +2269,14 @@
       <li><b>主题类住宿</b>：冲浪、瑜伽、写作等主题共居在公开平台不难找到，选主题即选室友画像，但也意味着话题更窄。</li>
     </ul>
     <p><b>长住的选择题</b>：共居适合"想要现成同事"的人，独立公寓适合"下班要清净"的人；折中方案是独立租房 + 加入社区，把社交留在公共空间。签长约前问运营方两个问题：现在住着几个人、各自在做什么工作——答案具体，说明社区是活的；答案含糊，说明营销比运营勤快。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>形态</th><th>代表平台</th><th>官网公开数据（2026-11-18）</th><th>成本口径</th></tr>
       <tr><td><b>线上社区</b></td><td>Nomad List</td><td>49,675 会员 · 1,500+ 城市数据 · 年 199 场聚会</td><td>会员价以官网当期为准</td></tr>
       <tr><td><b>本地活动</b></td><td>Meetup</td><td>2002 年创立 · 自称数百万成员 · 免费加入</td><td>多数活动免费</td></tr>
       <tr><td><b>沙发客网络</b></td><td>Couchsurfing</td><td>200,000+ 城市有房主 · 城市页聚合活动</td><td>借宿免费（页面口径）</td></tr>
       <tr><td><b>共居空间</b></td><td>Outsite</td><td>9 自营 + 6 精选空间 · 3 晚–3 个月 · 21,349 次入住</td><td>$199/年 或 $499 终身会员</td></tr>
       <tr><td><b>语言交换</b></td><td>Tandem</td><td>免费注册 · 10 种练习语言 · 100,000+ 五星评价</td><td>注册免费（页面口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2281,13 +2356,13 @@
       <div class="cap">图注：区间为公示学费口径（不含报名费、签证费等一次性费用）· 来源：Grace International School 校方学费页、The Thaiger 与 Chiang Mai Property 公开汇总页 · 检索日期 2026-11-18</div>
     </div>
     <p><b>随行签证：</b>并非所有数字游民签证都允许带家属。西班牙外交部领事页面明确：主申请人之外，"配偶或未婚伴侣""受抚养子女及直系尊亲属"可随行申请；收入门槛为主申请人不低于西班牙最低月工资（SMI）的 200%，第一名随行家属另加 75%，此后每增一名加 25%（检索日期 2026-11-18）。规划时把家属收入门槛与学费一起写进年度预算。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>年费量级（已核验口径）</th><th>灵活性</th><th>注意事项</th></tr>
       <tr><td>在家教育／世界学校</td><td>教材与课程订阅为主（因人而异，暂无统一公开数据）</td><td>最高</td><td>合法性与户籍／国籍所在地法律挂钩；家长需承担全部教学</td></tr>
       <tr><td>在线国际学校</td><td>介于在家教育与国际学校之间（各校差异大，以校方页为准）</td><td>高</td><td>确认学分互认与学籍政策；需稳定网络</td></tr>
       <tr><td>旅居地国际学校</td><td>清迈约 29 万–81.4 万泰铢/年</td><td>低</td><td>热门年级有候补；一次性费用另计</td></tr>
       <tr><td>混合模式</td><td>两段成本相加</td><td>中</td><td>需两地学籍衔接，提前与校方确认</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2373,13 +2448,13 @@
       <li><b>第三步·复利化：</b>把重复回答的问题写成文档，把重复做的事情写成模板，让内容替你获客。</li>
       <li><b>最低维护集：</b>长途旅行周只保留"客户可见"的部分（已排期的内容、自动回复、订阅服务），暂停获客动作。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>技能底座</th><th>起步模式</th><th>首个动作</th><th>升维方向</th></tr>
       <tr><td>开发</td><td>时薪接单</td><td>接 2 个小单并复盘报价方式</td><td>模板／插件／小工具订阅</td></tr>
       <tr><td>设计</td><td>项目打包</td><td>把"改图"升级为"品牌小包"</td><td>素材库订阅／模板站</td></tr>
       <tr><td>写作</td><td>约稿</td><td>为一家垂直媒体写 3 篇深度稿</td><td>付费通讯／电子书</td></tr>
       <tr><td>教学／咨询</td><td>一对一</td><td>固定时段接 10 次付费咨询</td><td>小组课／录播课</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三个常见踩坑，提前绕开：①<b>升维焦虑</b>——项目制还没跑稳就急着做订阅，两头落空；正确节奏是每一级都产生过正现金流再进下一级。②<b>在旅途中重构业务</b>——把"换城市"和"换商业模式"排在同一个月，两个变量同时动，出了问题不知道怪谁。③<b>定价不敢涨</b>——当询盘排队超过产能时，先涨价再谈效率，而不是反过来：卖时间的人涨价的阻力，远小于卖结果的人。</p>
   </div>
 
@@ -2411,13 +2486,13 @@
       <div class="cap">图注：两组数字口径不同（世行为全球汇款平均总成本；Wise 为其公示起步费率，实际按币种与金额浮动）· 来源：世界银行 Remittance Prices Worldwide、Wise 官方定价页 · 检索日期 2026-11-18</div>
     </div>
     <p><b>中国读者的合规底线</b>（一手法规，检索日期 2026-11-18）：《个人外汇管理办法》（中国人民银行令〔2006〕第 3 号，现行有效）第九条规定，"对个人结汇和境内个人购汇实行年度总额管理"，额度内凭有效身份证件在银行办理；第七条明确银行和个人"不得以分拆等方式逃避限额监管"。年度便利化额度的具体数值，以国家外汇管理局官网当期公告为准（历史上为每人每年等值 5 万美元，检索日未能在现行文件原文中直接核验该数字，请勿按旧数理解当期政策）。出境消费、留学、劳务等真实用途都有对应的合规通道：<b>所有跨境资金走持牌银行与持牌机构，不使用任何"拆分""借用额度"类灰色手法</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>汇率口径</th><th>已核验费用（2026-11-18）</th><th>适合场景</th></tr>
       <tr><td>多币种账户（以 Wise 为例）</td><td>中间市场价</td><td>转账／换汇 from 0.23% 起；超 250 美元/月 ATM 提现 1.95 美元＋1.95%</td><td>多币种收付、经常性兑换</td></tr>
       <tr><td>传统银行跨境汇款</td><td>银行牌价（常含汇差）</td><td>全球平均汇款成本 6.36%（世行 200 美元口径，2025Q3）</td><td>一次性大额、已有银行关系时</td></tr>
       <tr><td>现金兑换点</td><td>店主报价</td><td>未核验，价差通常最大</td><td>应急小额</td></tr>
       <tr><td>境内个人结购汇</td><td>银行当期牌价</td><td>年度总额管理（人行令〔2006〕第 3 号第九条）</td><td>合规结汇／购汇，用途真实</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>国家外汇管理局 2021 年《关于进一步推进个人经常项目外汇业务便利化的通知》（汇发〔2021〕13 号）对留学缴费等重复性业务简化了单证审核，并明确特定情形"不占年度便利化额度"——真实用途的合规空间比想象中大，前提是按规则申报。</blockquote>
   </div>
 
@@ -2449,13 +2524,13 @@
       </svg>
       <div class="cap">图注：节奏结构示意（无统计数字）· 预缴的具体日期与比例以主场税务机关当期指引为准（如 IRS 的四个缴款期，日期见其当期指引页）· 检索日期 2026-11-18</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>节奏</th><th>动作</th></tr>
       <tr><td>每周</td><td>流水导出归档（源币种＋折算汇率）</td></tr>
       <tr><td>每月</td><td>月结：收入分类、税金罐按比例补足、对账</td></tr>
       <tr><td>每季度</td><td>预缴评估：IRS 规则下，个人预计年度欠税达 1,000 美元及以上即需按"四个缴款期"预缴（具体日期以 IRS 当期指引为准）；安全港为当年应缴的 90% 或上年税额的 100%（取小者）</td></tr>
       <tr><td>每年</td><td>年度申报、保单复核、退休账户顶格、汇率敞口复盘</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>关于"住满多少天算税务居民"：<b>各国口径不同</b>。以美国为例，IRS 的海外收入豁免（Foreign Earned Income Exclusion）要求满足" bona fide residence（真实居民）"或"330 个完整天／任意连续 12 个月"的实体在场测试之一，2023 年度豁免上限为 120,000 美元且逐年随通胀调整（IRS 官方页，检索日期 2026-11-18）。中国税务居民与非居民的天数划分同理以官方文件为准——不要照抄任何国家的数字套用到另一个国家。</p>
   </div>
 
@@ -2536,12 +2611,12 @@
       <div class="cap">图注：按 CDC《Yellow Book》平均适应速率（向西 1.5 小时/天、向东 1 小时/天）与时区差推算所得，为规划参考而非医学结论；个体差异大，睡眠问题请咨询医生 · 检索日期 2026-11-18</div>
     </div>
     <p>推算结果就是排程规则：<b>东飞 6 个时区后，第 3 天才排真正重要的工作；大迁移前把到达日到"满血日"之间的窗口留出来。</b>CDC 同时提示光照时机是关键变量：目的地早晨晒太阳、傍晚避免强光有利于向东调整（反之亦然）；褪黑素补充属于个体化决策，CDC 页有剂量与时机的详细说明（0.5–1 毫克常已足够、错误时间反而错位），使用前请咨询医生。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>场景</th><th>光照</th><th>睡眠锚</th><th>工作排布</th></tr>
       <tr><td>东行 ≥3 时区</td><td>目的地早晨晒光，傍晚避强光</td><td>起飞前一周逐晚提早 1–2 小时入睡</td><td>重要交付放在到达第 3 天后</td></tr>
       <tr><td>西行 ≥3 时区</td><td>傍晚保持光照（促相位延后）</td><td>逐晚延后 1–2 小时；白天小睡 ≤15–20 分钟</td><td>到达第 2–3 天恢复高强度</td></tr>
       <tr><td>少于 3 时区</td><td>正常作息即可</td><td>维持原有锚点不重置</td><td>落地当天即可全负荷</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2642,11 +2717,11 @@
   <div class="card">
     <div class="card-head"><span class="icon">🌏</span><h3>国内＋海外组合：成本账与签证账</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：跨境双基地</span></div></div>
     <p>组合逻辑很简单：冬季南下避寒，夏季北归凉夏，每年固定一次回国月。成本先看两个参照城市（Numbeo城市页，2026-11-17更新）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>参照基地（币种）</th><th>单人月成本（不含房租）</th><th>一居室月租：市中心 / 外围</th><th>水电＋宽带（月）</th></tr>
       <tr><td>昆明（人民币）</td><td>¥3,463.8</td><td>¥1,600 / ¥1,200</td><td>¥365.3＋¥92.3</td></tr>
       <tr><td>清迈（泰铢）</td><td>฿18,529.2</td><td>฿16,550 / ฿10,643</td><td>฿2,067.6＋฿656.9</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>汇率请按当期牌价折算，本表不代算。签证账决定你能停留多久：</p>
     <ul>
       <li><b>东南亚暖冬：</b>中泰互免协定单次停留不超过30日、<b>每180日累计不超过90日</b>；新加坡互免单次30日。想长住就走签证路线（如泰国DTV，上线一年吸引逾3.5万申请者），别靠"跑边境"凑时间。</li>
@@ -2680,13 +2755,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛂</span><h3>游民签证 ≠ 移民路径：先分清拿到的是什么</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：考虑长居者</span></div></div>
     <p>同样是"数字游民签证"，不同国家给的证件性质天差地别。四类的官方口径对比（检索日期2026-11-18）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>拿到什么</th><th>关键门槛（可核口径）</th><th>通向定居？</th></tr>
       <tr><td>西班牙数字游民签</td><td>最长1年签证，抵西后向UGE申领居留卡（TIE）</td><td>主申请人月收入≥西班牙最低工资的200%（2024年SMI为€1,134，约€2,268/月；2026年行业口径€2,849/月）；家庭成员另按75%、25%计</td><td>可续签；欧盟长期居留通常要求连续合法居留满5年，以各国当期法规为准</td></tr>
       <tr><td>日本数字游民（特定活动）</td><td>最长6个月</td><td>年收入超1,000万日元（约6.82万美元）；限在49个与日本互免签证且有税收协定的国家/地区居住者</td><td>不可续、无居留卡——设计上就是"体验卡"</td></tr>
       <tr><td>爱沙尼亚e-Residency</td><td>政府签发的数字身份（2014年全球首创）</td><td>在线认证、签署文件、远程注册公司</td><td>不是居留许可，不赋予在爱沙尼亚居住的权利</td></tr>
       <tr><td>泰国DTV（参照）</td><td>多次入境的长期停留签证（有效期等细节以泰国官方当期页面为准）</td><td>上线一年吸引逾3.5万申请者（SCMP，2025-07）</td><td>长期停留工具；本身不直接通向永居，续住规则以泰方当期规定为准</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>给中国护照读者的两个提醒：日本数字游民以"日本免签国家/地区"为前提，中国大陆护照不在此列（以日本官方当期名单为准）；而西班牙、泰国等路径对中国护照开放。申请前逐条核对目的地官方页面，别把攻略当政策。</p>
     <p>还有一个高频误区：把<b>免签</b>当<b>居留</b>。免签只是短期停留便利，工作、学习等须事先批准的活动仍需办妥签证——国家移民管理局对240小时过境免签的口径同样写明"工作、学习、新闻采访等需事先批准的活动仍应办妥签证"。在任何国家"边旅游边为境外客户工作"的合法性口径都不同，出发前查目的地官方页面。</p>
     <blockquote class="xq">💬 <span class="who">媒体口径：</span>日本方案被共同社概括为"最长六个月"的指定活动签证——报道全文没有出现任何续签通道；想真正留下，走的是另一套高度竞争的签证体系。（南华早报转引，2024-02）</blockquote>
@@ -2840,12 +2915,12 @@
   </div>
 
   <div class="chart"><h4>三类风险 × 预案速查</h4>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>风险</th><th>触发信号</th><th>第一反应</th><th>预案落点</th></tr>
       <tr><td>政策变动</td><td>免签缩期、签证规则收紧（如泰国2026-09调整）</td><td>核对官方公告，重算停留天数</td><td>行程留≥1个月弹性；不押注单一国家</td></tr>
       <tr><td>资金断供</td><td>账户冻结、卡片失效、汇率急贬</td><td>启用备用卡与第二账户，联系发卡行</td><td>双卡双账户＋应急现金；合规结汇（13号文口径）</td></tr>
       <tr><td>健康与家庭突发</td><td>严重症状（一律就医）、家人急事</td><td>拨打12308（+86-10-12308）；联系保险</td><td>保险分层（第13章）；委托公证提前了解</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="cap">表注：速查表为本手册整理；案例与官方口径见本章正文来源 · 检索日期 2026-11-18</div>
   </div>
 
@@ -2890,12 +2965,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">📄</span><h3>第 5–8 周：签证与行前准备</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：首次出境旅居</span></div></div>
     <p><b>选首站三原则：</b>①先去30天免签目的地试水，别让首站背上高门槛签证；②预算按"单人月成本＋一居室租金×2"封顶；③想先试国内基地的，成本更低、试错更小（第25章）。三个参照锚点：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>候选首站</th><th>签证口径（检索2026-11-18）</th><th>成本锚点（Numbeo，2026-11-17更新）</th></tr>
       <tr><td>泰国（清迈等）</td><td>中泰互免：单次≤30日，每180日累计≤90日；更长的泰国DTV适合第二程</td><td>单人月成本฿18,529.2；一居室฿16,550（市中心）/฿10,643（外围）</td></tr>
       <tr><td>新加坡</td><td>中新互免：单次≤30日（2024-02-09生效），普通护照</td><td>成本显著高于清迈，适合短测试而非长住</td></tr>
       <tr><td>格鲁吉亚（进阶）</td><td>中格互免协定2024-05-28生效（停留期限以协定原文为准）</td><td>欧亚交界，适合第二程跨洲跳板</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>文件四件：</b>护照有效期＞6个月、续程机票、保险单、住宿预订单（部分目的地需电子入境卡，按官方要求办理）；</li>
       <li><b>来源纪律：</b>签证与入境规则只认移民局、使领馆公告；攻略与代办只作参考（政策变动案例见第27章）；</li>
@@ -2943,7 +3018,7 @@
   </div>
 
   <div class="chart"><h4>每周产出物与自评标准（双周口径）</h4>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周次</th><th>产出物</th><th>自评标准（达标才进入下一阶段）</th></tr>
       <tr><td>1–2</td><td>3个月收入流水＋应急金到位</td><td>每周收入连续≥基本开支；应急金≥6个月生活费</td></tr>
       <tr><td>3–4</td><td>远程试验期共识＋保险报价单</td><td>失去最大客户仍能覆盖6个月基本生活</td></tr>
@@ -2951,7 +3026,7 @@
       <tr><td>7–8</td><td>文件三处备份＋首月住宿预订单</td><td>护照有效期＞6个月；住宿可取消</td></tr>
       <tr><td>9–10</td><td>落地48小时清单执行＋3个工位锁定</td><td>网络测速达标；深度工作块开始运转</td></tr>
       <tr><td>11–12</td><td>试用期复盘（收入/成本/能量三曲线）</td><td>三项及格→续程；任一不及格→启动降级方案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="cap">表注：双周口径为本手册施工图设计；成本与签证数字来自正文来源 · 检索日期 2026-11-18</div>
   </div>
 
@@ -3033,10 +3108,47 @@ var KEY='数字游民手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -3055,7 +3167,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

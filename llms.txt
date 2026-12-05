@@ -41,5 +41,5 @@ X: https://x.com/Heson258
 
 ## 配套资源
 
-- 每本另附：微信读书 EPUB、A4 与手机版 PDF（完整仓库）、每日一章领读版 EPUB、每书约 28 张精华卡片包
+- 每本另附：微信读书 EPUB、A4 与手机版 PDF、每日一章领读版 EPUB、精华卡片包（每书 20–30 张）——书页首屏与首页速查表均可直接下载
 - 完整仓库: https://github.com/Deepdive-press/handbooks

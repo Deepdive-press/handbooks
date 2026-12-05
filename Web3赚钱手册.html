@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/Web3%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="30 章深度实操版：每章由一名独立研究员实时检索 2025–2026 最新资料写成——覆盖交易所打新、撸毛空投、交易套利、注意力变现、技能变现、被动收益与 AI 新叙事，每章附真实来源与风险清单。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《Web3 赚钱手册》· 30 章深度版 · 2026-10","alternateName":"Web3赚钱手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/Web3%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/Web3%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C.webp","abstract":"30 章深度实操版：每章由一名独立研究员实时检索 2025–2026 最新资料写成——覆盖交易所打新、撸毛空投、交易套利、注意力变现、技能变现、被动收益与 AI 新叙事，每章附真实来源与风险清单。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"30 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -295,9 +369,9 @@
     <span>📅 生成日期：2026-10-06</span>
     <span>🤖 30 个子代理并行调研</span>
     <span>📎 每章附来源链接</span>
-    <span>🔗 <a href="web3赚钱调研_X视角_2026-10.html">配套：调研总览报告</a></span>
-  </div>
-  <div class="method-note">📖 <b>使用说明：</b>六章一部。第一章到第四章讲"用存量资金打新"，第五章到第十章讲"用时间和执行力撸毛"，第十一章到第十六章讲"交易与套利"，第十七章到第二十章讲"把注意力变成收入"，第二十一章到第二十四章讲"用技能换钱"，第二十五章到第三十章讲"被动收益、新叙事与安全底线"。所有数据以成稿当日检索为准，参与前请二次核实。</div>
+    </div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="Web3%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>10.8 MB</i></a><a class="dl" href="Web3%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>9.3 MB</i></a><a class="dl" href="Web3%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>367 KB</i></a><a class="dl" href="Web3%20%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>64 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/web3_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.7 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>六章一部。第一章到第四章讲"用存量资金打新"，第五章到第十章讲"用时间和执行力撸毛"，第十一章到第十六章讲"交易与套利"，第十七章到第二十章讲"把注意力变成收入"，第二十一章到第二十四章讲"用技能换钱"，第二十五章到第三十章讲"被动收益、新叙事与安全底线"。所有数据以成稿当日检索为准，参与前请二次核实。</div>
   <div class="stats">
     <div class="stat p"><div class="num">30</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">6</div><div class="lbl">大板块 · 从打新到安全防骗</div></div>
@@ -441,7 +515,7 @@
     </div>
     <p>Megadrop = 币安理财锁 BNB + 币安 Web3 钱包任务：锁仓 BNB 累积基础积分（锁定期越长系数越高），再完成指定 Web3 任务加分，按积分占比瓜分奖池，<b>每人设奖励上限</b>。历史上仅推出 4 期：#1 BounceBit（BB，2024-04）、#2 Lista（LISTA，2024-06）、#3 Solv（SOLV，2025-01）、#4 KernelDAO（KERNEL，2025-04）——2025 年 4 月之后至 2026 年 10 月未检索到第 5 期公告，别把它当稳定现金流。</p>
     <p>收益怎么和持仓挂钩？以第 2 期 Lista 的社区测算为例：奖池 1 亿 LISTA、全网总积分约 <b>24.71 亿</b>，每 1 积分约 <b>0.0405 LISTA</b>。只做 Web3 任务（约 1,000 分）≈ 40 LISTA；只锁 1 枚 BNB（≥120 天）约 130 分 ≈ 5.3 LISTA。<b>小资金做满任务的性价比，反而高于硬堆币</b>——大户积分会稀释所有人。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>渠道</th><th>参与方式</th><th>收益与持仓的关系</th><th>频率</th></tr></thead>
       <tbody>
         <tr><td>Launchpool</td><td>锁 BNB/FDUSD/USDC 挖矿</td><td>线性正相关（占池份额）</td><td>近年约每月 1–2 期</td></tr>
@@ -449,7 +523,7 @@
         <tr><td>Alpha 空投 / TGE</td><td>Alpha 余额 + 买入刷分</td><td>门槛制，卷积分不卷仓位</td><td>每周多场</td></tr>
         <tr><td>HODLer 空投</td><td>Simple Earn 持有 BNB 被动快照</td><td>线性正相关，零操作</td><td>累计 60+ 期（至 2026-01）</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -550,14 +624,14 @@
     <div class="card-head"><span class="icon">🆚</span><h3>三家打新玩法速览：OKX vs Bybit vs 币安</h3>
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：视平台币或积分而定</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>OKX</th><th>Bybit</th><th>币安</th></tr>
       <tr><td>CeFi 打新</td><td>Jumpstart：30 日持有 100 OKB；挖矿 / 打折认购+抽签</td><td>Launchpad：日均 50 MNT 或 100 USDT</td><td>Launchpad/Launchpool：质押 BNB/FDUSD 挖新币</td></tr>
       <tr><td>积分/链上打新</td><td>Boost 积分（DEX 交易量+余额），X Launch 瓜分奖池</td><td>以 CeFi 打新为主</td><td>币安 Alpha 积分</td></tr>
       <tr><td>免费挖矿</td><td>以瓜分制为主</td><td>Launchpool / Megadrop：USDT、MNT 质押</td><td>Launchpool：BNB 等质押，门槛低风险小</td></tr>
       <tr><td>新人活动</td><td>任务链 + 交易赚币/交易赛</td><td>Token Splash、刮刮乐、空投星期三</td><td>新手任务 / 空投福利</td></tr>
       <tr><td>一句话点评</td><td>链上整合最深，连股票交易量都计入积分</td><td>门槛最低，USDT 也能抽签打新</td><td>生态最全，BNB 权益最厚</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -631,13 +705,13 @@
     <div class="card-head"><span class="icon">📊</span><h3>四家横评对比</h3>
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">数据截至 2026-10，以官方最新规则为准</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>代表活动</th><th>参与门槛</th><th>预期收益</th><th>提现限制</th><th>合规与风险</th></tr>
       <tr><td>Gate</td><td>CandyDrop / Launchpool / Gate Alpha</td><td>注册 + KYC，任务型</td><td>单期空投小额；Launchpool 年化波动大</td><td>活动结束后最长 14 个工作日发放；新币或有锁仓/分批（以各期规则为准）</td><td>离岸主体，部分地区不可用；有未授权提款纠纷先例，风险 ★★★</td></tr>
       <tr><td>Bitget</td><td>迎新奖金 / Launchpad / PoolX / GetDrop</td><td>KYC + 分层任务</td><td>迎新上限 6,200 USDT，普通用户实拿多为个位数～两位数</td><td>体验金不可提现；盈利部分按规则提取</td><td>离岸主体；奖励引导合约交易，风险 ★★★</td></tr>
       <tr><td>Kraken</td><td>推荐奖励 / 股票权证计划</td><td>合规 KYC、地区受限</td><td>$50 USDG + IPO 预期的股权上行</td><td>正常提现</td><td>美国监管框架内，四家中最稳，风险 ★★</td></tr>
       <tr><td>Backpack</td><td>积分赛季 → BP 空投</td><td>合约活跃交易</td><td>BP 已兑现（25% 供应量空投）；后续赛季未官宣</td><td>活动奖励部分锁仓/里程碑解锁</td><td>规则不透明 + 合约刷分 + 中小所风险，风险 ★★★★</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -679,13 +753,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：100 USDT 起（Alpha）</span><span class="badge">收益：年化 5%–215% 不等</span></div>
     </div>
     <p>四种玩法的本质区别只有一条：<b>收益由"资金多少"决定，还是由"你愿意付出多少操作"决定。</b>前三种资金效率高、人力成本低；Alpha 反过来——资金只是门票，收益主要靠每天刷出来。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>玩法</th><th>本金占用</th><th>操作强度</th><th>收益形态</th><th>适合人群</th></tr>
       <tr><td><b>Launchpool</b></td><td>BNB/USDC/FDUSD 质押，多数随存随取</td><td>零操作</td><td>免费分新币，BNB 池通常占奖励 70%–85%</td><td>躺平党</td></tr>
       <tr><td><b>Launchpad 订阅</b></td><td>持仓期平均持仓＋认购资金，单人设上限</td><td>每期几分钟</td><td>用 BNB 折价认购，未中签部分退回</td><td>大资金长线党</td></tr>
       <tr><td><b>Megadrop</b></td><td>BNB 定期锁仓（最高 120 天档）＋任务 Gas</td><td>每期约 10 分钟</td><td>空投积分＝锁仓积分×1.5（做完任务）＋任务分</td><td>半躺平党</td></tr>
       <tr><td><b>Alpha 空投</b></td><td>1000U 级小资金即可玩</td><td>每天半小时起</td><td>积分达门槛领空投，领取即扣分</td><td>勤快党 / 多号</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>要注意的是，经典 Launchpad 订阅近年几乎淡出：币安的新币发行重心已转向 Launchpool、HODLer 空投和 Alpha，官网保留订阅机制以备大项目重启。想吃到"折价买新币"的老收益，如今更多是靠 Launchpool 的零成本空投替代。</p>
   </div>
 
@@ -750,14 +824,14 @@
     </div>
     <p>撸空投的原理很简单：项目方用"积分/点数"记录你的贡献，等发币时按积分分配代币。但 2026 年这张地图要先做减法——上一轮头部项目已经兑现：<b>Monad</b> 于 <b>2025 年 11 月 24 日</b>主网上线并发放 MON，空投约占供应量 <b>3.3%</b>，约 23 万地址合格、官方复盘公布最终 <b>70.4%</b> 被领取（76,021 个钱包完成领取，未领取部分回流生态）；<b>Initia</b> 早在 2025 年 4 月 24 日就发行 INIT（空投约 <b>5%</b> 供应量）；永续 DEX <b>Lighter</b> 于 <b>2025 年 12 月 30 日</b>空投 <b>2.5 亿枚 LIT（占供应 25%，首日价值约 6.75 亿美元）</b>；<b>MegaETH</b> 则于 <b>2026 年 4 月 30 日</b>完成 MEGA 代币发行（TGE，主网同年 2 月上线），生态 TVL 报道突破 <b>8 亿美元</b>。再照旧攻略刷这些项目，只是白付 Gas。</p>
     <p>零基础读者的第一步：① 安装 MetaMask 等钱包并离线备份助记词；② 从大交易所提少量 USDC/ETH（建议 <b>$100–300</b> 起步）；③ 只从官方域名进入项目页面，用表格记录每次交互的时间、动作与 Gas 花费；④ 精力集中在下表中"确定发币/积分权重明确"的 2–3 个项目，而不是广撒网刷几十个。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>状态（截至 2026-10）</th><th>积分/资格体系</th><th>预估成本</th><th>社区评级</th></tr>
       <tr><td>Polymarket</td><td>POLY 已官宣、未 TGE</td><td>真实交易量＋每日奖励任务</td><td>Polygon 上美分级 Gas</td><td>S</td></tr>
       <tr><td>MetaMask</td><td>MASK 多方报道确认，Rewards S2 进行中</td><td>站内兑换/永续积分</td><td>L2 美分级</td><td>A</td></tr>
       <tr><td>OpenSea</td><td>SEA 确认（50% 给社区），原定 2026Q1 已跳票</td><td>Treasure Chests 宝箱</td><td>NFT 交易与挂单为主</td><td>A</td></tr>
       <tr><td>Abstract</td><td>无 TGE 日期，XP 持续累计</td><td>Portal XP＋徽章＋PENGU 加成</td><td>L2 美分级</td><td>B+</td></tr>
       <tr><td>Paradex / Extended / edgeX</td><td>未发币，积分赛季进行中</td><td>永续交易量积分</td><td>本金占用＋爆仓风险</td><td>B</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">X 上的声音：</span>2026 年开年中文撸毛社区的普遍共识是"Polymarket 是今年最大空投"——币安广场《2026 空投交互宝典：182 个项目》将其列为八大赛道中的 S 级，新浪财经《从夯到拉锐评 2026 空投项目》同样把 S 级留给 Polymarket。</blockquote>
   </div>
 
@@ -842,14 +916,14 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：零至小额</span><span class="badge">收益：彩票性质</span></div>
     </div>
     <p>坦白说：2026 年"纯测试网交互→确定性空投"的高质量标的已很少，机会重心转向主网积分第二季与新公测网：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>类型</th><th>状态与交互要点</th></tr>
       <tr><td>Circle Arc</td><td>稳定币 L1（gas 用 USDC）</td><td>测试网 2025-10-28 上线（100+ 机构参与），2026-09-16 已开主网；官方明确<b>测试网不设追溯奖励</b>，交互价值存疑</td></tr>
       <tr><td>Fluent</td><td>并行 EVM / 共享执行层</td><td>被 2026 空投榜单收录：早期 Connect 用户与测试网活动参与者列为代币分配对象（$BLEND，据 Coingabbar 收录）</td></tr>
       <tr><td>Warden</td><td>AI + 区块链</td><td>空投已确认，测试网参与列入条件（据 Breet 收录）</td></tr>
       <tr><td>Plume / Peaq / LayerZero</td><td>已发币项目的 Season 2</td><td>2026 年主流玩法：主网小额真实资金交互攒积分，而非测试网</td></tr>
       <tr><td>Sepolia / Base Sepolia / Arbitrum Sepolia</td><td>以太坊系公共测试网</td><td>撸毛"基本盘"：各 L2 新测试网多基于它，领水技巧通用</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>判定原则：<b>代币未确认 = 纯占位</b>，官方明示"积分/追溯奖励"的才值得多投入。</p>
   </div>
 
@@ -857,14 +931,14 @@
     <div class="card-head"><span class="icon">📜</span><h3>历史兑现案例复盘：谁真发了钱，谁放了鸽子</h3>
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：仅需阅读</span><span class="badge">收益：经验值</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>空投规模</th><th>关键规则</th><th>争议 / 教训</th></tr>
       <tr><td>Arbitrum<br>(2023-03)</td><td>总供应 <b>12.75%</b>；单地址最低 <b>1,250</b> / 最高 10,250 ARB</td><td>主网桥接 + 多月活跃 + 交易量积分；快照 2023-02-06</td><td>测试网不算分；首日即有 81% 被领取</td></tr>
       <tr><td>zkSync<br>(2024-06)</td><td><b>36.75 亿 ZK</b>（17.5% 供应）发给约 <b>695,232</b> 个地址，单地址上限 10 万</td><td>快照 2024-03-24，一次性空投</td><td>近 <b>90%</b> 的交互地址被女巫过滤筛除，规则被批"黑箱"；个别地址获 564 万枚引发风波</td></tr>
       <tr><td>Linea<br>(2025-09)</td><td>约 <b>93.6 亿 LINEA</b></td><td>LXP ≥ 2,000 或 LXP-L ≥ 15,000；需人类证明（POH）验证</td><td>积分黑箱 + 黑名单；未领取部分于 2025-12-09 作废</td></tr>
       <tr><td>Monad<br>(2025-10/11)</td><td>占供应 3.3%；官方公布最终 <b>70.4%</b> 被领取</td><td>五条赛道 + 数据分析式反女巫</td><td>公开测试网交互地址几乎全军覆没——"测试网撸毛逻辑崩塌"的标志事件</td></tr>
       <tr><td>MegaETH<br>(2026)</td><td>未走传统空投</td><td>明确不做积分撸毛；Fluffle NFT + ICO/预存款</td><td>头部 L2 正用"卖币"取代"送币"——撸毛预期的结构性下修</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -920,13 +994,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：需配工具链</span><span class="badge">收益：成本可精确计算</span></div>
     </div>
     <p>假设读者从零开始：你要准备的是"一个隔离环境 = 指纹浏览器窗口 + 独立 IP + 独立钱包"。以中文圈最常用的比特浏览器为例（官网价格页 2026 年核实），其成本结构大致如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>成本项</th><th>市场价（2025–2026）</th><th>说明</th></tr>
       <tr><td>指纹浏览器</td><td>免费 10 环境；<b>¥50/月（50 窗口）、¥75/月（100 窗口）、¥125/月（200 窗口）</b></td><td>AdsPower 等付费档约 <b>$5.4–9/月</b> 起</td></tr>
       <tr><td>住宅 IP 代理</td><td>按流量计费，市场常见约 <b>$1–3/GB</b></td><td>每个环境绑定独立 IP，不能互串</td></tr>
       <tr><td>Gas 费</td><td><b>50 钱包集群约 $100</b>（L2 低费链多轮交互）</td><td>据火星财经《撸毛经济学》（2026-01）工作室测算</td></tr>
       <tr><td>时间成本</td><td>每号每任务数分钟 × 100 号 × 多个项目</td><td>往往比钱更贵；同步器脚本可批量但更易被检测</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>第一步操作（新手版）</b>：先别想着 100 个号。① 注册指纹浏览器，建 1 个环境，绑定一条干净的住宅 IP；② 新建全新钱包，绝不在主号设备上混用；③ 挑 1–2 个明牌项目按官方文档做真实交互（跨链、swap、流动性），持续数周；④ 跑通单号后再复制到 5–10 个环境。Foresight News 的批量教程还提醒：分组分批同步，比如"第一天同步 1、4、5 号，第二天同步 2、3、6 号"，模拟真人节奏，别一把全开。</p>
     <p>换算下来，一个 100 号矩阵的固定开销大约是<b>每月 ¥75–125 浏览器费 + 几十美元 IP 流量费</b>，真正的大头是时间，以及"整批被反撸"的期望损失——这也正是社区从人海战术转向精品号路线的根本原因。</p>
   </div>
@@ -1006,12 +1080,12 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会看图表和比例</span><span class="badge">收益：避开 -25% 级回撤</span></div>
     </div>
     <p>做市商 Keyrock 分析了 <b>16,000+ 次代币解锁事件</b>：<b>90% 的解锁带来负价格压力</b>，其中<b>团队份额解锁平均砸出约 -25%</b> 的跌幅。你决定留仓一只空投币之前，必须先查它的解锁日历。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>能查到什么</th><th>适合谁</th></tr>
       <tr><td><b>Tokenomist</b>（原 Token Unlocks）</td><td>单币种 vesting 图表、分配明细（团队/投资人/国库）、未来 7 天悬崖解锁日历（平台追踪 600+ 项目、滚动一周解锁规模数亿美元）、回购销毁筛选</td><td>想细查某一枚币</td></tr>
       <tr><td><b>CryptoRank Unlocks</b></td><td>每周代币解锁汇总报告（如单周解锁总额超 9500 万美元的周历）</td><td>每周扫一遍大盘抛压</td></tr>
       <tr><td><b>项目方代币经济学文档</b></td><td>一手分配比例、锁仓期、释放节奏</td><td>交叉验证第三方数据</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>重点盯三个数：<b>下次解锁量占流通盘的比例</b>（单周超过约 2%–3% 要提高警惕）、是<b>悬崖式</b>（cliff，一次性释放）还是<b>线性释放</b>、内部人的<b>成本价</b>离现价有多远（成本越低、卖出动机越强）。</li>
       <li>拿到空投的当天就把解锁日历加入关注，很多"上线即巅峰"不是因为没人要，而是大额解锁正在路上。</li>
@@ -1086,7 +1160,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：32 ETH（自建）</span><span class="badge">收益：约 2.6% APR（ETH 本位）</span></div>
     </div>
     <p>如果目标只是"稳定吃网络收益"，成熟公链质押和买节点是两种完全不同的资产。2026 年 10 月实测口径对比如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>维度</th><th>节点销售（0G / Aethir 案例）</th><th>自建验证者（以太坊）</th><th>托管质押（交易所 / Lido）</th></tr></thead>
       <tbody>
         <tr><td>一次性成本</td><td>0.05–0.97 ETH（0G 档位价）</td><td><b>32 ETH</b> + 服务器/带宽</td><td>无门槛，任意金额</td></tr>
@@ -1095,7 +1169,7 @@
         <tr><td>流动性</td><td>NFT 12 个月不可转 + 奖励 36 个月/4 年释放</td><td>退出排队数天</td><td>较灵活</td></tr>
         <tr><td>主要风险</td><td>币价 -87%（ATH 案例）、项目归零、卖压踩踏</td><td>罚没（slashing）、运维失误、ETH 波动</td><td>平台与合约风险</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p>自建以太坊验证者最低 <b>32 ETH</b>，Staking Rewards 实时奖励率 <b>2.61%</b>（2026-10-06 查询），历史区间约 4–7%（Figment 口径）；收益以 ETH 计价、没有解锁、没有项目方跑路问题，代价是运维和罚没风险。数字上它永远不如节点销售漂亮——因为节点销售卖给你的是<b>新项目的原生代币</b>，收益确定性和项目存亡绑死。</p>
   </div>
 
@@ -1151,12 +1225,12 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：装软件+配代理</span><span class="badge">收益：多号身份隔离</span></div>
     </div>
     <p>指纹浏览器为每个窗口生成一套独立指纹（Canvas、WebGL、字体、时区等），绑定独立代理 IP，让 10 个账号在项目方眼里像 10 个不同的人。主流选择如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>产品</th><th>免费额度</th><th>付费起步</th><th>特点</th></tr>
       <tr><td><b>比特浏览器 BitBrowser</b></td><td>永久免费 <b>10 个窗口</b></td><td>50 窗口 <b>¥50/月</b>；100 窗口 ¥75/月；年付 7 折</td><td>免费额度同类最大，Chromium+Firefox 双核，撸毛圈使用最广</td></tr>
       <tr><td><b>AdsPower</b></td><td>免费 <b>2 个环境</b></td><td>Base 档约 <b>$9/月</b>（10 环境），年付立减 40%</td><td>RPA 自动化生态最全、教程多，适合要上脚本的进阶玩家</td></tr>
       <tr><td><b>Multilogin</b></td><td>无免费版</td><td>价格较高（以官网为准）</td><td>海外老牌、指纹质量口碑好，主要面向跨境团队</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>新手 <b>10 号以内用比特浏览器免费版起步即可，月成本 0 元</b>；需要 RPA 批量操作再考虑 AdsPower。</li>
       <li>代理 IP 另算：独享静态住宅 IP 是抗女巫最稳的方案，行情约 <b>每月 35–100 元/条</b>；机房 IP 便宜但易被识别为数据中心地址。</li>
@@ -1196,14 +1270,14 @@
     <div class="card-head"><span class="icon">💰</span><h3>一套 10 号工作站的启动成本合计</h3>
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：预算 ¥500 起</span><span class="badge">收益：成本可控可算</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>金额</th><th>说明</th></tr>
       <tr><td>指纹浏览器</td><td><b>¥0</b></td><td>比特浏览器免费版含 10 个窗口</td></tr>
       <tr><td>静态住宅 IP ×10</td><td><b>¥350–1000/月</b></td><td>约 ¥35–100/条/月，按独享纯净度定价</td></tr>
       <tr><td>Gas 种子 ×10</td><td><b>$20–50（约 ¥150–360，一次性）</b></td><td>每号 $2–5，存放于 L2</td></tr>
       <tr><td>电脑</td><td>¥0</td><td>现有设备，8GB 内存以上</td></tr>
       <tr><td><b>合计</b></td><td><b>首月约 ¥500–1400</b></td><td>之后每月主要成本是 IP 租金</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>按此测算，命中一个数百美元级的中小空投即可覆盖数月成本；改用机房 IP 虽能进一步省钱，防关联强度也随之下降——省下的钱和被清零的风险，永远在互相换算。</p>
   </div>
 
@@ -1247,7 +1321,7 @@
       <div class="badges"><span class="badge r4">风险 ★★★★</span><span class="badge">门槛：各有积分/交易量要求</span><span class="badge">收益：空投已兑现，机会在二级</span></div>
     </div>
     <p>把 2025–2026 已发币的平台复盘一遍，能看出三个规律：<b>积分门槛公开化</b>（Aster Stage 2 最低 <b>1 万 Rh 积分</b>）、<b>空投规模普遍给到 25% 上下供应量</b>（Lighter 25%、Paradex 25%、Backpack 25%）、以及<b>"发币即高点"的抛压</b>（EDGE 上线后从 1.19 美元高点跌至 0.494 美元低点）。对刷号者的启示：积分要趁早刷，空投到手要有卖出纪律。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>TGE / 空投时间</th><th>积分与空投规则</th><th>事后表现</th></tr>
       <tr><td>Aster</td><td>2025 年 9 月 TGE</td><td>Rh（交易）+Au（存币）双积分；Stage 2 门槛 1 万 Rh；taker 积分为 maker 的 2 倍</td><td>币安系流量，30 日交易量一度约 93 亿美元（2025 年 9 月）</td></tr>
       <tr><td>Lighter</td><td>2025-12-30</td><td>2.5 亿枚 LIT（25% 供应）按 2025 年积分空投，上线价值约 6.75 亿美元</td><td>零手续费 zk DEX，刷量成本最低</td></tr>
@@ -1255,7 +1329,7 @@
       <tr><td>edgeX</td><td>2026-03-19 开启领取</td><td>约 1.95 亿美元 EDGE 创世空投，按积分/忠诚度分配</td><td>高点 1.19 美元 → 低点 0.494 美元，分配引发社区不满</td></tr>
       <tr><td>Backpack</td><td>2026 年 3 月发 BP</td><td>25% 供应空投；积分赛季每周发放 7500 万分、共 26 周</td><td>交易所+钱包+Solana 生态组合</td></tr>
       <tr><td>ApeX</td><td>2025 年 1 月起分批</td><td>国库划拨 2500 万枚 APEX；Ape Points 每周 575 万、共 12 周</td><td>ApeX Pro 已停服，重心转向 Omni</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1321,7 +1395,7 @@
       <div class="badges"><span class="badge r4">风险 ★★★★</span><span class="badge">门槛：中（要会看链上数据）</span><span class="badge">收益：取决于速度与纪律</span></div>
     </div>
     <p>土狗博弈早已职业化，主流工具分三类：<b>数据+交易一体终端</b>（GMGN、Axiom，自带聪明钱追踪与安全审计）、<b>网页极速端</b>（Photon）、<b>Telegram 机器人</b>（BonkBot、Trojan、Maestro，适合手机抢开盘）。共同点是<b>买入、卖出双边各收一次手续费</b>，gas、优先费、滑点另算；用邀请码注册一般可返 10%–25% 费率。下表为 DegenBench 收录的公开费率（2026 年 9 月核实）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>类型</th><th>费率（双边各收）</th><th>支持链</th><th>备注</th></tr>
       <tr><td>GMGN</td><td>网页终端</td><td>1%</td><td>Solana/EVM/Tron</td><td>内置安全审计+聪明钱追踪</td></tr>
       <tr><td>Photon</td><td>网页端</td><td>1%</td><td>Solana/Ethereum</td><td>老牌、界面快</td></tr>
@@ -1330,7 +1404,7 @@
       <tr><td>fomo</td><td>网页端</td><td>0.50%（小额单可达 2%）</td><td>Solana/EVM</td><td>常见工具中挂牌费率最低</td></tr>
       <tr><td>Trojan / Maestro</td><td>TG 机器人</td><td>1%（返现后净 0.80% / 按量返 15%–30%）</td><td>多链</td><td>老牌 TG bot</td></tr>
       <tr><td>Banana Gun</td><td>TG 机器人</td><td>手动 0.5% / 打新 1%</td><td>多链</td><td>主打抢开盘</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>费率差 0.5% 看似不大，但土狗是高频进出：双边收费下一来一回吃掉 1%–2%，再叠加几个点的滑点和 gas，"赚的还没交的多"是常态。选工具的核心不是省费率，而是<b>谁的审计让你少买貔貅、谁的下单速度让你卖得出去</b>。新手建议先用 GMGN 的盈亏榜（PnL）观察赚钱钱包的进出节奏，再谈自己下单。</p>
   </div>
 
@@ -1401,7 +1475,7 @@
     <div class="card-head"><span class="icon">🏦</span><h3>平台对比与资金深度：多少本金才玩得动</h3>
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：中</span><span class="badge">收益：低但可叠加</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>平台</th><th>链 / 结算</th><th>准入</th><th>吃单费率</th><th>特色与机会</th><th>主要风险</th></tr></thead>
       <tbody>
         <tr><td>Polymarket</td><td>Polygon · USDC</td><td>全球（2025 年借收购 QCEX 重返美国）</td><td>按类别 0.04–0.07，地缘政治免费；挂单永远免费并享每日返佣</td><td>流动性最深（2025.12 单月约 53 亿美元）；负风险转换、做市补贴</td><td>UMA 裁决争议、规则歧义</td></tr>
@@ -1409,7 +1483,7 @@
         <tr><td>Limitless</td><td>Base · USDC</td><td>加密原生</td><td>低费率、即时结算</td><td>小时级短线市场；积分与 LMTS 空投预期</td><td>体量小、盘口薄</td></tr>
         <tr><td>Drift BET</td><td>Solana</td><td>加密原生</td><td>永续式保证金</td><td>保证金可跨约 30 种资产，与永续/借贷联动</td><td>2026.4 协议被盗 2.85 亿美元</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p><b>资金与深度的现实：</b>头部市场盘口有百万美元级深度，长尾市场又薄又滑，做市商与套利机器人挤在同一本订单簿上。参照访谈数据：清尾货单笔只赚约 <b>0.1%</b>，靠资金量与频率堆出来；全行业做市商一年合计约赚 <b>2000 万美元</b>以上（约为成交量的 0.2%）；Polymarket 对 2028 大选市场提供 <b>4% 年化</b>补贴加每选项每日 <b>300 美元</b> LP 奖励，叠加价差后年化可到 <b>10%–20%</b>——前提是数万美元本金、会写做市程序，并接受资金长期锁在协议里。小资金更现实的路径：负风险套利 + 低频信息差，把每笔 0.5%–15% 的小机会攒成复利。</p>
   </div>
 
@@ -1473,12 +1547,12 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：免费网页即可</span><span class="badge">收益：辅助决策工具</span></div>
     </div>
     <p>费率套利是"数据先行"的活：先看全市场费率分布，再挑标的进场。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>用途</th><th>亮点</th></tr>
       <tr><td>CoinGlass 费率页</td><td>跨所总览 + 高低费率排行</td><td>按持仓量/成交量加权聚合 BTC、ETH 费率，最高/最低费率排行，费率热力图，1 日–1 年区间与"预测费率"，还有累计费率与套利专用页面</td></tr>
       <tr><td>Coinalyze</td><td>单币种历史与预测</td><td>按合约查看费率历史曲线、跨所对比与聚合费率统计</td></tr>
       <tr><td>币安 / OKX 等交易所 App</td><td>下单前最后一道确认</td><td>合约页面直接显示当期与预测费率、结算倒计时</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>看持续性：</b>7 日平均 ≥0.01%/8h 且趋势平稳向上再进场；单期尖峰多半是插针陷阱。</li>
       <li><b>看币种：</b>BTC/ETH 等大持仓量主流币优先；小币高费率往往伴随暴跌插针与流动性陷阱。</li>
@@ -1492,7 +1566,7 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：任意金额，部分地区受限</span><span class="badge">收益：7 日平均约 9.4%（2026-04）</span></div>
     </div>
     <p>不想自己管两条腿？Ethena 把这个结构做成了稳定币 USDe：存入抵押资产，协议自动执行"现货 + 永续空"对冲，质押后得到 sUSDe 吃收益。官方文档写明收益来自"<b>加密永续与期货市场的 Delta 中性基差交易费率</b>"及多元策略；官网公布"平均 sUSDe APY"（自 2024 年 1 月 1 日起按周报数据计算），第三方汇总显示 2026 年 4 月下旬 7 日平均年化约 <b>9.4%</b>。负费率期间由储备（保险）基金垫付——据报道 2026 年 3 月规模约 <b>6,100 万美元</b>——sUSDe 持有者不会被派发负收益。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>手动拼腿</th><th>Ethena sUSDe</th></tr>
       <tr><td>操作门槛</td><td>自己开平仓、盯保证金、管两腿平衡</td><td>存入即托管，一键质押</td></tr>
       <tr><td>收益水平</td><td>选中标的的费率，牛市抓高点可超 10%</td><td>协议组合收益，2026-04 约 9.4%，随行情浮动</td></tr>
@@ -1500,7 +1574,7 @@
       <tr><td>风险</td><td>爆仓腿、操作失误、单家交易所风险</td><td>官方披露 7 类风险（费率、清算、托管、交易所破产、抵押资产、稳定币、保证金抵押）</td></tr>
       <tr><td>灵活性</td><td>随时换币抓高费率</td><td>负费率有垫付，但换仓不自由、赎回有闸门</td></tr>
       <tr><td>地域限制</td><td>大所开户即可</td><td>官方文档明确不向欧盟/欧洲经济区居民开放</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一句话结论：<b>小资金、想学原理 → 手动；大资金、求省心 → sUSDe</b>，但必须先读懂它的协议风险，再谈 APY。</p>
   </div>
 
@@ -1545,13 +1619,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会看费率页</span><span class="badge">收益：省下的都是净利润</span></div>
     </div>
     <p>网格的费率陷阱不在"单次多贵"，而在<b>每次跨格成交都收一次费</b>。普通用户现货费率普遍是 <b>0.1%</b>，一买一卖一个来回就是 0.2%，横盘日成交几十次的机器人，费率是实打实的利润损耗。各平台规则对比如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>机器人费率</th><th>双币产品</th><th>定投入口</th></tr>
       <tr><td>币安</td><td>现货网格/定投/再平衡均按现货费率收：<b>0.1%</b>，用 BNB 抵扣享 <b>25% 折扣</b>（约 0.075%），无额外机器人费（币安官方 FAQ）</td><td>Dual Investment</td><td>【交易机器人】→【定投计划】，曾有零手续费活动（官方公告）</td></tr>
       <tr><td>OKX</td><td>现货 <b>0.1%</b> 起，OKB 抵扣有折扣；双币赢<b>订阅免费</b></td><td>双币赢：结算价取到期日 15:00–16:00（UTC+8）标的指数<b>均价</b>，收益到期日 16:00 到账</td><td>定投策略</td></tr>
       <tr><td>Bybit</td><td>网格机器人无额外费用，成交按现货费率 <b>0.1%</b>（据其帮助中心）</td><td>双币宝：官方定位为非本金保障型期权结构化产品</td><td>定投功能</td></tr>
       <tr><td>Gate</td><td>官方博客称双币投资<b>零手续费、零滑点</b></td><td>双币投资</td><td>—</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>KuCoin、Bitget、MEXC 等其余平台的机器人专项费率，本次未查到官方一手数字，<b>暂无公开数据</b>，使用前以各官网费率页为准。另注：这一品类已是全行业标配，Crypto.com 也在 2025 年 2 月上线了同类 Dual Invest 产品。</p>
   </div>
 
@@ -1644,14 +1718,14 @@
       <li><b>聚合器</b>：1inch（EVM 链）、Jupiter（Solana）自动择优路径；手动把滑点压到 <b>0.1%–0.5%</b>，meme 币大单宁可分批成交。</li>
       <li><b>只打高流动性池</b>：新池子、低流动性土狗是三明治 bot 的主猎场。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>工具</th><th>类型</th><th>防什么</th><th>门槛</th><th>成本</th></tr></thead>
       <tbody>
         <tr><td>MEV Blocker</td><td>私有 RPC</td><td>三明治／抢跑</td><td>钱包加一条 RPC</td><td>免费，回拍利润 90% 返还</td></tr>
         <tr><td>CoW Swap</td><td>批量拍卖 DEX</td><td>三明治／抢跑（结构性免疫）</td><td>会用 DEX</td><td>限价单免 Gas</td></tr>
         <tr><td>1inch / Jupiter</td><td>DEX 聚合器</td><td>路径择优＋低滑点</td><td>会用 DEX</td><td>平台零加价，网络费另计</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1694,7 +1768,7 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：只看不冲</span><span class="badge">收益：多数已停发</span></div>
     </div>
     <p><b>2026 年 1 月 15 日</b>是全行业的分水岭：X 修改平台政策、吊销所有「发帖换奖励」应用的 API 访问，理由是治理 AI 垃圾信息（AI slop 与刷评）。当日 <b>KAITO 跌约 17%</b>，InfoFi 概念币普跌两成；拥有约 <b>15.7 万成员</b>的 Kaito 官方 Yapper 社群随后被 X 整体封禁。各家现状如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>当年的模式</th><th>2025 高峰</th><th>2026 年 10 月现状</th><th>还发积分吗</th></tr>
       <tr><td><b>Kaito Yaps</b></td><td>发文赚 Yap 积分换空投</td><td>每 Yap 约 $13–58；Season 1 奖池约 230 万美元</td><td>已停服，转做 Kaito Studio 直投营销平台</td><td>否</td></tr>
       <tr><td><b>Cookie DAO</b></td><td>Cookie Snaps 发文活动＋质押</td><td>COOKIE 历史高点 $0.765</td><td>Snaps 于 2026 年 1 月随禁令关停；代币现价约 $0.011–0.013，较高点<b>跌约 98%</b></td><td>否</td></tr>
@@ -1702,7 +1776,7 @@
       <tr><td><b>Wallchain</b></td><td>项目方 epoch 排行榜奖励</td><td>如 Avantis 活动奖池约 282 万美元</td><td>部分项目榜单仍在运转，但收入依赖 X 政策与项目方预算</td><td>零星</td></tr>
       <tr><td><b>Ethos</b></td><td>链上信誉／互评网络</td><td>曾聚合 7 万＋ InfoFi 账号数据</td><td>定位信誉层而非按条付费，受禁令冲击较小</td><td>非积分模式</td></tr>
       <tr><td><b>Bucker</b></td><td>—</td><td>—</td><td>中英文多轮检索均未找到该平台公开资料，<b>暂无公开数据</b>（可能为拼写变体或极小众项目）</td><td>未知</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">X 上的声音（Kaito 创始人 Yu Hu，2026 年 1 月，经 CoinDesk 报道）：</span>在当前平台限制下，「完全无许可、靠激励驱动的分发模式已不再可行」——这句话是 InfoFi 黄金时代落幕的官方注脚。</blockquote>
   </div>
 
@@ -1769,14 +1843,14 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：一份 Media Kit</span><span class="badge">收益：渠道越多单越稳</span></div>
     </div>
     <p>没有任何单一渠道能包打天下，成熟 KOL 普遍"三线并进"：直投谈大单、平台和代理接散单、InfoFi 类平台蹭注意力热度——不过这条"发文挖矿"红利在 2026 年初已被 X 一纸禁令终结，现存机会零星（详见下文）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>运作方式</th><th>适合人群</th><th>注意点</th></tr>
       <tr><td>项目方直投</td><td>X 私信 / TG 联系项目方市场、BD，投递资料包</td><td>有稳定输出和垂直粉丝</td><td>骗子与"白嫖方案"多，先验资再出稿</td></tr>
       <tr><td>Agency / MCN</td><td>报名进中介资源库，承接项目方批量投放</td><td>想"躺单"的中腰部 KOL</td><td>会抽成、议价权低</td></tr>
       <tr><td>接单平台</td><td>Lever.io 等 Web3 influencer marketplace 明码标价接单</td><td>英文区、标准化 campaign</td><td>价格透明、竞争激烈</td></tr>
       <tr><td>InfoFi 平台</td><td>老牌代表 Kaito Yaps（发推赚积分换空投）已随 2026-01-15 X 禁令停服；现存入口是 Kaito Studio 品牌直投任务、Wallchain 等项目方 epoch 榜单</td><td>想低成本试水的 0 粉新人</td><td>发文挖矿模式已终结，仅剩零星机会、奖励头部集中且随时可能停</td></tr>
       <tr><td>TG 对接群</td><td>项目方发需求、KOL 挂报价抢单</td><td>想快速起量</td><td>群质量参差，拖款常见</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>InfoFi 值得单独说——先看它曾是多大的红利，再看它为何已成过去式。2025 年高峰期，项目方在 Kaito 上付费买 mindshare（关注度份额），创作者发推即可按积分分奖励：Kaito 每周把 <b>72%</b> 的代币交易手续费收入分给 Top 25 Yapper，第 0 季前三名各拿到约 <b>$10,000–$35,000</b> 级别奖励（经 Binance Square、PANews 等多方报道复核）。但 2026 年 1 月 15 日 X 修改平台政策、禁止"发帖换奖励"类 InfoFi 应用接入 API，Yaps 随即停服（口径与第 17 章一致）。现存的入口只剩两类：<b>Kaito Studio</b>——品牌方按明确标准直投选人，覆盖 X、YouTube 等平台，需要真实粉丝与内容能力，本质是接广告而非挖矿；<b>Wallchain</b> 等项目方 epoch 榜单——部分榜单仍在零星运转，但收入依赖 X 政策与项目方预算。别再把"发推攒积分"当成稳定的被动收入。</p>
     <p><b>第一步操作</b>：① 选一个垂直赛道，持续发帖 4–8 周攒作品集；② 做 Media Kit：粉丝画像、平均曝光与互动率、历史案例、分档报价单；③ 把资料包同时发给项目方 BD、报名 2–3 家 agency 资源库、挂进 TG 对接群；④ 在 Kaito Studio 报名创作者、留意 Wallchain 等项目方 epoch 榜单，保持日常曝光与被品牌方检索到的机会（发推攒积分的 Yaps 已停服）；⑤ 每单交付后整理数据复盘，作为下一单涨价的依据。</p>
   </div>
@@ -1843,14 +1917,14 @@
     <div class="card-head"><span class="icon">📊</span><h3>19.2 五大所横向对比：比例、门槛与结算</h3>
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：头部所普遍需要审核</span><span class="badge">收益：上限 50%–60% 手续费</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>返佣比例</th><th>申请门槛</th><th>结算与归属</th><th>备注</th></tr>
       <tr><td><b>币安 Binance</b></td><td>现货基础约 20%、合约基础约 10%；Referral Pro 上限 <b>50%</b></td><td>面向内容创作者/KOL 申请审核</td><td>点击归属约 30 天；无收益上限</td><td>2025 年 8 月起合约返佣评估开放给全部合格用户</td></tr>
       <tr><td><b>OKX</b></td><td>默认约 30%，最高 <b>50%</b>（45% 需 50 个交易用户 + 3000 万 USDT 月交易量）</td><td>影响者/创作者申请，条款因地区而异</td><td>USDT 结算；支持子联盟</td><td>实际返佣 = 总返佣比例 − 给好友的折扣</td></tr>
       <tr><td><b>Bybit</b></td><td><b>30%–50%</b>，解锁 30% 需单季 100 个合格被邀请人或 1500 万美元衍生品交易量</td><td>官方联盟站申请，按网络量自动升级</td><td>终身归属；子联盟另得其收益 10%</td><td>VIP 客户的返佣上限 50%</td></tr>
       <tr><td><b>Bitget</b></td><td>起始 <b>40%</b>，上限 <b>50%</b></td><td>任一社交平台粉丝 <b>超 100 人</b>、或 500 人以上社群，约 24 小时审核</td><td>按月均交易用户数计算，实时追踪</td><td>2025 年 4 月起连链上交易（Bitget Onchain）也纳入返佣</td></tr>
       <tr><td><b>Gate</b></td><td>直推最高 <b>60%</b>，次级联盟 10%</td><td>在线提交资料审核</td><td>佣金终身跟踪，可随时提取</td><td>2025 年由 Gate.io 更名 Gate.com</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>几个细节值得记住：<b>合约返佣 &gt; 现货返佣</b>（合约费率高、周转快，交易所更舍得给）；比例是"动态考核"的——OKX、Bybit 都按你名下用户的月交易量和活跃数定期评估升降级；给好友让利（把自己返佣的一部分折成手续费折扣）是行业通用打法，OKX 的公式写得很直白：实际返佣 = 总返佣比例 − 好友折扣比例。</p>
   </div>
 
@@ -1918,13 +1992,13 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：低–中</span><span class="badge">收益：费率差就是利润差</span></div>
     </div>
     <p>平台费率直接吃掉利润，选错一个 30% 抽成的渠道，等于白干。以下为 2026 年 10 月直接抓取官方页面核实的数字：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>适合</th><th>费率（核实口径）</th><th>备注</th></tr>
       <tr><td>Whop</td><td>课程+社群+市场流量</td><td>官方文档：刷卡 <b>2.7% + $0.30</b>/笔，国际卡另加 <b>1.5%</b>；争议费 $15/笔</td><td>第三方对比称走 Discover 市场流量成交抽成可高达 <b>30%</b>——自然流量好，但代价大</td></tr>
       <tr><td>LaunchPass</td><td>纯 Discord/TG/Slack 门禁</td><td>免费版 <b>$0</b>；Premium <b>$29/月 + 3.5%</b>，另付 Stripe <b>2.9% + $0.30</b></td><td>自动邀请、退订自动踢人、多档位，几分钟接入</td></tr>
       <tr><td>知识星球</td><td>中文付费圈</td><td>年费制常见 99–365 元</td><td>门槛最低，适合公众号/小红书导流</td></tr>
       <tr><td>自建（Stripe+Ghost 等）</td><td>想完全掌控数据与品牌</td><td>支付通道约 <b>2.9% + $0.30</b>（Stripe 口径）</td><td>需要开发能力，回本周期长，不推荐新手</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>新手最快路径：中文选知识星球，海外选 LaunchPass 挂 Discord——一小时内能开张。</li>
       <li>Whop 适合已验证的产品：它有自带流量，但 Discover 渠道的 30% 抽成要把定价算进去。</li>
@@ -2005,13 +2079,13 @@
     <div class="card-head"><span class="icon">🗓️</span><h3>四大平台对比：选对战场先赢一半</h3>
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：注册即报，正规大赛一律免费</span><span class="badge">收益：单赛奖池 $36K–$700K</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>代表赛事（2026）</th><th>形式</th><th>奖金量级</th><th>赛后延伸</th></tr>
       <tr><td>ETHGlobal</td><td>HackMoney、Cannes、NY、Lisbon、ETHOnline、Tokyo</td><td>线上 + 线下滚动</td><td>数十个赞助商赛道，单个常见 <b>$10,000</b> 级</td><td>赞助方资助、offer 与人脉</td></tr>
       <tr><td>Colosseum（Solana）</td><td>Crypto World's Fair（9/14–10/12）</td><td>线上</td><td>赛道奖 $5K–$30K，总冠军 $50K（Renaissance 期）</td><td>加速器 <b>$250,000</b> 预种子</td></tr>
       <tr><td>DoraHacks</td><td>BNB Hack 各季度主题赛</td><td>线上为主</td><td>2025 线上赛总池 <b>$700,000</b>；主题赛 $36K 起</td><td>BNB Chain 生态资助通道</td></tr>
       <tr><td>Encode Club</td><td>各生态黑客松 + 培训营</td><td>线上</td><td>逐期公布（暂无统一公开数据）</td><td>加速器与创始人网络</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>挑平台的核心不是奖池总额，而是"奖项颗粒度"：ETHGlobal 每场把奖金拆成几十个赞助商赛道，且允许一个项目最多勾选 <b>3 个</b>赞助商奖——冷门赛道竞争远小于总冠军。Colosseum 更值钱的是赛后通道：获奖队伍经面试可进其加速器，拿 <b>$250,000</b> 预种子投资，背后是规模 <b>$60M</b> 的 Colosseum Fund。DoraHacks 是多生态聚合地：BNB Hack 2025 线上赛（2 月 12 日–12 月 31 日）总奖池 <b>$700,000</b>，2026 年起按主题分季，如与 CoinMarketCap、Trust Wallet 合办的 AI 交易代理赛 $36,000。Encode Club 走"培训营 + 黑客松 + 加速器"组合，官网显示 2026 年 9 月仍有 8 周期项目滚动开班，适合先补课再参赛的人。</p>
   </div>
 
@@ -2079,13 +2153,13 @@
     <div class="card-head"><span class="icon">🏟️</span><h3>四大平台横评：规模、玩法与分成</h3>
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会读合约即可起步</span><span class="badge">收益：单场 $0–$43,000</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>模式</th><th>规模数据（2026 年 10 月）</th><th>新人要点</th></tr>
       <tr><td><b>Immunefi</b></td><td>常设漏洞赏金</td><td>保护资产 $190B+；累计支付 <b>$110M+</b>；60k+ 研究员、650+ 协议</td><td>先到先得；确认支付中位数约 <b>$2,000</b>，合约 Critical 均值约 <b>$13,000</b>；大额赏金要求 KYC</td></tr>
       <tr><td><b>Code4rena</b></td><td>竞赛审计（2026 年 5 月已宣布关停）</td><td>512 场审计、16,600+ 注册 warden、1,607 个独特高危漏洞</td><td>历史上"重复也分钱"，最适合新人攒战绩；已由 Immunefi 接手赏金客户</td></tr>
       <tr><td><b>Sherlock</b></td><td>竞赛+赏金+审计赔付保障</td><td>1,500+ 次审计、11,000+ 研究员；Usual $16M 史上最大赏金池</td><td>报告需质押 <b>250 USDC</b>（无效即没收）；Lead/评委从奖池各抽 5%–10%</td></tr>
       <tr><td><b>Cantina</b></td><td>竞赛+赏金+私人审计混合</td><td>累计已支付 <b>$55.2M</b>、在挂奖池 $65.1M、23,473 名研究员</td><td>新兴头部平台，承办过 Coinbase/Base（$5M 赏金）等大项目，赛程密集</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>竞争性审计的分成规则值得细看：据深潮 TechFlow 的机制拆解，<b>Code4rena</b> 历史上从基础奖池抽 20%（代币加池抽 40%），剩余按严重度分给 warden，另将 5%–10% 固定分给首席审计员与首席评委；<b>Sherlock</b> 的 Lead 与评委也各从奖池拿 5%–10%，并用"押金制"过滤低质报告——官方称该机制下有效提交命中率约 <b>52%</b>。对新人最大的内卷点是"重复报告战争"：一个高危常有几十人同时提交，只有写出完整影响分析+可运行 PoC 的人才能挤进分池名单。</p>
     <ul>
       <li>⚠️ <b>行业洗牌提醒</b>：竞赛模式鼻祖 <b>Code4rena 已于 2026 年 5 月宣布关停</b>（此前 2024 年 8 月被 Zellic 收购、2025 年 6 月曾取消平台费），存量比赛做完即谢幕，赏金客户转由 Immunefi 承接。平台本身也会死，时间别押在单一平台。</li>
@@ -2139,13 +2213,13 @@
     <div class="card-head"><span class="icon">🧭</span><h3>去哪找岗：主流平台对比</h3>
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：英文简历＋作品集</span><span class="badge">收益：社区岗 $84k → 开发岗 $150k+/年</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>特点</th><th>薪资信息（来自页面）</th><th>适合人群</th></tr>
       <tr><td><b>DeJob</b>（dejob.ai）</td><td>专注 Web3、远程招聘的华语友好平台，Telegram 频道每日推岗，可按办公模式／薪资（USD）筛选</td><td>岗位普遍标注美元月薪，如频道内远程兼职项目经理 $1,000/月</td><td>刚入行、想找兼职或第一个远程岗的人</td></tr>
       <tr><td><b>CryptoJobs</b>（cryptojobs.com）</td><td>全球性加密招聘门户，支持 Remote/Hybrid/Onsite 及按薪资、职能筛选</td><td>页面示例：DApp 开发 $18,000/月、后端 $60/小时、资深工程师 $180k/年；官方 FAQ 区间 $42k–$212k</td><td>有英文简历的开发／市场／BD</td></tr>
       <tr><td><b>web3.career</b></td><td>岗位聚合＋各职能薪资统计表</td><td>内置平均年薪：Solidity $150k、社区经理 $84k 等</td><td>先查行情再投简历的人</td></tr>
       <tr><td><b>SmartDeer</b>（smartdeer.com）</td><td>起家于 Web3 招聘，现为覆盖 150+ 国家的全球 HR 平台（EOR 雇佣、多币种发薪），入选香港数码港孵化并获 50 万港币资助，已服务 50+ Web3 公司</td><td>官网以企业服务为主，求职入口在 App／smartdeer.co</td><td>想要正规合同与合规发薪路径的求职者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>假设你完全没接触过，第一步这样走：</p>
     <ul>
       <li><b>备齐三件套</b>：一页英文简历、GitHub／作品集链接、一个认真经营的 X 账号——Web3 招聘方默认会翻你的 X。</li>
@@ -2205,7 +2279,7 @@
       <li><b>第三步</b>：在 X 上 build in public，把过程数据发成周更贴；同时进 5–10 个目标用户所在的 TG 群潜水答疑。</li>
       <li><b>第四步</b>：先免费开放 3–4 周攒真实反馈，再谈订阅或抽佣。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>变现形态</th><th>收费模式</th><th>参考定价</th><th>代表案例</th></tr></thead>
       <tbody>
         <tr><td>TG 抽佣 bot</td><td>按成交额抽佣</td><td>0.5%–1%</td><td>Banana Gun、Maestro</td></tr>
@@ -2214,7 +2288,7 @@
         <tr><td>订阅 API</td><td>月费+计量 credits</td><td>Dune Plus 约 $349/月起</td><td>Dune API</td></tr>
         <tr><td>按次付费 API</td><td>每次调用付 USDC</td><td>自主定价、无最低消费</td><td>x402 生态（详见第 29 章）</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2246,13 +2320,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：一个稳定端点 + 清晰文档</span><span class="badge">收益：订阅现金流可预期；按次付费长尾暂无公开收入基准</span></div>
     </div>
     <p>个人开发者的主流卖法仍是<b>订阅制 + 计量</b>，两种成熟范式可以直接抄作业：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>范式</th><th>入门定价</th><th>计量方式</th><th>适合卖什么</th></tr></thead>
       <tbody>
         <tr><td>Dune 式：月费 + credits</td><td>Plus 约 $349/月起，超出约 $0.016/credit（以官网为准）</td><td>查一次扣一点，用超了按量加钱</td><td>数据查询类 API，客户是分析师与项目方</td></tr>
         <tr><td>Cielo 式：功能分层套餐</td><td>Pro 约 $59/月、Whale 约 $199/月（按年付）；API 独立订阅约 $89/月起（第三方报价）</td><td>固定月费换钱包数/告警数等功能上限</td><td>监控告警类服务，客户是交易者</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>免费档是获客漏斗</b>：Dune 免费可查、Cielo 免费盯钱包，都靠免费档把用户养熟再向上转化——你的 API 同样留一个免 key、低限速的只读端点。</li>
       <li><b>定价锚定头部</b>：新 API 没有品牌，入门价定在同类头部产品的 1/3–1/2，用"功能打折、响应不打折"换首批口碑。</li>
@@ -2327,7 +2401,7 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：交易所 KYC 即可</span><span class="badge">收益：约 2%–8%</span></div>
     </div>
     <p>下表是 2026 年 9–10 月的主要稳定币理财利率快照（均为随时变动的数字，申购前以平台实时页面为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>平台 / 产品</th><th>类型</th><th>当前年化（快照）</th><th>风险</th></tr></thead>
       <tbody>
         <tr><td>币安 Simple Earn 活期（USDT/USDC）</td><td>交易所</td><td>普通额度约 <b>2%–5%</b>；USDT 活动额度最高约 7%，页面标示 13% 为限量促销</td><td>★</td></tr>
@@ -2340,7 +2414,7 @@
         <tr><td>币安 BFUSD</td><td>合约保证金理财</td><td>约 <b>4%–7%</b>（近期实际约 6.34%）</td><td>★★★</td></tr>
         <tr><td>BUIDL / USYC / USDY</td><td>代币化国债</td><td>约 <b>4.4%–4.8%</b>（多数有准入门槛）</td><td>★★</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p><b>第一步怎么走（交易所路线）</b>：①在头部交易所完成 KYC，买到 USDT 或 USDC；②进入"赚币 / Simple Earn"页面，<b>只看普通额度的活期年化</b>，别被"最高 13%"的限量促销误导；③先用一个月内用不到的闲钱申购，观察起息节奏与赎回到账速度，习惯后再放大金额。注意币安活期分"实时年化"与"阶梯年化"两种：前者按分钟实时计息，后者通常 T+1 起息、T+2 起每日派息到现货账户，申购前务必看清计息规则。<b>链上路线</b>：装好小狐狸钱包 → 访问官网 app.aave.com（认准域名）→ 连接钱包 → 在 Supply 页存入 USDC，利息按区块实时累积，随时可取回。</p>
   </div>
 
@@ -2403,13 +2477,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：任意金额起</span><span class="badge">收益：约 3–8%</span></div>
     </div>
     <p>质押（Staking）就是把币锁进网络帮它记账，换取新增发的利息——这是 Web3 里最接近「存款利息」的东西。三条链玩法完全不同：<b>ETH</b> 自己跑验证机要 32 ETH 起步，普通人走流动性质押（LST）；<b>SOL</b> 质押年化天然更高，公开行情口径约 <b>6.5–8%</b>；<b>BTC</b> 链上本身没有质押机制，只能靠 Babylon 这类外挂协议（见后文）。主流 LST 里，Lido 仍是龙头，DefiLlama 口径其流动性质押 TVL 约 <b>189.6 亿美元</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>门槛</th><th>费率</th><th>年化参考（2025–2026）</th><th>拿到什么</th></tr>
       <tr><td>ETH · Lido</td><td>任意金额（官网口径）</td><td>10% 协议费</td><td>约 3–4.5%（扣费后）</td><td>stETH，可流通</td></tr>
       <tr><td>ETH · 交易所理财</td><td>极低，以平台页面为准</td><td>内嵌于牌价</td><td>以平台实时牌价为准</td><td>账面份额</td></tr>
       <tr><td>SOL · Jito</td><td>任意 SOL</td><td>内嵌于 MEV 分成</td><td>约 5.8%（含 MEV，实测）</td><td>JitoSOL，可流通</td></tr>
       <tr><td>BTC · Babylon</td><td>按轮次限额（cap），常秒满</td><td>暂无公开数据</td><td>约 2.5% APR（币安渠道）</td><td>BABY 等奖励代币</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>新手第一步（链上路径）</b>：装好自托管钱包 → 只从官网（lido.fi / jito.network）进入，谨防钓鱼 → 先用小额（如 0.05 ETH 或 1 SOL）换出 stETH / JitoSOL → 确认凭证到账、余额每日增长，再放大金额。</li>
       <li><b>新手第一步（交易所路径）</b>：在「理财 / 质押」板块搜 ETH、SOL 直接申购，不用管钱包和 Gas，代价是资金托管在平台。</li>
@@ -2495,13 +2569,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：$20 – $500 万</span><span class="badge">收益：约 3.7%–4.5% APY（随利率浮动）</span></div>
     </div>
     <p>四只产品几乎定义了整个赛道，但门槛从 <b>$20</b> 到 <b>$500 万美元</b>，差距惊人——先看清自己站在哪一档。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>产品</th><th>发行方</th><th>规模（rwa.xyz，2026-10）</th><th>最低门槛</th><th>准入人群</th><th>收益说明</th></tr>
       <tr><td>BUIDL</td><td>BlackRock × Securitize</td><td>~$2.25B</td><td><b>$500 万</b>（合格购买人）</td><td>机构 / 高净值</td><td>日计息、月付息，跟随短债利率</td></tr>
       <tr><td>USYC</td><td>Circle（2025-01 收购 Hashnote）</td><td>~$2.40B</td><td>合格投资者</td><td>机构为主</td><td>与 USDC 双向转换的收益型抵押品</td></tr>
       <tr><td>USDY</td><td>Ondo Finance</td><td>~$2.29B</td><td><b>$500</b> 起（非美散户）</td><td>仅非美人士（SEC Reg S）</td><td>官方页 3.75% APY（2026-10）</td></tr>
       <tr><td>BENJI / FOBXX</td><td>Franklin Templeton</td><td>BENJI ~$751M（另有 iBENJI ~$1.71B）</td><td><b>$20</b></td><td>美国注册货基，App 开户（部分辖区）</td><td>2021 年起以公链为官方记账系统</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>第一步操作（以 USDY 为例，仅限非美人士）：① 打开 Ondo 官网完成 KYC，需<b>非美身份证明 + 非美银行账户</b>（Reg S 豁免下美国人士依法不得购买）；② 以<b>银行电汇</b>入金——赎回也只电汇回非美银行账户；③ Mint 后利息每日累计、代币净值随时间上涨，另有按 $1 计价的复投版 rUSDY；④ 最低购买额 <b>$500</b> 起（据 Gate、HTX 2026 年 RWA 报告；官方页未直接标注最低额）。</li>
       <li>为什么 USDY 对个人最现实：BUIDL、USYC 本质是机构产品（USYC 主要作机构抵押品用），BENJI 要在支持辖区的官方 App 开户；USDY 是四者中唯一明确面向非美散户、门槛在百美元级的产品。</li>
@@ -2568,14 +2642,14 @@
       <li>④ 想退出时发起提现，进入队列按当前份额净值结算，不是秒到。</li>
     </ul>
     <p>鉅亨网曾汇总 2025 年五大头部金库数据，最能说明"高 APR 背后是什么"：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>金库</th><th>TVL</th><th>近月年化</th><th>最大回撤</th><th>策略特征</th></tr>
       <tr><td>AceVault Hyper01</td><td>约 1,433 万美元</td><td>127%</td><td>约 791 美元</td><td>极高频，胜率仅 28% 但盈亏因子 3.71</td></tr>
       <tr><td>Growi HF</td><td>约 510 万美元</td><td>217%</td><td>约 1.69 万美元</td><td>高频趋势跟踪，胜率 38%、盈亏因子 10.76</td></tr>
       <tr><td>Systemic Strategies</td><td>约 430 万美元</td><td>13%</td><td>约 12.8 万美元</td><td>信号失效期单周亏 11.5 万美元</td></tr>
       <tr><td>Amber Ridge</td><td>约 250 万美元</td><td>88%</td><td>约 34 万美元</td><td>回撤约占总盈利 87%，高杠杆博高收益</td></tr>
       <tr><td>MC Recovery Fund</td><td>约 242 万美元</td><td>56%</td><td>约 3,922 美元</td><td>低频多空均衡，只交易 BTC/ETH/SOL/HYPE</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>筛选标准</b>就藏在这张表里：第一，<b>别只看 APR</b>——Amber Ridge 年化 88%，代价是一次回撤吞掉总盈利的 87%；第二，看<b>盈亏因子与胜率的组合</b>，胜率低但盈亏因子高（亏小赚大）的曲线更抗揍，纯靠胜率的策略失效起来很突然；第三，看<b>规模</b>，TVL 太小则一笔仓位就能扭曲净值，太大则策略容量受限、收益被摊薄；第四，看<b>是否穿越过大跌</b>——没经历过 2025 年 10 月 10 日那种行情的业绩，等于没做过压力测试。</p>
   </div>
 
@@ -2584,7 +2658,7 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：各平台约 10–100 USDT 起</span><span class="badge">收益：取决于领单员，分成 8%–32%</span></div>
     </div>
     <p>CEX 的跟单产品逻辑相同，差别在<b>领单员利润分成的上限</b>和叠加的手续费。跟单的真实成本 = 分成 + 每一笔被复制交易的正常手续费，两者都要算：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>领单员利润分成</th><th>备注</th></tr>
       <tr><td>Hyperliquid 金库</td><td>10%（仅盈利时收取）</td><td>链上、4 天锁定期、业绩全透明</td></tr>
       <tr><td>Bybit</td><td>基础约 10%</td><td>另收合约手续费约 0.02%/0.055%（maker/taker）</td></tr>
@@ -2592,7 +2666,7 @@
       <tr><td>Binance</td><td>上限约 15%（2025 年末公开资料）</td><td>以平台最新规则为准</td></tr>
       <tr><td>Bitget</td><td>上限约 20%</td><td>—</td></tr>
       <tr><td>BingX</td><td>8%–32%</td><td>—</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两个容易被忽略的点：一是<b>跟单复制的不是收益率，而是每一笔仓位</b>——领单员成交的价格你未必拿得到，滑点、延迟都会让你的爆仓价和他不一样；二是网格机器人等"量化产品"属于另一类，按交易量收手续费或收订阅费，收益完全取决于行情是否匹配策略区间，震荡市赚钱、单边市受伤。</p>
   </div>
 
@@ -2658,12 +2732,12 @@
     <div class="card-head"><span class="icon">🎰</span><h3>平台对比与普通人的参与姿势</h3>
       <div class="badges"><span class="badge r5">风险 ★★★★★</span><span class="badge">门槛：中</span><span class="badge">收益：打新幸存者有数倍，多数归零</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>一句话定位</th><th>普通人参与方式</th><th>已核实的关键数字</th></tr>
       <tr><td><b>Virtuals Protocol</b></td><td>AI Agent 发行与共有化平台（Base 起家，扩至 Solana 等）</td><td>质押 VIRTUAL 赚 Virgen 积分 → 参与 Genesis Launch 打新</td><td>Agent 流动性达 <b>42,000 VIRTUAL</b> 毕业、LP 锁 10 年；VIRTUAL 约 <b>0.65 美元</b>（2026 年中）</td></tr>
       <tr><td><b>Clanker</b></td><td>Farcaster 里的发币机器人（2025-10 并入 Farcaster）</td><td>买 CLANKER 或其生态币；曾以 2/3 协议费回购（后暂停）</td><td>峰值单日费用 <b>110 万美元</b>；近 30 天约 <b>74 万美元</b>（DefiLlama）</td></tr>
       <tr><td><b>x402 生态</b></td><td>Agent 支付协议（Linux Foundation 托管）</td><td>用少量 USDC 实付调用付费 API；或按下一节做开发者</td><td>30 天 <b>7541 万笔 / 2424 万美元</b>；零协议费、即时结算</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>普通人最现实的路径分两步：先<b>花小钱体验</b>——拿几美元 USDC 在 x402 生态里真实调用几次付费 API，理解"机器付费"到底是什么；再看<b>第二层</b>（把自己已有的技能变成可收费服务，见下一节）。若坚持打新：Virtuals 的 Genesis Launch 需要 Virgen 积分，积分靠质押 VIRTUAL 与 Agent 代币、参与交易和社区任务积累，热门项目仅数千人能分到份额；但打新代币普遍带释放期，且积分与解锁规则已多次改版——参与前以官方文档为准。</p>
   </div>
 
@@ -2724,14 +2798,14 @@
     </div>
     <p>所谓"授权"，就是你在 DApp 点确认时，把代币的操作钥匙递给了对方合约——很多页面默认要的是<b>无限额度</b>。两个最常见的误区（Revoke.cash 官方 FAQ 原话）：一，<b>断开钱包连接并不等于取消授权</b>；二，<b>硬件钱包挡不住你已经授权出去的恶意合约</b>。所以授权管理是每个持币者的必修课。</p>
     <p><b>第一步操作（5 分钟）</b>：浏览器打开 <b>revoke.cash</b> → 连接你的钱包 → 按"风险等级 / 授权时间"排序，查看所有代币授权与签名权限 → 对不再使用、或来源不明的协议逐条点击 <b>Revoke</b> → 钱包弹窗确认（每笔消耗少量 gas，通常几美分到几毛钱）。建议养成两个节奏：每季度全量清理一次；每次和陌生 DApp 交互完随手撤销。Solana 用户可用 PandaTool 做同样的检查。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>覆盖范围</th><th>特点</th><th>费用</th></tr>
       <tr><td>Revoke.cash</td><td>100+ 条链</td><td>授权面板 + 已知漏洞检查器 + 批量撤销；Ultimate 档支持自动监控撤销，已撤销授权超 <b>2,000 万</b> 笔、用户超 200 万、宣称避免损失超 1.4 亿美元</td><td>免费起步；Ultimate $199/年（含每月 $5 gas 预算）</td></tr>
       <tr><td>DeBank</td><td>EVM 主流链</td><td>资产管理面板内置授权管理，顺手查持仓</td><td>免费</td></tr>
       <tr><td>De.Fi Scanner</td><td>EVM 主流链</td><td>授权扫描 + 合约安全评分</td><td>免费</td></tr>
       <tr><td>钱包内置防护</td><td>视钱包而定</td><td>如 Bitget Wallet 的动态合约黑名单、交易模拟，签名前预演结果</td><td>免费</td></tr>
       <tr><td>PandaTool</td><td>Solana</td><td>Solana 链授权检查与撤销</td><td>免费</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2785,7 +2859,7 @@
     <p>· 把本手册当"地图"而不是"导航"：玩法更新极快，地图给你地形，路要自己走。</p>
   </div>
   <div class="disclaimer">⚠️ <b>免责声明：</b>本手册由 30 个并行 AI 研究员于 2026-10-06 实时检索公开资料写成，不构成任何投资建议。加密资产波动剧烈、监管环境多变，文中大量玩法涉及灰色地带与欺诈风险（合约爆仓、女巫清零、KOL 出货、授权钓鱼、资金冻结等）。请评估自身风险承受能力并遵守所在地法律法规；对中国大陆用户，涉及加密货币交易的行为存在明确合规风险。</div>
-  <div style="margin-top:20px;text-align:center;">🧊 《Web3 赚钱手册》· 30 章并行调研汇编 · 2026-10-06 · 配套 <a href="web3赚钱调研_X视角_2026-10.html">《Web3 赚钱调研总览》</a></div>
+  <div style="margin-top:20px;text-align:center;">🧊 《Web3 赚钱手册》· 30 章并行调研汇编 · 2026-10-06</div>
 </footer>
 
 <a class="backtop" href="#toc" title="回到目录">⬆️</a>
@@ -2843,10 +2917,47 @@ var KEY='Web3赚钱手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2865,7 +2976,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

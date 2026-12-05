@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/AI%E7%9F%AD%E5%89%A7%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%87%BA%E6%B5%B7%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="24 章深度拆解：用 AI 把短剧做成一门生意。从剧本公式、角色一致性、视频生成实操，到国内分账、ReelShort 式出海、译制与品牌定制，再到成本账本、买量逻辑与版权防线——全链路拆到工具、价格与真实收益。四大板块：认识短剧、AI 创作实操、变现与分发、经营与防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 短剧创作与出海手册》 · 24 章深度版 · 2026-11","alternateName":"AI短剧创作与出海手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AI%E7%9F%AD%E5%89%A7%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%87%BA%E6%B5%B7%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AI%E7%9F%AD%E5%89%A7%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%87%BA%E6%B5%B7%E6%89%8B%E5%86%8C.webp","abstract":"24 章深度拆解：用 AI 把短剧做成一门生意。从剧本公式、角色一致性、视频生成实操，到国内分账、ReelShort 式出海、译制与品牌定制，再到成本账本、买量逻辑与版权防线——全链路拆到工具、价格与真实收益。四大板块：认识短剧、AI 创作实操、变现与分发、经营与防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"24 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="AI编程从零到接单手册.html">《AI 编程接单手册》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="一人公司财务与合规手册.html">《一人公司手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认识短剧建立全局认知：市场规模与付费模式、内容公式、ReelShort 出海模式、AI 视频生成的能力边界、全链工具地图与版权合规红线；第二部分创作实操是手艺核心：LLM 剧本工作流、角色一致性方案、图生视频流水线、AI 配音音效、剪辑成片与平台审查自检；第三部分变现与分发覆盖国内分账（抖音/快手/红果）、海外平台入驻、译制出海、品牌定制剧、账号 IP 与承接服务；第四部分经营与防线算清全成本、讲透买量逻辑、拆解版权诉讼与平台风险，给出团队分工与 90 天启动计划。所有平台规则与价格以 2026-11-07 检索口径为准，动手前请核对当期页面。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AI%E7%9F%AD%E5%89%A7%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%87%BA%E6%B5%B7%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>7.6 MB</i></a><a class="dl" href="AI%E7%9F%AD%E5%89%A7%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%87%BA%E6%B5%B7%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>7.6 MB</i></a><a class="dl" href="AI%E7%9F%AD%E5%89%A7%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%87%BA%E6%B5%B7%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>315 KB</i></a><a class="dl" href="AI%E7%9F%AD%E5%89%A7%E5%88%9B%E4%BD%9C%E4%B8%8E%E5%87%BA%E6%B5%B7%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>54 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/AI%E7%9F%AD%E5%89%A7_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>5.4 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认识短剧建立全局认知：市场规模与付费模式、内容公式、ReelShort 出海模式、AI 视频生成的能力边界、全链工具地图与版权合规红线；第二部分创作实操是手艺核心：LLM 剧本工作流、角色一致性方案、图生视频流水线、AI 配音音效、剪辑成片与平台审查自检；第三部分变现与分发覆盖国内分账（抖音/快手/红果）、海外平台入驻、译制出海、品牌定制剧、账号 IP 与承接服务；第四部分经营与防线算清全成本、讲透买量逻辑、拆解版权诉讼与平台风险，给出团队分工与 90 天启动计划。所有平台规则与价格以 2026-11-07 检索口径为准，动手前请核对当期页面。</div>
   <div class="stats">
     <div class="stat p"><div class="num">24</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 认知 → 创作 → 分发 → 经营</div></div>
@@ -415,14 +490,14 @@
     <div class="card-head"><span class="icon">💰</span><h3>钱从哪来：IAP 付费、IAA 免费、品牌定制三种模式</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备选变现路径的你</span></div></div>
     <p>短剧的钱主要从三个口袋来。<b>IAP（应用内付费）</b>：观众在 App 或小程序里充值解锁剧集，早期市场几乎全靠它，用户以中老年与下沉市场为主，平台靠投流买量"赌博式"跑爆款，制作方按充值分成。<b>IAA（应用内广告）</b>：观众免费看剧、看贴片或激励视频广告，平台拿广告分成给制作方，2024 年起爆发——中信建投证券统计，与免费短剧匹配的广告收入占比从 2024 年 1 月的 11% 攀升至当年 10 月的 50%；DataEye 预估 2025 年免费（IAA）市场规模约 533 亿元、同比增长 113%，年底口径下免费模式已占整体市场约 66.3%。</p>
     <p><b>品牌定制</b>：品牌方出钱定制带产品情节的短剧，用于营销而非直接向观众收费，客单价高但项目制、不稳；中信建投报告提到，明星参演的精品定制剧成本已超 300 万元一部。对个人创作者，IAA 分账是目前门槛最低、最主流的路径（第 13 章详拆），品牌定制则是接单型收入（第 16 章详拆）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>IAP 付费</th><th>IAA 免费</th><th>品牌定制</th></tr>
       <tr><td>钱从哪来</td><td>观众充值解锁集数</td><td>广告主投放（贴片/激励视频）</td><td>品牌方项目预算</td></tr>
       <tr><td>代表载体</td><td>小程序剧、付费短剧 App</td><td>红果、河马等免费 App</td><td>品牌抖音号 / 定制剧</td></tr>
       <tr><td>创作者收入</td><td>充值分成，波动大、依赖投流</td><td>按时长/有效播放分账，可预期</td><td>制作费 + 尾款，项目制</td></tr>
       <tr><td>2025 年占比</td><td colspan="3" style="text-align:left">IAA 约 66.3%（DataEye 年底口径），付费与定制合计约 1/3</td></tr>
       <tr><td>个人门槛</td><td>高（要懂投流、能垫量）</td><td>中（好剧本 + 达标成片即可投）</td><td>中高（要有案例和商务）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>2025 年国内微短剧收入结构（DataEye 年底口径）</h4>
       <div class="hbar-row"><span>IAA 免费广告</span><div class="hbar-track"><div class="hbar-fill" style="width:66%"></div></div><span class="hbar-val">66.3%</span></div>
       <div class="hbar-row"><span>IAP 付费及其他</span><div class="hbar-track"><div class="hbar-fill" style="width:34%"></div></div><span class="hbar-val">约 33.7%</span></div>
@@ -499,14 +574,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎭</span><h3>题材类型与受众画像：谁在看什么</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：定选题的你</span></div></div>
     <p>用户结构上，短剧男性用户约占 60%、女性约 40%（多家券商与行业报告口径接近），但头部免费平台上的爆款呈现明显的性别分区：男频偏爱<b>战神、赘婿、逆袭、神豪</b>，女频偏爱<b>甜宠、逆袭、复仇、虐恋</b>。据 DataEye《2025 年 H1 微短剧行业数据报告》，细分题材热力值 TOP3 为<b>逆袭、古装、总裁</b>——仅逆袭题材热力值贡献就超 61 亿元，在投短剧达 2.28 万部；同期近半数在投微短剧热力值低于 100 万，说明"题材对"只是入场券，剧本完成度才决定你落在头部还是腰部。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>题材</th><th>核心受众</th><th>主爽点</th><th>写法注意</th></tr>
       <tr><td><b>战神/赘婿</b></td><td>男频，25–45 岁下沉为主</td><td>身份反转、被轻视→打脸</td><td>前 3 集必须完成一次公开打脸</td></tr>
       <tr><td><b>逆袭</b></td><td>男女通吃，最大公约数题材</td><td>阶层/能力跃迁</td><td>热力值最高也最卷，靠切入点微创新突围</td></tr>
       <tr><td><b>甜宠</b></td><td>女频，18–35 岁</td><td>双向奔赴、被偏爱</td><td>冲突外置（第三方/家庭），男女主关系升温为主线</td></tr>
       <tr><td><b>复仇/虐恋</b></td><td>女频为主</td><td>以牙还牙、情绪宣泄</td><td>复仇节奏要有阶段感，一集一小胜</td></tr>
       <tr><td><b>古装/穿越</b></td><td>男女通吃</td><td>信息差碾压（预知未来）</td><td>视觉化成本高，AI 制片慎选大场面</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">红果《编剧第一课》刘扬（代表作《冒姓琅琊》红果播放破十亿）：</span>"题材本身无高下之分，关键是情绪的普适性和创意的新鲜度。"热门老题材可以做，核心是新切入点 + 在剧情密度、节奏、人设上更扎实；IP 改编《冒姓琅琊》保留了约 60% 核心剧情，同时调整叙事节奏。</blockquote>
     <p><b>从爆款拆可复用要素的流程：</b>① 每天扫红果热播榜/飙升榜，记录 Top20 的题材、人设、开场冲突；② 按"集数—主要情节—事件结构—戏剧目的—情绪"五个维度逐集拆一部对标剧；③ 只拆不改写——内部仿写用于学习，严禁直接投稿；④ 用上面五问评估自己的选题后再动笔。这套拆片纪律同样适用于 AI 创作：先喂对标剧的结构拆解给模型，再让它在固定框架里产稿（第 07 章给出完整提示词工作流）。</p>
   </div>
@@ -571,14 +646,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">📱</span><h3>头部产品与真实数据：双寡头 + 追赶者</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：评估出海机会的你</span></div></div>
     <p>据 Sensor Tower《State of Short Drama Apps 2025》（仅统计 App Store 与 Google Play 内购，不含广告与第三方支付渠道）：2025 年一季度全球短剧应用内购收入近 <b>7 亿美元</b>，约为 2024 年同期（1.78 亿美元）的 4 倍；季度下载超 3.7 亿次，同比 6.2 倍；截至 2025 年 3 月累计内购收入约 23 亿美元、累计下载近 9.5 亿次。美国是最大市场：一季度内购近 3.5 亿美元，占全球 49%。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>App</th><th>背景</th><th>Q1 2025 内购</th><th>累计（截至口径）</th><th>特点</th></tr>
       <tr><td><b>ReelShort</b></td><td>中文在线/枫叶互动</td><td>1.30 亿美元（环比 +31%）</td><td>4.90 亿美元（2025.03）</td><td>本土原创 + 欧美演员，IAA 化转型</td></tr>
       <tr><td><b>DramaBox</b></td><td>点众科技</td><td>1.20 亿美元（环比 +29%）</td><td>4.50 亿美元（2025.03）</td><td>译制 + 自制并行，多语言矩阵</td></tr>
       <tr><td><b>NetShort</b></td><td>2024.07 上线新玩家</td><td>环比 +171%（第 5 名）</td><td>5700 万美元（2025.04）</td><td>爆款内容驱动，增速第一梯队</td></tr>
       <tr><td><b>DramaWave</b></td><td>SKYWORK AI</td><td>下载环比超 10 倍</td><td>4700 万美元（2025.04）</td><td>主攻拉美/东南亚，广告买量占下载 80%+</td></tr>
       <tr><td><b>ShortMax</b></td><td>九州文化</td><td colspan="2" style="text-align:left">媒体报道 2025 年 ARR 超 4 亿美元、月活超 3000 万（非 Sensor Tower 口径）</td><td>多区域分发</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>付费深度上，ReelShort 早期模式是每集 60–70 金币（9.99 美元/1000 金币），追完一部 60 集的剧要花 10–50 美元，高于一张电影票或一个月 Netflix——欧美用户为强情绪内容支付了真金白银。以官网在播的《Fated to My Forbidden Alpha》为例：全剧 60 集，<b>前 8 集免费、第 9 集起为付费集</b>，正是第 02 章说的"前 3 集钩住、第 8–12 集设卡点"的标准实现；该剧页面显示播放量已达 2.19 亿次。但别被流水迷惑：<b>这是一门重资金、低净利的生意</b>。点众科技自述其短剧业务净利率不足 1%；DramaWave 的下载 80% 以上来自付费广告，TikTok 引流（官方账号 170 万粉，仅次于 ReelShort 的 180 万）是标配打法。自研 App 烧的是买量钱，不适合个人入场。</p>
     <div class="chart"><h4>ReelShort 收入结构变迁：付费解锁占比（估值口径）</h4>
       <div class="hbar-row"><span>2023 年</span><div class="hbar-track"><div class="hbar-fill" style="width:70%"></div></div><span class="hbar-val">约 70%</span></div>
@@ -590,14 +665,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🌏</span><h3>欧美 vs 东南亚：两种打法与个人切入口</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：选目标市场的你</span></div></div>
     <p>两个市场是两门完全不同的生意。欧美（尤其美国）贡献了近半收入，用户付费意愿强、CPI 高，题材以<b>狼人、吸血鬼、亿万富翁 CEO、禁忌之恋</b>为主——超自然设定契合当地流行文学传统，"霸总"骨架全球通用但需要"强强"关系改造；东南亚下载增速惊人（2025 年一季度下载环比 +61% 至近 8700 万次），但 ARPU 低，偏好<b>家庭伦理、豪门恩怨、本土宗教文化元素</b>，且政策与文化敏感度要求更高；拉美是 2025 年最猛的新兴市场（一季度下载近 1 亿次、环比 +69%），DramaWave 等靠西语本土化广告快速起量。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>欧美（美国为主）</th><th>东南亚 / 拉美</th></tr>
       <tr><td>收入贡献</td><td>美国 Q1 2025 内购 3.5 亿美元、占全球 49%</td><td>下载占比高、ARPU 低，靠广告与规模</td></tr>
       <tr><td>热门题材</td><td>狼人/吸血鬼、CEO 霸总、复仇、禁忌恋</td><td>家庭伦理、豪门恩怨、本土文化元素</td></tr>
       <tr><td>禁忌雷区</td><td>赘婿式"弱男"人设失灵；种族呈现需谨慎</td><td>宗教敏感内容一票否决</td></tr>
       <tr><td>获客方式</td><td>TikTok/Instagram 片段引流 + 高额买量</td><td>本土语言广告素材 + Android 渠道（DramaWave 安卓占 86%）</td></tr>
       <tr><td>制作路线</td><td>本土演员实拍（重资金）</td><td>译制 + 本土混编（相对轻）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>个人的切入口不是发 App：</b>海外短剧 App 需要百万美元级买量预算与本土制作网络，个人与工作室的现实路径是——向出海 App 投稿原创剧本、承接其译制与后期（第 14、15 章）、或做 AI 辅助的本土化改造服务（第 18 章）。</li>
       <li><b>题材本地化三原则：</b>保留中国网文的叙事骨架（打脸、逆袭、身份反转）；替换人设与场景为本地元素；用本地流行文学题材（欧美超自然、东南亚家庭伦理）做外壳。</li>
@@ -615,13 +690,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>工具现状：单段 8–15 秒，一致性靠流水线补</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：选第一把工具的你</span></div></div>
     <p>先说清 2026 年的技术边界：主流视频模型的<b>单段生成时长在 8–15 秒</b>（部分新模型可达 30 秒），一段之内动作连贯、可带同步音频；但一集 2–3 分钟的短剧要靠 15–30 个镜头分段生成再剪辑拼接。单角色的形象一致性在参考图锁定下已可商用——《兴安岭诡事》续作的人物场景一致性从第一部的 60%–70% 提升到 80%–90%、如今可达 98%（制片方口径）；真正还没解决的是<b>多角色对手戏的表情表演（"尬"）、复杂物理交互（打斗、群戏、手部特写）和长程叙事连贯</b>。行业通行解法是"分段生成 + 角色参考锁定 + 逐镜质检"，而不是一键成片——具体流水线在第 08、09 章展开。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>单段时长</th><th>定价（检索日期 2026-11-07）</th><th>特点</th></tr>
       <tr><td><b>可灵（快手）</b></td><td>3–15 秒档位</td><td>黄金 66 元/月、铂金 266 元/月、钻石 666 元/月；2025 年 9 月随新模型降价约 30%（以官网会员页为准）</td><td>国内短剧团队主力，元素一致性与多镜头叙述</td></tr>
       <tr><td><b>即梦（字节）</b></td><td>约 4–15 秒</td><td>基础 79 元/月、标准 239 元/月、高级 5199 元/年；2026 年 4 月曾连续调价，成本预算要留浮动</td><td>Seedance 模型，物理运动自然度高</td></tr>
       <tr><td><b>Veo（Google）</b></td><td>4–8 秒</td><td>Veo 3.1 带音频约 $0.40/秒、Fast 约 $0.15/秒、Lite 约 $0.05/秒（第三方对比口径，以官方定价页为准）</td><td>原生音频，欧美题材口播戏省配音</td></tr>
       <tr><td><b>Runway</b></td><td>5–10 秒</td><td>官方定价：$12/月 625 积分、$28/月 2250 积分、$76/月 9500 积分；Gen-4.5 每 5 秒 60 积分（≈$0.12/秒），Turbo 约 $0.05/秒</td><td>风格化镜头与特效补充</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">《兴安岭诡事》导演丁宽（海报新闻/华龙网报道）：</span>镜头由即梦、可灵、Runway 等视频大模型生成，再由人工剪辑成片；编剧、导演、剪辑坚持全由人工完成——AI 短剧不是"一键生成"，而是一条比实拍更依赖人工逐镜把关的流水线。</blockquote>
   </div>
 
@@ -735,7 +810,7 @@
       <div class="hbar-row"><span>黑金会员</span><div class="hbar-track"><div class="hbar-fill" style="width:100%"></div></div><span class="hbar-val">1314 元/月</span></div>
       <div class="cap">图注：可灵 AI 个人会员月付价格横条对比，以黑金 1314 元为满格基准 · 第三方汇总官方会员页口径 · 检索日期 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>环节</th><th>代表工具</th><th>免费额度</th><th>入门付费</th><th>计费口径</th></tr>
       <tr><td>剧本</td><td>豆包 / DeepSeek / Claude</td><td>多数免费</td><td>—</td><td>对话式，按需付费</td></tr>
       <tr><td>分镜出图</td><td>即梦 / 可灵图片</td><td>每日赠送积分</td><td>即梦按年卡计</td><td>积分按张扣</td></tr>
@@ -743,7 +818,7 @@
       <tr><td>配音</td><td>ElevenLabs / 海螺 / 剪映</td><td>约 10 分钟 TTS/月</td><td>Starter 6 美元/月</td><td>credits≈音频时长</td></tr>
       <tr><td>剪辑</td><td>剪映专业版 / CapCut</td><td>下载免费</td><td>CapCut Pro 约 7.99 美元/月</td><td>订阅制</td></tr>
       <tr><td>字幕</td><td>剪映智能字幕 / CapCut</td><td>国际版免费转写</td><td>剪映 6.0 起识别字幕收费</td><td>随会员/单功能</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>有实测文章用同一提示词横评七款主流 AI 视频工具，单秒生成成本从约 0.18 元到 1.38 元不等，相差近八倍——同一条 90 秒短剧，仅素材成本就可能差出一部手机钱。工具单价会随版本迭代快速变化，充值前先按自己的分镜表折算一遍。（来源：第三方实测横评，2026-04，口径见文末来源）</blockquote>
   </div>
 
@@ -825,12 +900,12 @@
       <li><b>别蹭知名 IP</b>：把热门影视、动漫角色的名字、造型、台词直接搬进短剧，无论是否商用、是否改动结局，都是高风险动作；"同人文二创"在平台内部传播尚有争议，商用短剧一律不做。</li>
     </ul>
     <p><b>备案分层</b>：微短剧实行分类分层审核，AI 生成的微短剧同样按对应层级执行备案审核。按 2026 年调整后并延续至今的口径：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>投资额/题材</th><th>审核与备案主体</th></tr>
       <tr><td>一类（重点）微短剧</td><td>投资额度较大，或涉及重大题材</td><td>国家广电总局备案公示，省级以上广电主管部门成片审核</td></tr>
       <tr><td>二类（普通）微短剧</td><td>中等投资额、一般题材</td><td>省级以上广电主管部门规划备案与成片审查</td></tr>
       <tr><td>三类（其他）微短剧</td><td>投资额不足 30 万元且为一般题材</td><td>由播出/制作平台履行内容管理职责，播前审核并备案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>2026 年 7 月 31 日公布的《微短剧发展管理办法》（国家广播电视总局令第 16 号）自 2026 年 9 月 1 日起施行，把"单集时长少于 20 分钟"的剧集统一纳入管理，并要求上线前标注许可证号或备案号。个人创作者的绝大多数项目落在"其他微短剧"层级——也就是平台播前审核，你要做的是如实提交备案信息、不在内容里夹带擦边与侵权元素。AI 标识义务（上一卡）与备案义务并行不悖，两条都要做。</p>
     <blockquote class="xq">💬 <span class="who">给新手的一句话：</span>合规成本最低的时刻是开拍之前。授权谈好了、标识勾上了、备案信息如实填了，后面每一分制作投入才是安全的；反过来的顺序，作品越爆，风险越大。</blockquote>
   </div>
@@ -859,14 +934,14 @@
       </svg>
       <div class="cap">图注：上——80 集卡点分布示意（免费区橙色，卡点红色竖线）；下——单集 90 秒节奏分段 · 口径与区间来自行业公开写作规范 · 检索日期 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>单集时段</th><th>功能</th><th>写作要求</th></tr>
       <tr><td>0-3 秒</td><td>黄金钩子</td><td>冲突/悬念/反差直接开场，禁止人物介绍式铺垫</td></tr>
       <tr><td>3-30 秒</td><td>冲突升级</td><td>每 5 秒一个信息增量，台词全口语</td></tr>
       <tr><td>30-70 秒</td><td>反转铺垫</td><td>埋钩子但不揭底，控制新信息出场节奏</td></tr>
       <tr><td>70-88 秒</td><td>高潮/爽点</td><td>本集最强反转或情绪释放点</td></tr>
       <tr><td>88-90 秒</td><td>卡断钩子</td><td>在最紧的地方戛然而止，逼出"下一集"点击</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">行业口径：</span>36 氪在报道短剧编剧生态时这样概括这个品类的商业逻辑——"三秒一个钩子，五秒一个反转，看到紧要关头戛然而止，付费解锁下一集"。这不是修辞，是结构模板本身。（来源：36 氪，见文末）</blockquote>
   </div>
 
@@ -925,14 +1000,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>五类一致性方案对比 + 全流程图</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：正式开拍者</span></div></div>
     <p>主流一致性方案分五类，没有万能解，只有按项目取舍：<b>平台内置参考</b>上手最快；<b>参考生视频</b>适合多主体多镜头；<b>角色参考生图</b>（如 Midjourney 的 --cref 参数，2024 年 3 月上线）是生图阶段的老牌方案；<b>LoRA 训练</b>稳定性最高但门槛也最高——公开实操经验是角色 LoRA 至少 30 张训练图起步、推荐 50-100 张，覆盖多角度、多光照、多服装；<b>后期修补</b>是所有人的兜底。各家能力迭代很快，选型前先看官方最新文档。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方案</th><th>上手难度</th><th>成本</th><th>稳定性</th><th>适用场景</th></tr>
       <tr><td>平台内置角色/多图参考（即梦、可灵等）</td><td>低</td><td>免费积分-会员</td><td>中</td><td>快速验证、首条试水</td></tr>
       <tr><td>Vidu 参考生视频（官方：最多 7 个参考素材）</td><td>低-中</td><td>积分按次扣</td><td>较高</td><td>人物+道具+场景多主体同框</td></tr>
       <tr><td>Midjourney --cref（角色参考参数）</td><td>中</td><td>订阅制</td><td>中-高</td><td>生图阶段分镜出图</td></tr>
       <tr><td>角色 LoRA 训练（Flux 等开源链路）</td><td>高</td><td>算力/训练环境</td><td>最高</td><td>长剧、长线系列角色</td></tr>
       <tr><td>后期修补（裁切、修图、调色）</td><td>低</td><td>剪映免费</td><td>兜底</td><td>个别镜头救场</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>AI 短剧角色一致性生产闭环（含失败补救回路）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="角色一致性生产流程：角色档案、参考图集、分镜表、生成、逐镜校验、补救，补救环节有虚线回环指向生成环节">
         <line x1="250" y1="85" x2="278" y2="85" stroke="#9aa1ae" stroke-width="2"/><polygon points="278,85 268,80 268,90" fill="#9aa1ae"/>
@@ -1035,14 +1110,14 @@
     </ul>
     <p>重生成按成本从低到高调参：① 只改提示词，把运动拆成一句、删掉多余修饰；② 固定种子换提示词，或换种子保提示词；③ 把 10 秒拆成两个 5 秒，成功率通常更高；④ Turbo 档跑通了再上高画质档。计费参考（检索日期 2026-11-07）：Runway Gen-4 为 12 积分/秒（5 秒 60、10 秒 120 积分），Gen-4 Turbo 为 5 积分/秒（10 秒 50 积分）；可灵按灵感值计费，1 元＝10 灵感值，白金月卡 266 元含 3000 灵感值；Vidu 开放平台按秒计价、错峰半价，720P 曾低至约 0.258 元/秒（2025 年 1 月发布时口径）。</p>
     <p>判废之外还有一个软标准：情绪不符——运动完成了，但人物表情与台词情绪对不上（该哭的镜头在笑）。这类镜头能看不能用，宁可重生成，也别留给观众「AI 味」的出戏感。重生成三次仍不过关，就回头改分镜：换景别、换机位、把难动作拆成两个简单动作，比死磕同一个提示词更省时间。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具 / 模式</th><th>计费口径（检索 2026-11-07）</th><th>单次时长</th><th>首尾帧</th></tr>
       <tr><td>Runway Gen-4</td><td>12 积分/秒（5s＝60、10s＝120 积分）</td><td>5 / 10 秒</td><td>图即首帧</td></tr>
       <tr><td>Runway Gen-4 Turbo</td><td>5 积分/秒（10s＝50 积分）</td><td>5 / 10 秒</td><td>图即首帧</td></tr>
       <tr><td>可灵 4.0 / O1</td><td>灵感值：1 元＝10 灵感值</td><td>3–20 秒</td><td>O1 支持首尾帧</td></tr>
       <tr><td>Veo 3.1</td><td>按接入平台 / API 计费</td><td>8 秒</td><td>原生首尾帧</td></tr>
       <tr><td>Vidu 开放平台</td><td>按秒计价，错峰半价</td><td>多档</td><td>支持首尾帧</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>主流工具单次生成的最长镜头时长（秒）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="五个主流视频生成工具单次生成最长镜头时长对比柱状图">
@@ -1094,12 +1169,12 @@
     <div class="card-head"><span class="icon">🎙️</span><h3>中文多方言与多语种 AI 配音工具对比</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>国内线推荐 MiniMax 海螺语音和剪映文本朗读。MiniMax 语音官方定位覆盖新闻播报、说书、影视配音等场景，支持多语种、情绪与效果控制；其 speech-02 系列以零样本克隆见长——几秒声音样本即可跨语言、口音复述（官方与第三方评测口径，检索 2026-11-07）。剪映的「文本朗读」与字幕联动：选中字幕即可一键配音，适合赶工期时在剪辑软件里直接出声。</p>
     <p>出海线首选 ElevenLabs：Eleven v3 模型支持 70+ 语言，情绪靠方括号「音频标签」控制。实操建议：中文成片用国内线（自然度与方言口音更好），海外发行版再单独用 ElevenLabs 重配，别指望一套配音通吃两个市场。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>中文表现</th><th>多语种</th><th>情绪控制</th><th>克隆政策 / 价格锚点（检索 2026-11-07）</th></tr>
       <tr><td>MiniMax 海螺语音</td><td>自然度高，支持中英混合</td><td>多语种</td><td>情绪与效果参数</td><td>零样本克隆需本人授权；会员最高档「至臻版」10,788 元/年（2025-06 报道口径）</td></tr>
       <tr><td>ElevenLabs v3</td><td>可用，情感弱于中文专用工具</td><td>70+ 语言</td><td>方括号音频标签</td><td>克隆仅限本人声音；Starter 档 5–6 美元/月起可即时克隆，Creator 档 22 美元/月解锁专业克隆</td></tr>
       <tr><td>剪映文本朗读</td><td>多音色，开箱即用</td><td>一般</td><td>音色＋语速</td><td>无克隆功能，随剪映会员</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1215,13 +1290,13 @@
       <li>出海发行：英文行宽更短，按句断行、别逐词断，中英双语字幕时中文在上、英文在下。</li>
     </ul>
     <p>效率技巧：把调好的字幕样式（字体、字号、描边、位置）存成剪映预设，全片复用；校对时先通读一遍字幕文本轨——只看文字不看画面，错字和漏字会在通读时暴露，比边看画面边改快一倍；导出 SRT 留档，平台要求单独字幕文件或海外发行时直接可用。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>竖屏规格</th><th>依据（检索 2026-11-07）</th></tr>
       <tr><td>抖音 / 快手</td><td>9:16 竖屏，1080×1920 常规</td><td>抖音创作者教程与行业实践</td></tr>
       <tr><td>TikTok（含广告）</td><td>9:16 全屏竖版，主内容须清晰可辨</td><td>TikTok 官方 TopView 广告规格页</td></tr>
       <tr><td>YouTube Shorts</td><td>≤3 分钟（2024-10 起），方形或竖屏</td><td>YouTube 官方支持页</td></tr>
       <tr><td>剪映专业版</td><td>项目 9:16 / 1080×1920，可导出 SRT 字幕</td><td>剪映官网与官方教程</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1296,12 +1371,12 @@
     <div class="card-head"><span class="icon">🌍</span><h3>海外：内容分级与审核差异</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：出海新手</span></div></div>
     <p>海外没有「备案证」，但有强制的 AI 披露。YouTube 要求创作者在上传流程中披露「看起来真实」的 AI 生成或改动内容，披露后视频会带「Altered or synthetic content / Made with AI」标签；不披露且内容逼真——尤其是新闻、选举、健康、金融等敏感主题——可能导致内容下架或处罚。TikTok 社区准则要求对所有写实的 AI 图像、音频、视频打标，未标注本身就计为违规；平台还会读取 C2PA 类元数据自动加标。</p>
     <p>两个市场的审核逻辑差异要记住：国内审在上线前（备案与许可），海外审在上线后（发布器勾选＋社区准则巡查），所以出海内容更要靠上线前的自检兜底——别把海外平台当成「没人管」，被巡查判定违规后补标也来不及了。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>披露义务</th><th>标签形式</th><th>未披露后果（检索 2026-11-07）</th></tr>
       <tr><td>YouTube</td><td>上传时勾选写实 AI 生成/改动内容</td><td>「Made with AI」描述/播放器标签</td><td>可下架或处罚，敏感主题更严</td></tr>
       <tr><td>TikTok</td><td>所有写实 AI 图像/音频/视频打标</td><td>「AI-generated」标签＋元数据自动识别</td><td>计为社区准则违规</td></tr>
       <tr><td>国内平台</td><td>显式标识＋隐式标识（见下节）</td><td>片头提示／水印＋元数据</td><td>未合规剧目不得上线（办法口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1316,13 +1391,13 @@
     <p>标识不是写给合规部门看的，是写给观众看的：显式标识写清楚，反而能降低「被当真人摆拍」的误举报风险。四部门还同步发布了配套强制性国家标准《网络安全技术 人工智能生成合成内容标识方法》，规范元数据的写入方式，主流生成工具正在跟进——选工具时把「是否支持标识」当作选型条件之一。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>国家网信办负责人答记者问把办法的目标概括为——重点解决「哪些是生成的」「谁生成的」「从哪里生成的」，实现从生成到传播的全流程安全管理。（来源：新华社，2025-03-14）</blockquote>
     <p>成片上线自检清单（四栏，逐项勾选）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>检查栏</th><th>自检点</th></tr>
       <tr><td>画面</td><td>肢体与手指崩坏、物体穿帮、画面闪烁、片内文字乱码；敏感画面自审（对照办法禁止内容）</td></tr>
       <tr><td>声音</td><td>爆音底噪、音量平衡、口型对齐；克隆声音已获本人书面专项授权</td></tr>
       <tr><td>版权</td><td>素材/音乐/字体带商用标记，授权书与凭证留档；无未授权 IP 元素与真人肖像</td></tr>
       <tr><td>标识</td><td>显式标识（片头/片尾提示）＋隐式标识（元数据）＋平台发布器 AI 勾选；海外按 YouTube/TikTok 规则披露</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span><a href="https://www.cac.gov.cn/2025-03/14/c_1743654684782215.htm" target="_blank">中国网信网：关于印发《人工智能生成合成内容标识办法》的通知（全文）</a><a href="https://www.cac.gov.cn/2025-03/14/c_1743654685899683.htm" target="_blank">中国网信网：四部门联合发布《人工智能生成合成内容标识办法》（2025-03-14）</a><a href="http://www.news.cn/20250314/7b8dec6272b84ad0b77abcfe2a292015/c.html" target="_blank">新华社：国家网信办有关负责人答记者问（2025-03-14）</a><a href="https://www.nrta.gov.cn/art/2026/7/31/art_113_73785.html" target="_blank">国家广播电视总局：《微短剧发展管理办法》（总局令第 16 号）</a><a href="https://whhlyj.baoji.gov.cn/col3468/col3494/202601/t20260115_1240723.html" target="_blank">宝鸡市文旅局：转发微短剧分类分层标准调整（2026-01）</a><a href="https://finance.sina.com.cn/jjxw/2026-08-18/doc-inintaty3451541.shtml" target="_blank">新浪财经：AI 微短剧纳入分类分层管理（2026-08-18）</a><a href="https://support.google.com/youtube/answer/14328491" target="_blank">YouTube 官方：Disclosing use of GenAI content（检索 2026-11-07）</a><a href="https://support.google.com/youtube/answer/15447836" target="_blank">YouTube 官方：How this content was made 披露说明（检索 2026-11-07）</a><a href="https://support.tiktok.com/en/using-tiktok/creating-videos/ai-generated-content" target="_blank">TikTok 官方：AI-generated content 规则（检索 2026-11-07）</a><a href="https://newsroom.tiktok.com/en-US/new-labels-for-disclosing-ai-generated-content" target="_blank">TikTok Newsroom：AI 内容强制标签公告（2023-09）</a></div>
@@ -1341,13 +1416,13 @@
       <li><b>IAA 免费平台（红果短剧等）：</b>用户免费看、平台靠广告变现，再与版权方、编剧分账。红果对编剧开放自主入驻：剧本过审上线后享受保底加约20%的分账，入口就是抖音集团"短剧创作者中心"（shortdramas.com），注册免费、全程线上，活跃编剧已超两万名。</li>
       <li><b>长视频与平台分账（爱优腾、快手星芒）：</b>快手星芒按有效播放量阶梯分账，并对优质项目最高给50%参投金额；腾讯视频、爱奇艺走评级采购+会员时长分账，更适合横屏精品团队。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>变现方式</th><th>关键口径</th><th>适合谁</th></tr>
       <tr><td>微信/抖音小程序剧</td><td>充值流水分账（IAP）</td><td>投流决定放量，平台收投流费</td><td>有投流资金的版权方</td></tr>
       <tr><td>红果等免费平台</td><td>广告分账（IAA）</td><td>剧本保底+约20%分账（2025年政策口径）</td><td>编剧、个人小团队</td></tr>
       <tr><td>快手星芒</td><td>阶梯分账+参投</td><td>每千次有效VV分账15/20/25元三档</td><td>承制方、机构</td></tr>
       <tr><td>爱优腾</td><td>采购+会员分账</td><td>评级定价，横屏精品为主</td><td>影视转型团队</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>红果2026年8月下调AI剧本保底后，有编剧对36氪总结行业转向："以前普通编剧走量吃保底也能过得不错，现在是内容越好，收益越多。"（36氪报道，2026年10月，检索日期2026-11-07）</blockquote>
   </div>
 
@@ -1419,13 +1494,13 @@
       <li><b>联合出品制作：</b>与平台共同投资、共同制作。</li>
     </ul>
     <p>编剧端的常规路径是供稿买断：行业招募信息显示海外付费短剧剧本约2,000-3,000美元/部（约50集）、按经验定价，需提交作品集——门槛在"英文叙事能力+欧美爽点结构"，不在设备。用户端的变现由金币解锁、订阅与广告三件套构成：观众完整追完一部剧通常要花十几到二十美元，高昂的付费门槛把大量用户推向免费IAA版本，这也是新平台的主要切口（以上均为行业报道口径）。中文在线年报口径的背景数据：2025年枫叶互动收入57.21亿元、同比增长约96.58%，但净亏损8,583.78万元；中文在线自身2025年亏损6.71亿元，销售费用9.53亿元（占营收57.54%）。<b>平台还在烧钱换市场，给创作者的账要按"服务费优先、分账是彩票"来算。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>运营方</th><th>主打市场</th><th>内容需求</th><th>合作入口</th></tr>
       <tr><td>ReelShort</td><td>枫叶互动（中文在线参股约49%）</td><td>欧美</td><td>本土真人剧优先，AI内容补长尾</td><td>官网联系+种太阳计划</td></tr>
       <tr><td>DramaBox</td><td>点众科技</td><td>欧美+新兴市场</td><td>网文IP改编剧、多语种译制</td><td>商务申请</td></tr>
       <tr><td>ShortMax / FlexTV</td><td>第二梯队App</td><td>全球/东南亚</td><td>译制剧接受度高、门槛较低</td><td>商务申请</td></tr>
       <tr><td>TikTok / YouTube Shorts</td><td>海外短视频平台</td><td>全球</td><td>单集引流、创作者分成体系</td><td>平台账号自助</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>枫叶互动官网自我介绍为"业务涵盖影视短剧、互动游戏、小说阅读"的互联网内容公司，旗下产品 ReelShort、Chapters、My Fiction，商务咨询走官网 contact 入口——投稿第一步永远是官方渠道，别信二手"内部通道"。（crazymaplestudio.com，检索日期2026-11-07）</blockquote>
   </div>
 
@@ -1516,14 +1591,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>接单定价与验收口径</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：接译制单的团队</span></div></div>
     <p>市场报价随语种、量级和工期浮动很大，以下区间来自公开报道汇总（检索日期2026-11-07，仅供谈判锚点，以实际询价为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>环节</th><th>报价区间</th><th>口径说明</th></tr>
       <tr><td>AI翻译+字幕</td><td>16-20元/分钟</td><td>行业报道汇总口径，量大有折扣</td></tr>
       <tr><td>AI配音+口型调整</td><td>约50元/分钟</td><td>含合成与口型对齐</td></tr>
       <tr><td>音色库AI配音</td><td>约3.8元/分钟</td><td>平台工具标价口径</td></tr>
       <tr><td>声音克隆配音</td><td>约6.8元/分钟</td><td>大客户约65折</td></tr>
       <tr><td>真人配音全案</td><td>约6,500元/100集</td><td>工期约15天（流媒体网报道口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>把验收写进合同：</b>字错率阈值与抽检比例、字幕轴偏移上限、擦除瑕疵的复议与返工次数、交付格式清单（SRT/ASS/压制视频）、以及按节点付款（如3:3:4）。</li>
       <li><b>小语种溢价：</b>模型覆盖弱、音色少的语种（如土耳其语、阿拉伯语）报价通常高于英语，别按英语价接小语种单。</li>
@@ -1565,12 +1640,12 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🤝</span><h3>三种合作形态：植入、定制、自制</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：编导与承制团队</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>形态</th><th>品牌投入</th><th>内容主导权</th><th>关键特征</th><th>适合谁</th></tr>
       <tr><td>内容植入</td><td>植入费（数万-数十万级）</td><td>内容方</td><td>先有剧本再招商，可多部"饱和投放"</td><td>有在播剧的版权方</td></tr>
       <tr><td>定制/联合出品</td><td>单部100万-300万+</td><td>双方共治</td><td>品牌全程监棚，周期约1-1.5个月</td><td>成熟编导团队</td></tr>
       <tr><td>品牌自制</td><td>自建内容团队或全案外包</td><td>品牌</td><td>春秋航空、太二酸菜鱼、麦当劳等已试水</td><td>品牌市场部与长期供应商</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>植入是新人最现实的上车点：巨量星图等平台以"招商短剧"撮合品牌与达人，规则上<b>一部短剧同期只能与一个品牌客户绑定整剧合作</b>，避免竞品打架。深浅植入有行业惯例可循——以12集剧为例，常见的分配是深植入3集、软植入6集、3集不植入：</p>
     <div class="chart"><h4>12集定制短剧的植入集数分配（行业惯例）</h4>
       <div class="hbar-row"><span>深植入集数（每集露出约10-15秒）</span><div class="hbar-track"><div class="hbar-fill" style="width:25%"></div></div><span class="hbar-val">3集 · 25%</span></div>
@@ -1603,12 +1678,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛡️</span><h3>合规底盘：先备案、再披露，才有账号运营这回事</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>做账号之前先记住一条硬门槛：按国家广播电视总局办公厅通知，自 2024 年 6 月 1 日起，未完成审核备案的微短剧不得上网传播（检索日期 2026-11-07）。微短剧按投资额分三层管理，个人和小团队的剧大多落在「其他微短剧」一档——不必自己跑广电流程，但播出或引流平台要履行内容审核把关与版权核定职责，也就是说平台替你审，你要给平台留出备案与审核的时间。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>投资额口径</th><th>审核管理方式</th><th>片头须标注</th></tr>
       <tr><td>重点微短剧</td><td>总投资额 100 万元及以上等条件之一</td><td>规划备案由国家广电总局统一备案公示，成片报省级以上广电部门审查</td><td>唯一许可证号</td></tr>
       <tr><td>普通微短剧</td><td>30 万元（含）至 100 万元</td><td>报省级以上广电部门规划备案和成片审查</td><td>唯一登记备案号</td></tr>
       <tr><td>其他微短剧</td><td>投资额不足 30 万元</td><td>由播出或引流、推送平台审核把关与版权核定，定期报属地省级广电部门备案</td><td>平台备案号</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>第二道底盘是付费披露。如果剧走微信小程序付费，官方《微短剧交易纠纷处理细则》要求在商品详情页完整披露付费点、付费规则、价格、更新频率和服务期限；宣传素材要与正片实质相符；出现交易纠纷时，开发者须在 48 小时内提交充值到账记录、剧目备案号、收费明细等凭证，举证不能会被认定为开发者责任。总局侧还配套了「白名单」与「总编辑内容负责制」：平台只能上线或引流推送持证、已备案并标注证号的微短剧。</p>
     <ul>
       <li><b>矩阵不违规，搬运才违规：</b>多账号分发同一部剧本身并不违法，违规的是搬运抄袭、伪原创冒充原创、绕开审核。每部剧留一份授权链档案：谁出品、谁授权给哪个账号、授权期限多长。</li>
@@ -1694,13 +1769,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>服务谱系：剧本、生成、译制、全案四档生意</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础起步</span></div></div>
     <p>代制作不是单一职业，而是一条由浅入深的服务链。刚入行可以从单环节做起，攒够案例再往上游走。四档服务的公开行情如下（检索日期 2026-11-07）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>服务档位</th><th>交付内容</th><th>公开行情与口径</th></tr>
       <tr><td>剧本/改编</td><td>选题、分集大纲、剧本细写</td><td>平台剧本分账与保底：红果剧本总分账 2025 年 10 月突破 7000 万元（新华网）；编剧可入驻短剧创作者中心投稿分账</td></tr>
       <tr><td>AI 生成（抽卡/成片）</td><td>分镜生成、角色一致性、成片剪辑</td><td>AI 漫剧制作成本约 800–1200 元/分钟（36氪，2026-10）；AI 真人短剧主流报价约 2000 元/分钟，低至几百元/分钟，顶配曾达 2 万元/分钟（凤凰网科技，2026-03）</td></tr>
       <tr><td>译制/配音</td><td>字幕翻译、AI 配音、多语版本</td><td>单部 100 集短剧英语 AI 配音成本约 200 美元（白鲸出海采访，2025-08）；某工作台字幕译制报价 12 元/分钟、月处理超 100 部可降至 6 元/分钟</td></tr>
       <tr><td>全案承制</td><td>剧本到成片交付整部剧</td><td>AI 仿真人剧一部约 6 万–10 万元，同等体量真人剧需 50 万元以上（36氪，2026-10）；低成本 5 万元可做、精品上百万（凤凰网科技，2026-03）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>代制作服务谱系与公开行情</h4><svg viewBox="0 0 800 260" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="剧本、生成、译制、全案四档服务流程与行情示意图">
       <rect x="16" y="90" width="170" height="96" rx="10" fill="#fbfaf5" stroke="#dcd7c9"/>
       <text x="101" y="120" text-anchor="middle" font-size="14" fill="#2f3345">① 剧本/改编</text>
@@ -1772,7 +1847,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🪙</span><h3>第一笔账：生成积分与工具订阅</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>生成积分是 AI 短剧特有的成本科目。国内主流工具按「灵感值/积分」计费：可灵 AI 官方规则为 1 元人民币 = 10 灵感值，生成失败会退回对应灵感值，1080p 生成属会员专享；会员档位按官方会员页为黄金 66 元/月、铂金 266 元/月、钻石 666 元/月（对应 660 / 3000 / 8000 灵感值/月，价格可能随活动调整）。海外工具 Runway 按 credits 计费：免费档一次性 125 credits，Standard 年付 12 美元/月给 625 credits/月，Pro 28 美元给 2250，Max 76 美元给 9500；视频生成按秒扣 credits，例如 Gen-4.5 为 60 credits/5 秒，一张 1080p 图片 8 credits。字节 Seedance 2.0 则直接按秒报价：720P 约 0.6 元/秒、1080P 约 1.5 元/秒（36氪，2026-10）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具/档位</th><th>月价</th><th>月额度</th><th>折算口径</th></tr>
       <tr><td>可灵 黄金会员</td><td>66 元</td><td>660 灵感值</td><td>1 元 = 10 灵感值（官方规则）</td></tr>
       <tr><td>可灵 铂金会员</td><td>266 元</td><td>3000 灵感值</td><td>同上；1080p 生成需会员</td></tr>
@@ -1780,7 +1855,7 @@
       <tr><td>Runway Standard</td><td>12 美元（年付）</td><td>625 credits</td><td>credits 按官方帮助中心约 0.01 美元/credit 加购</td></tr>
       <tr><td>Runway Pro</td><td>28 美元（年付）</td><td>2250 credits</td><td>Gen-4.5 视频 60 credits/5 秒</td></tr>
       <tr><td>Runway Max</td><td>76 美元（年付）</td><td>9500 credits</td><td>未用完 credits 可结转一个月</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>订阅费只是明面，抽卡损耗才是暗账。凤凰网科技算了笔账：用 Seedance 2.0 的 C 端会员模式，基础算力约 6 元/分钟，但按 10:1 的抽卡成功率折算，「含抽卡的实际算力成本就到了一分钟 60 元」。做预算时，请用你自己最近 20 次生成的成功率来折算，而不是用官方理想值——这是新手最容易低估的一项。</p>
     <ul>
       <li><b>记账口径：</b>每部剧单独记录「充值金额—消耗积分—实际成片秒数」，月底算出真实元/分钟成本。</li>
@@ -1818,7 +1893,7 @@
       <text x="560" y="224" font-size="14" fill="#ffffff">50万+</text>
     </svg><div class="cap">图注：漫剧按 800–1200 元/分钟 × 100 分钟折算 · 来源：36氪《AI短剧不烧心，烧的是短剧公司的钱》（2026-10-19）· 检索日期 2026-11-07</div></div>
     <p>一张能照着填的全成本表如下。注意人力不是「零成本」：即使是个人创作者，也应按市场行情给自己的时间定价，否则你永远算不出真实盈亏。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>成本科目</th><th>区间/口径</th><th>来源与说明</th></tr>
       <tr><td>生成算力（含抽卡损耗）</td><td>漫剧约 800–1200 元/分钟</td><td>36氪（2026-10）；自测抽卡成功率上浮</td></tr>
       <tr><td>工具订阅</td><td>约 66–666 元/月（可灵）或 12–76 美元/月（Runway）</td><td>官方定价页，检索日期 2026-11-07</td></tr>
@@ -1826,7 +1901,7 @@
       <tr><td>全案制作（AI 仿真人剧）</td><td>约 6 万–10 万元/部</td><td>36氪（2026-10）；低成本约 5 万、精品上百万（凤凰网科技）</td></tr>
       <tr><td>真人短剧对照</td><td>50 万元以上/部</td><td>36氪（2026-10）</td></tr>
       <tr><td>投流（付费模式）</td><td>通常占充值流水的 70%–90%</td><td>36氪（2026-10），详见第 20 章</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">行业数据：</span>2026 年一季度 AI 短剧爆款率仅 0.16%，64% 的作品播放量不足 100 万，「连算力成本都不够」——36氪《AI短剧不烧心，烧的是短剧公司的钱》（2026-10-19）。省着花积分，是因为多数剧根本赚不回积分。</blockquote>
   </div>
 
@@ -1875,12 +1950,12 @@
       <text x="625" y="294" text-anchor="middle" font-size="13" fill="#2f3345">2025E</text>
     </svg><div class="cap">图注：口径为中国微短剧投流规模，2025 年为预计值（+28%）· 来源：新京报新京智库（2025-11-07）· 检索日期 2026-11-07</div></div>
     <p>投放端的规则由 ROI（投产比）决定。娱乐资本论对投手的深度访谈给出了一线的决策线：测剧测试金约 5000 元，自家剧或头部平台新剧会花 1 万–2 万元；快则 2 天就能判断剧能否跑出来，两天 ROI 不回正就放弃；一般 ROI 超过 1.1 可以放量，有的公司 1.02、1.03 甚至 0.85（借助平台返点）也在投。而 AI 剧的投放 ROI 普遍只有 1.03–1.07（36氪援引业内口径）——薄得像纸，一场舆情或一次限流就能把利润打穿。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>充值面板类型</th><th>起充价格</th><th>对应获客成本（约）</th></tr>
       <tr><td>大额面板</td><td>39.9 元</td><td>100 元</td></tr>
       <tr><td>小额面板</td><td>9.9 元</td><td>30 元</td></tr>
       <tr><td>超小面板</td><td>2 元</td><td>7 元</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这张「充值面板」对照表解释了为什么短剧公司把付费点设计得如此细：不同面板筛出不同付费意愿的用户，获客成本相差 10 倍以上。另一个反直觉的事实：所谓「90% 亏损」指 90% 的剧亏损，但公司整体仍可能盈利——20 部里 2 部爆款的利润覆盖 18 部的亏损（新京报）。这是一场组合游戏，不是单剧游戏；普通盈利剧的生命周期约一周（娱乐资本论）。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「投流要亏本，亏本也要投流」——新京报新京智库《80%成本砸向投流，微短剧为何难逃「烧钱」怪圈？》（2025-11-07）：不投流就难以获得平台推荐和用户触达。</blockquote>
   </div>
@@ -1959,13 +2034,13 @@
       <li><b>形象与声音：</b>AI 克隆声音只在取得<b>本人专项授权</b>时使用。全国首例 AI 声音侵权案（(2023)京0491民初12142号，北京互联网法院 2024 年 4 月判决）判赔 25 万元，明确两点：AI 合成声音只要能被公众关联到特定自然人就受保护；<b>录音制品的著作权授权不涵盖"声音 AI 化"使用</b>，必须另行取得权利人专项明示同意。用名人面孔、名人声音"蹭流量"是红线，不做。</li>
       <li><b>AI 生成内容本身也要合规：</b>《人工智能生成合成内容标识办法》自 2025 年 9 月 1 日施行，发布 AI 生成的图文音视频要主动声明并使用平台标识功能，显式标识（画面/语音提示）与隐式标识（元数据）都不得恶意删除、篡改、伪造、隐匿。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>素材类型</th><th>高发场景</th><th>公开判例/口径参考</th><th>合规做法</th></tr>
       <tr><td>音乐 BGM</td><td>个人会员曲库直接用于商用片</td><td>papitube 案判赔 7000 元（媒体口径）；会员授权不覆盖商用判赔 8000 元案（检索摘要）</td><td>商用授权曲库＋留凭证</td></tr>
       <tr><td>字体</td><td>片头字幕、封面海报</td><td>单字判赔 2000-5 万元（律所整理口径）；方正诉暴雪整体判赔 200 万元</td><td>免费商用字体或采购授权</td></tr>
       <tr><td>声音/形象</td><td>AI 配音克隆、AI 换脸式"撞脸"</td><td>AI 声音案判赔 25 万元（(2023)京0491民初12142号）</td><td>仅用本人授权声音/形象</td></tr>
       <tr><td>剧本/IP</td><td>洗稿、融梗、"换皮"</td><td>海南案判赔 10 万-35 万元（2026）</td><td>原创或书面授权改编</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2024,12 +2099,12 @@
       <li>AI 漫剧同样要备案：2026 年 4 月 1 日起 AI 漫剧纳入微短剧分类分层管理（搜狐娱乐报道口径）。</li>
       <li>个人团队的实操路径：以"其他微短剧"在入驻平台提交备案材料，由平台履行自审与定期备案职责，自己保存好投资额构成与题材自证材料，以备平台或主管部门核查。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类别</th><th>2024 年标准（投资额）</th><th>2026 年新标准（投资额）</th><th>审核主体</th></tr>
       <tr><td>重点微短剧</td><td>≥100 万元</td><td>≥300 万元</td><td>广电总局备案，省级以上成片审查</td></tr>
       <tr><td>普通微短剧</td><td>30 万-100 万元</td><td>100 万（含）-300 万元</td><td>省级以上广电主管部门</td></tr>
       <tr><td>其他微短剧</td><td>不足 30 万元</td><td>不足 100 万元</td><td>播出平台自审＋备案</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2151,12 +2226,12 @@
       <li><b>生成与后期：</b>图生视频抽卡、剪映剪辑、配音配乐、包装出片；运营投放三人轮值。</li>
     </ul>
     <p>协作流的核心不是"开会"，是<b>只认交接物</b>：编剧交分场表（场次/人物/目的/台词），导演交分镜表（镜号/景别/时长/运镜/提示词），生成岗交过审素材包（按镜号命名），后期交成片＋工程文件。谁缺位了，其他人照着交接物就能顶上。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>配置</th><th>岗位与分工</th><th>关键交接物</th><th>常见瓶颈</th></tr>
       <tr><td>单人</td><td>编剧+导演+后期一肩挑</td><td>分镜表、提示词库</td><td>返工无兜底，产能看状态</td></tr>
       <tr><td>3 人</td><td>编剧 / AI 导演 / 生成与后期</td><td>分场表→分镜表→素材包→成片与工程文件</td><td>审美标准不统一，需导演拍板</td></tr>
       <tr><td>成熟团队</td><td>增加投放运营、制片统筹，制作中台化</td><td>数据复盘表、排期表</td><td>管理成本，素材风格漂移</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2263,14 +2338,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>第 9-12 周：分发、复盘与三条变现线</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：已有上线作品</span></div></div>
     <p>正式片上线后进入"多平台分发＋每周复盘"。变现不要押单一出口，三条线的公开行情锚点（检索日期 2026-11-07，均为区间口径、非收益承诺）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>变现线</th><th>计价单位</th><th>公开锚点区间</th><th>出处</th></tr>
       <tr><td>分账</td><td>万次有效播放</td><td>AI 漫剧约 5-10 元（2026-05 行情，2025 年为 30-100 元）</td><td>搜狐娱乐独角兽报道</td></tr>
       <tr><td>服务·剧本</td><td>每部（约 80-100 集）</td><td>新人 1.5 万元以下；成熟 1.5 万-3 万元；爆款 3 万-5 万元＋</td><td>钛媒体/新榜报道</td></tr>
       <tr><td>服务·剧本分成</td><td>充值分成比例</td><td>充值破 500 万可谈 0.5%-3%</td><td>钛媒体/新榜报道</td></tr>
       <tr><td>定制·AI 漫剧代工</td><td>每分钟</td><td>约 1000-1500 元</td><td>亿邦动力（AI新榜）</td></tr>
       <tr><td>出海·剧本征集</td><td>每部保底</td><td>听花岛 FlickReels 海外 AI 原创剧本最高 10 万元保底</td><td>搜狐娱乐独角兽报道</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>组合建议：</b>90 天内以"服务＋定制"保现金流，分账当实验田——分账线受平台规则波动影响大（第 22 章），重资金的出海 App 与买量玩法门槛高，个人路径以创作与服务为主。</li>
       <li><b>付款节奏：</b>接定制单用行业通行的"334"（前 10 集付 30%、第 50 集付 30%、完本付 40%）或"37"节奏，别接受全部尾款后置。</li>
@@ -2323,7 +2398,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🗓️</span><h3>每周产出物与自评标准</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：执行对照</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>产出物</th><th>自评标准（不达标→补做或降级）</th></tr>
       <tr><td>W1</td><td>工具链清单＋首个生成片段</td><td>能独立完成"文生图→图生视频→剪辑"闭环</td></tr>
       <tr><td>W2</td><td>剧本大纲＋角色资产卡</td><td>分场表完整；角色三视图跨镜一致</td></tr>
@@ -2337,7 +2412,7 @@
       <tr><td>W10</td><td>复盘表 v1</td><td>流失点镜头定位到镜号并回写提示词库</td></tr>
       <tr><td>W11</td><td>定制/服务报价单＋首单意向</td><td>报价不低于成本锚点；合同用 334/37 节奏</td></tr>
       <tr><td>W12</td><td>90 天复盘＋季度计划</td><td>三线收入有台账；启动对应降级或升级方案</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span><a href="https://www.shortdramas.com" target="_blank">短剧创作者中心（抖音集团短剧版权中心）：编剧/导演/演员免费入驻与投稿入口</a><a href="https://developer.open-douyin.com/docs/resource/zh-CN/mini-app/open-capacity/solutions/vertical/micro-drama" target="_blank">抖音开放平台：微短剧行业解决方案（小程序）官方文档</a><a href="https://www.nrta.gov.cn/art/2025/2/5/art_113_70148.html" target="_blank">广电总局办公厅：微短剧管理通知（广电办发〔2024〕35号，备案要求）</a><a href="https://www.tmtpost.com/6955421.html" target="_blank">钛媒体（源：新榜）：揭秘短剧剧本交易：初审毙掉90%，爆款编剧月入10万（2024-02）</a><a href="https://www.ebrun.com/20251027/615019.shtml" target="_blank">亿邦动力（源：AI新榜）：AI"导演"培训3天即可上岗（2025-10，成本与ROI口径）</a><a href="https://www.sohu.com/a/1028030902_549401" target="_blank">搜狐娱乐独角兽：短剧万播单价与出海平台剧本征集（2026-05）</a><a href="https://www.cac.gov.cn/2025-03/14/c_1743654684782215.htm" target="_blank">网信办等四部门：《人工智能生成合成内容标识办法》全文（2025-03 发布）</a><a href="https://www.bilibili.com/video/BV1TGE56TEX8" target="_blank">B站教程："豆包＋即梦＋剪映"AI短剧全流程（2026-06）</a></div>
@@ -2409,10 +2484,47 @@ var KEY='AI短剧创作与出海手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2431,7 +2543,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="24 章深度拆解：把公开账本看成一门手艺，从看懂钱包到卖出调研。每章由独立研究员实时检索写成——工具官方文档、协议仓库、监管与执法公告、安全团队公开研究。四大板块：基础、分析技能、场景实战、产出与变现。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《链上数据分析手册》 · 24 章深度版 · 2026-10","alternateName":"链上数据分析手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E6%89%8B%E5%86%8C.webp","abstract":"24 章深度拆解：把公开账本看成一门手艺，从看懂钱包到卖出调研。每章由独立研究员实时检索写成——工具官方文档、协议仓库、监管与执法公告、安全团队公开研究。四大板块：基础、分析技能、场景实战、产出与变现。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"24 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="web3赚钱手册.html">《Web3 赚钱手册》</a> · <a href="Web3安全实操手册.html">《Web3 安全手册》</a> · <a href="个人隐私与数据安全手册.html">《隐私安全手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分基础建立地图——链上数据是什么、从哪来、工具有哪些、局限在哪；第二部分分析技能是全书手艺核心：读懂交易、地址画像、实体归因、资金追踪、异常识别；第三部分场景实战把技能用到六个真实场景（尽调、空投复盘、协议健康度、安全复盘、情绪验证、监管视角）；第四部分产出与变现讲研报写法、可视化、四条变现路径与法律红线。全书只讲数据分析，不做任何投资建议；所有案例以已公开披露为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>7.7 MB</i></a><a class="dl" href="%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>7.6 MB</i></a><a class="dl" href="%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>321 KB</i></a><a class="dl" href="%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE%E5%88%86%E6%9E%90%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>60 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E9%93%BE%E4%B8%8A%E6%95%B0%E6%8D%AE_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>5.4 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分基础建立地图——链上数据是什么、从哪来、工具有哪些、局限在哪；第二部分分析技能是全书手艺核心：读懂交易、地址画像、实体归因、资金追踪、异常识别；第三部分场景实战把技能用到六个真实场景（尽调、空投复盘、协议健康度、安全复盘、情绪验证、监管视角）；第四部分产出与变现讲研报写法、可视化、四条变现路径与法律红线。全书只讲数据分析，不做任何投资建议；所有案例以已公开披露为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">24</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 基础 → 技能 → 变现</div></div>
@@ -449,7 +524,7 @@
     <p>➡️ 下一章：这些数据在链上是如何组织的？三分钟补齐"交易、地址、合约、事件"的最小概念集。</p>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>维度</th><th>传统数据（银行 / 平台后台）</th><th>链上数据（公链全量账本）</th></tr>
     <tr><td>谁能看到</td><td>本人、平台内部、监管</td><td>任何人，实时</td></tr>
     <tr><td>粒度</td><td>多为汇总口径（月账单、季报）</td><td>逐笔交易、逐次状态变更</td></tr>
@@ -457,7 +532,7 @@
     <tr><td>身份</td><td>实名（KYC）</td><td>假名地址 + 标签推断</td></tr>
     <tr><td>更正</td><td>可更正、可重述</td><td>已确认记录不可变</td></tr>
     <tr><td>主要门槛</td><td>权限与采购成本</td><td>解析门槛、跨链口径不一</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://www.chainalysis.com/reports/2025-crypto-crime-report" target="_blank">Chainalysis：2025 Crypto Crime Report（2025-01 发布）</a>
@@ -546,7 +621,7 @@
     <div class="cap">图注：以太坊系一笔兑换类交易的数据流 · 概念来源：ethereum.org《Transactions》、Solidity 官方文档 Events（2026-10-31 检索）</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>维度</th><th>以太坊系（账户模型）</th><th>Solana（一切皆账户）</th><th>比特币（UTXO）</th></tr>
     <tr><td>状态单位</td><td>账户（余额 + 存储）</td><td>账户（lamports + data）</td><td>UTXO（未花费输出）</td></tr>
     <tr><td>身份锚点</td><td>20 字节地址</td><td>32 字节地址</td><td>脚本/公钥哈希，地址常轮换</td></tr>
@@ -554,7 +629,7 @@
     <tr><td>"转账历史"来源</td><td>Transfer 等事件日志</td><td>交易指令与程序事件</td><td>交易的输入/输出本身</td></tr>
     <tr><td>求余额的方式</td><td>直接读账户余额</td><td>读 lamports / token 账户</td><td>自行汇总全部未花费 UTXO</td></tr>
     <tr><td>找零概念</td><td>无（余额模型）</td><td>无</td><td>有——找零链是聚类线索</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://ethereum.org/en/developers/docs/transactions/" target="_blank">ethereum.org 官方文档：Transactions（检索日期 2026-10-31）</a>
@@ -636,13 +711,13 @@
     <div class="cap">图注：四层数据获取路径对比 · 数字来源：ethereum.org《Run a node》硬件与存储表、Alchemy 官网定价页（2026-10-31 检索）</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>层</th><th>获取方式</th><th>成本起点</th><th>数据新鲜度</th><th>自由度</th><th>运维</th><th>适合谁</th></tr>
     <tr><td>1 自建节点</td><td>自己跑客户端</td><td>硬件 2 TB SSD 起 + 带宽电费</td><td>实时（自己跟链）</td><td>完全</td><td>高</td><td>基础设施 / 合规验证</td></tr>
     <tr><td>2 RPC 服务</td><td>API key</td><td>$0 起（免费档 30M CU/月）</td><td>实时</td><td>原始数据自解析</td><td>无</td><td>开发者、程序化取数</td></tr>
     <tr><td>3 索引 API</td><td>GraphQL 子图</td><td>免费层 / 按查询计费</td><td>秒级（索引延迟）</td><td>半结构化</td><td>低</td><td>dApp、协议专项分析</td></tr>
     <tr><td>4 成品平台</td><td>网页 / SQL</td><td>免费查看 + 订阅</td><td>取决于平台更新节奏</td><td>受限于平台 schema</td><td>无</td><td>研究、内容、快速验证</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <p>➡️ 下一章：把这四层落成具体工具——同一笔交易在区块浏览器、Dune、Nansen、Arkham、DeBank 里各查一遍。</p>
 
@@ -738,14 +813,14 @@
     <div class="cap">图注：按问题选工具的决策树 · 定位与免费额度来源：各工具官网（2026-10-31 检索）</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>工具</th><th>在这笔交易上看到什么</th><th>回答的问题</th><th>免费可用性</th></tr>
     <tr><td>Etherscan</td><td>全部原始字段：金额、gas、nonce、input、区块 46147 与时间戳</td><td>这笔交易发生了什么</td><td>网页完全免费</td></tr>
     <tr><td>Arkham</td><td>交易本身 + 双方是否命中实体标签（本笔无已知实体标签）</td><td>地址背后是谁</td><td>网页端免费为主</td></tr>
     <tr><td>Nansen</td><td>钱包画像：历史行为、关联地址、盈亏（对零历史地址信息量有限）</td><td>它的行为画像与同类地址</td><td>基础画像有限免费</td></tr>
     <tr><td>Dune</td><td>SQL 从原始交易表按哈希过滤，放进跨万笔交易的统计</td><td>放大时间尺度后的模式</td><td>看仪表盘免费，跑查询付费</td></tr>
     <tr><td>DeBank</td><td>地址当前资产快照（≈0.000000000000031337 ETH 量级）</td><td>它现在持有什么</td><td>网页免费，进阶功能走 VIP</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <p>✅ <b>本章练习</b>：任选一笔你在浏览器里看到的交易（比如一笔带 Transfer 事件的代币转账），在 Etherscan 看原始字段，再去 Dune 找一个该协议的公开仪表盘对照——你会同时看到"单笔事实"与"聚合模式"两层。下一部分（第 05 章起）进入具体分析场景。</p>
   <p>最后提醒一句：数据平台的产品形态和定价调整很频繁——本章的免费额度数字只代表 2026-10-31 的检索快照，动手前花两分钟核对官网定价页，比记住任何具体数字都可靠。</p>
@@ -818,12 +893,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🕶️</span><h3>隐私币的边界，与三类「断链」手段对比</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：进阶读者</span></div></div>
     <p>隐私币把隐匿做在<b>协议层</b>：门罗（XMR）用环签名把真实输入藏进一组诱饵里，常规账本分析从源头就看不到对手方。但「隐私」不是常量，而是随版本对抗变化的属性——Möser 等人发表在 PoPETs 2018 的实证研究估计，在门罗启用 RingCT 之前的链上，「约 62% 带混入的交易输入」可被链式反应分析以排除法追出真实输入；门罗社区同年公开回应，称研究指出的多数弱点此后已被修复。这就是隐私币分析的边界形态：<b>弱点随时间收敛，但结论永远要标注适用的版本与时间窗</b>。Zcash 的屏蔽池则把不可见性变成选项：池内金额与对手不可见，分析只能落在「进出屏蔽池的网关地址」上。交易所层面同样在收缩空间：币安官方公告于 2024-02-20 03:00 UTC 起将 XMR 与 ANT、MULTI、VAI 一并下架，此前其他主流交易所也已陆续采取类似动作。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>手段</th><th>隐匿机制</th><th>链上留下的痕迹</th><th>对资金追踪的影响</th><th>分析上的应对</th></tr>
       <tr><td><b>混币器</b></td><td>混合多用户资金再零散取出</td><td>存取款事件公开，但存取对应关系被打断</td><td>只能做同批次统计推断，无法逐笔归因</td><td>时间窗＋金额分解分析；结论给区间而非点值</td></tr>
       <tr><td><b>跨链桥</b></td><td>资产换到另一条账本</td><td>源链锁仓/销毁＋目标链铸造事件</td><td>需跨链拼接，桥间完整度差异大</td><td>两端分别归因，拼接处明确标注断点</td></tr>
       <tr><td><b>隐私币</b></td><td>环签名/屏蔽池隐匿收发方与金额</td><td>公开账本只见密文与匿名集</td><td>常规 EVM 分析完全不可见</td><td>只统计进出网关的出入口；承认盲区</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三类手段的共同点是：<b>它们切断的是「对应关系」，而不是「存在性」</b>。事件仍然上链，只是分析者看不穿它——这正是下一节方法论的前提。</p>
   </div>
 
@@ -889,7 +964,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚠️</span><h3>常见性能坑：一张对照表说清</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：要建仪表盘的人</span></div></div>
     <p>链上表动辄千亿行，同样的语义，写法差一行，执行时间能差两个数量级。下面每一条都对应官方文档的明确建议：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>常见的错误写法</th><th>会发生什么</th><th>怎么改（依据官方文档）</th></tr>
       <tr><td>FROM ethereum.transactions 不加时间过滤</td><td>全表扫描，慢且消耗大量额度</td><td>加 WHERE block_time &gt;= ...，命中分区剪枝</td></tr>
       <tr><td>SELECT *</td><td>列式存储下白白多读几十列</td><td>只写需要的列</td></tr>
@@ -898,7 +973,7 @@
       <tr><td>ORDER BY 之后不加 LIMIT</td><td>全量返回，结果集被截断或超时</td><td>「Always use LIMIT when you don't need all results」</td></tr>
       <tr><td>value 直接当 ETH 输出</td><td>数值大 10 的 18 次方倍，结论全错</td><td>value / 1e18（value 单位是 wei）</td></tr>
       <tr><td>仪表盘每天重算全历史</td><td>同样的计算重复付费</td><td>用增量查询：官方称最高可省 100 倍成本</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>调试利器：在查询前加 <b>EXPLAIN ANALYZE</b> 跑一次，能看到引擎是否做了全表扫描——文档将其列为排查慢查询的官方手段。写复杂逻辑时先用 CTE（WITH 子句）把中间结果命名拆开，可读性和性能都更好；排序探索数据时永远先 LIMIT 100。</p>
     <p>额度问题也提前说清：不同订阅计划对应不同的查询额度与 API 限流，具体数字以 dune.com/pricing 当前页面为准——平台政策在持续调整，本章不引用具体额度数值。对个人分析师，习惯上的省额度顺序是：先聚合、后明细；先小窗、后大窗；重复使用的中间结果存成物化视图或聚合表，而不是每次重扫。</p>
     <div class="chart"><h4>一条查询在 Dune 里的生命周期</h4>
@@ -942,7 +1017,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔬</span><h3>逐字段拆解一笔真实交易</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：动手型读者</span></div></div>
     <p>样本：交易哈希 <b>0x5d5d2cca…df797177</b>（完整哈希见来源链接），以太坊主网区块 26,310,973，出块时间 2026-10-31 06:32:23 UTC，状态成功。把它放进任何区块浏览器，你会看到这样一张字段表：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>字段</th><th>本笔的值</th><th>怎么读</th></tr>
       <tr><td><b>from</b></td><td>0x480cd46e…d846a</td><td>发起者；手续费从这里扣</td></tr>
       <tr><td><b>to</b></td><td>0xdAC17F95…1ec7（USDT 合约）</td><td>被调用的目标合约</td></tr>
@@ -952,7 +1027,7 @@
       <tr><td><b>gas price</b></td><td>45,636,316 wei ≈ 0.0456 Gwei</td><td>单价。本笔为传统定价；EIP-1559 交易还会带 max_fee_per_gas 与 max_priority_fee_per_gas 两个上限字段</td></tr>
       <tr><td><b>手续费</b></td><td>≈0.0000029 ETH</td><td>gas_used × gas_price = 2,884,625,898,044 wei（本地换算）</td></tr>
       <tr><td><b>input</b></td><td>0xa9059cbb + 两个 32 字节参数</td><td>calldata：完整内容 0xa9059cbb0000000000000000000000000624bd6b01dfcee24804dc23257b440b5dd6720600000000000000000000000000000000000000000000000000000000616360a2</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>记住一个原则：<b>「转账」并不总是发生在 value 字段。</b>ERC-20 代币的移动全部走 calldata 与事件，所以只统计 value 会漏掉链上绝大多数资金动作——这也是下一节要拆 calldata 的原因。</p>
     <p>另一个容易忽略的字段是 <b>type</b>：Dune 的文档把交易标注为 legacy、EIP-2930、EIP-1559、EIP-4844 四类，对应以太坊交易格式的几次升级。做长时间跨度的手续费统计时，不同 type 的费用列含义有差别，最好先按 type 分组检查一遍再下结论。</p>
   </div>
@@ -1009,13 +1084,13 @@
     <div class="card-head"><span class="icon">📡</span><h3>事件日志为什么是分析的黄金数据</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有读者</span></div></div>
     <p>交易是「请求」，事件日志是合约执行后写进收据的「结果记录」。它有三个让分析者偏爱的性质：<b>结构化</b>（每条都有 topic 与 data 的固定布局）、<b>可索引</b>（链上查询接口按区块与 topic 过滤）、<b>贴近业务语义</b>（Transfer、Swap、Deposit 都是协议自己声明的事件）。Dune 的解码表——把交易按 ABI 自动拆成一行行业务动作——正是构建在事件日志之上的。</p>
     <p>以本笔交易的 ERC-20 Transfer 事件为例，标准布局如下（事件内容经 Blockchair 检索核对；topic0 为 OpenZeppelin 等文档记录的标准签名哈希）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>位置</th><th>内容</th><th>本笔交易的值</th></tr>
       <tr><td><b>topic0</b></td><td>事件签名哈希：keccak256("Transfer(address,address,uint256)")</td><td>0xddf252ad1be2c89b69c2b068fc378daa952ba7f163c4a11628f55a4df523b3ef（ERC-20 全网通用）</td></tr>
       <tr><td><b>topic1</b></td><td>indexed 参数：from</td><td>0x480cd46e6fade651a0437deadda53d5c8e7d846a</td></tr>
       <tr><td><b>topic2</b></td><td>indexed 参数：to</td><td>0x0624bd6b01dfcee24804dc23257b440b5dd67206</td></tr>
       <tr><td><b>data</b></td><td>非 indexed 参数：value</td><td>1,633,902,754（USDT 基本单位，6 位小数）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>读到两个细节就出师了：<b>地址参数被 indexed 进 topic 时会左补零到 32 字节</b>，直接当地址用要先截断；<b>topic0 是全网通用的指纹</b>——想统计「所有 USDT 转账」，不必解码 calldata，按合约地址＋topic0 过滤 ethereum.logs 就够了。复杂协议（如 DEX）一笔交易会带一串事件，Swap、Transfer、Sync 各司其职，读事件比啃 calldata 快得多。</p>
     <p>为什么说事件是「黄金数据」而不只是「另一种数据」？因为它是合约作者<b>有意留给外部世界的业务对账单</b>：合约的内部状态可以被层层包装，但事件是协议向下游承诺的语义接口，浏览器展示、钱包通知、数据平台的解码表全都建立在这层接口上。分析者顺着事件走，等于站在协议自己的视角看世界——这比逆向猜测 calldata 的意图可靠得多。</p>
   </div>
@@ -1055,14 +1130,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>五类常见地址的画像模板</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：要写报告的人</span></div></div>
     <p>把三维特征组合起来，就能认出几类最常见的角色。下表是<b>类型级假设的判据</b>，不是身份断言——每一行的右端都强调：要到什么证据才算数。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类型</th><th>资金规模</th><th>频率 / 节律</th><th>对手方特征</th><th>高置信证据</th></tr>
       <tr><td><b>交易所热钱包</b></td><td>流水量与余额都极大</td><td>全天高频，批量归集后转入冷钱包</td><td>对手方成千上万、高度分散</td><td>官方公告或审计页公开的钱包地址</td></tr>
       <tr><td><b>做市商</b></td><td>中高、双向流动</td><td>与交易节奏同步，周期性再平衡</td><td>大量 DEX 池与交易所地址</td><td>团队公开署名的钱包；多策略行为一致</td></tr>
       <tr><td><b>散户</b></td><td>小</td><td>低频，活跃时段集中</td><td>前端路由合约、少量充值地址</td><td>通常无需精确归因</td></tr>
       <tr><td><b>机器人 / 套利</b></td><td>单笔可极小、总量大</td><td>与出块时间同步，失败率高</td><td>固定对手方极少（路由、池合约）</td><td>链上时序与失败率即可定性</td></tr>
       <tr><td><b>空投工作室</b></td><td>单地址小、矩阵总量大</td><td>批量、同模式操作</td><td>同一资金源头、交互批次雷同</td><td>共同出资地址构成的资金图</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两条使用说明：第一，类型之间有重叠，一个地址可以同时具备做市商与机器人的特征，先写「更像哪一类」再写「为什么」；第二，特征清单要随链演进——账户抽象、意图交易普及后，「与出块同步」这类旧判据的效力会衰减，画像方法本身也要更新。另外，表格里每一列特征都可以由 SQL 直接量化（日均笔数、对手方去重数、失败率），画像因此变成可复算的指标，而不是凭印象的形容词。</p>
   </div>
 
@@ -1152,14 +1227,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>证据强度分级 + 实战五步</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：写报告的人</span></div></div>
     <p>归因写进报告前先标级，读者才知道每条结论能不能站得住：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>等级</th><th>证据类型</th><th>例子</th><th>写进报告的方式</th></tr>
       <tr><td>L1</td><td>所有者签名自证</td><td>Etherscan Name Tag、ENS 解析</td><td>「所有者自证」，可直接引用</td></tr>
       <tr><td>L2</td><td>监管 / 执法认定</td><td>DOJ 公告、OFAC 名单</td><td>「执法认定」，附文件与日期</td></tr>
       <tr><td>L3</td><td>官方渠道公示</td><td>项目官网、GitHub 公布的地址</td><td>「官方公示」，附链接</td></tr>
       <tr><td>L4</td><td>平台标签</td><td>Nansen 等标签库</td><td>「平台标签」，注明可能滞后</td></tr>
       <tr><td>L5</td><td>启发式推断</td><td>聚类、行为指纹推出的集群</td><td>「推断」，必须附方法与置信度</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>上手顺序（拿任意地址练一遍）：</p>
     <ul>
       <li>① 在区块浏览器搜地址，看 Name Tag 和交易对手里反复出现的标签地址；</li>
@@ -1196,12 +1271,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔀</span><h3>三种断点的处理思路</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：愿意动手查</span></div></div>
     <p>断点不是追踪失败，而是换了游戏规则。三类断点各自的痕迹与思路：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>断点类型</th><th>链上痕迹</th><th>处理思路</th></tr>
       <tr><td>换链（跨链桥）</td><td>原链资产锁进桥合约，目标链铸造映射资产</td><td>把桥合约当「传送门」：两端哈希都记录、画映射关系，不当作资金消失</td></tr>
       <tr><td>换币（DEX）</td><td>同一笔交易里两种代币的 Transfer 成对出现</td><td>按交易对合约识别兑换，记录比例、时间与对手池；注意稳定币被换出可能是在规避冻结</td></tr>
       <tr><td>混币（Tornado Cash 类）</td><td>按面额池存款（0.1 / 1 / 10 / 100 ETH）、零知识证明提款、可用 relayer 代发（费率 0.05%–0.2%）</td><td>匿名集分析：存款面额与提款金额匹配、存取时间相关性；输出是「缩小候选集合」，不是指认个人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>合规口径会变：OFAC 于 2022-08-08 将 Tornado Cash 列入制裁（含 44 个以太坊地址），2025-03-21 又解除制裁——引用时务必注明时点。另外，混币的存款池会随时间调整面额与费率，任何参数都以当时的公开文档为准，不要沿用旧文章的数字。</p>
   </div>
 
@@ -1217,7 +1292,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>报告的最小要素，与何时放弃</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有人</span></div></div>
     <p>一份能交付的追踪报告，最小要素如下——少任何一项，读者就得反过来问你：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>要素</th><th>写什么</th></tr>
       <tr><td>起点</td><td>地址或哈希、时间窗、币种，以及起点的归因等级（承接第 09 章）</td></tr>
       <tr><td>每跳清单</td><td>时间、发送方、接收方、金额与币种、交易哈希</td></tr>
@@ -1225,7 +1300,7 @@
       <tr><td>现状</td><td>截至 X 日：追到了哪、剩余多少、在什么地址</td></tr>
       <tr><td>结论</td><td>证据能支撑到哪一级、不能支撑到哪</td></tr>
       <tr><td>局限</td><td>数据源、口径、未覆盖的链与时间范围</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>什么时候该放弃逐跳追踪：</p>
     <ul>
       <li><b>资金进入匿名集或被服务混同</b>——继续逐跳只是烧时间，此时改写统计性描述（金额、笔数、时间分布）；</li>
@@ -1335,13 +1410,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧷</span><h3>三类数据拼一张图：组合分析思路</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：读完前三节再练</span></div></div>
     <p>单看 NFT 或域名都容易过度解读，组合起来才互相约束。组合的顺序建议固定：先归因（地址集是谁的），再对时间（资金何时到），最后看行为（NFT 与域名何时动）——顺序反了，容易把巧合当同步。思路框架（描述性，不构成对任何项目的指控）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>资金数据（第 10 章）</th><th>NFT 数据</th><th>域名数据</th></tr>
       <tr><td>回答什么</td><td>谁在何时移动了多少钱</td><td>注意力与流动性落在哪</td><td>对未来的付费表态</td></tr>
       <tr><td>核心字段</td><td>Transfer / UTXO、交易哈希</td><td>Transfer(from, to, tokenId) + 市场事件</td><td>注册 / 续费 / 到期事件</td></tr>
       <tr><td>常见坑</td><td>服务混同、三类断点</td><td>价格不在标准事件里</td><td>女巫批量注册、v1/v2 口径</td></tr>
       <tr><td>组合问题</td><td colspan="3">大额资金流入某地址集之后，它是否同步买入 NFT、注册或续费域名？时间对齐后是否同步？</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>关联识别示例</b>：一组新地址若铸造时间、资金来源路径、域名注册节奏高度同步，可提出「同一实体」的 L5 假设，再用 L1 / L2 证据验证或否证（承接第 09 章的分级）。</li>
       <li><b>行为画像示例</b>：对已归因实体，把它的 NFT 买入与稳定币净流入做时间对齐，观察是否同步——只描述相关性，不下因果结论。</li>
@@ -1396,7 +1471,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔐</span><h3>第一步：合约部署与权限——一次 API 读出所有后门开关</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>GoPlus 的 Token Security API（<b>GET /api/v1/token_security/{chain_id}?contract_addresses=0x…</b>）一次返回几十个安全字段，是「读合约」最省事的入口。按官方文档逐字核对常见字段：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>字段（API 原名）</th><th>含义</th><th>红旗信号</th></tr>
       <tr><td><b>is_open_source</b></td><td>合约是否开源</td><td>0=闭源，其余字段返回 null，等于黑盒</td></tr>
       <tr><td><b>is_mintable</b></td><td>是否可增发代币</td><td>1=团队可无限增发砸盘</td></tr>
@@ -1407,7 +1482,7 @@
       <tr><td><b>slippage_modifiable</b></td><td>税率能否被合约修改</td><td>1=买/卖税随时可调</td></tr>
       <tr><td><b>buy_tax / sell_tax</b></td><td>买/卖税率（0–1）</td><td>接近 1=无法交易或 100% 税</td></tr>
       <tr><td><b>is_honeypot</b></td><td>蜜罐判定</td><td>1=文档原话「高危，确定是骗局」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>再用 <b>Token Sniffer</b> 交叉验证：它会<b>模拟一笔买入再卖出的交易</b>——卖出失败即判定蜜罐，并给出自动化审计评分与风险分类。两个独立工具的结论一致，比任何单一评分都可靠。</p>
     <p>浏览器层面还有两步基本功：在 Contract 页确认源代码已验证（Verified），并在 Read Contract 里直接读 owner() 等权限函数，与 GoPlus 的 owner_address 字段对账；若 <b>is_proxy</b> 为 1，说明逻辑可能通过代理合约升级——「现在的实现没后门」不等于「升级后没有」，要把实现合约与升级权限一起看。</p>
     <blockquote class="xq">💬 <span class="who">Chainalysis 研究团队（2021-12）：</span>rug pull 的典型剧本是「上线新代币、吸引流动性、突然抽走资金池消失」。以 AnubisDAO 为例——没有网站、没有白皮书、开发者全匿名，一夜募资近 6,000 万美元，<b>约 20 小时后</b>资金池中的 wETH 被转走，代币价值归零。注意：这类骗局不需要任何合约后门，所以「字段全绿」不等于安全。</blockquote>
@@ -1484,13 +1559,13 @@
     <p><b>度量指标（按因果链排）：</b>①合格地址数与<b>领取率</b>（漏领说明规则门槛或信息触达有问题）；②领取后 <b>30/60/90 天留存</b>（领完就卖还是继续用）；③<b>每个真实用户的成本</b> =（奖励总价值 × 真实用户占比修正）÷ 留存用户数；④激励期新增活动中有多少在激励结束后留存。Gauntlet 对 Uniswap 历史流动性挖矿的复盘发现：部分池子在激励结束后流动性留存了下来（成功 bootstrap），其 Arbitrum 项目复盘也显示目标池的 TVL 与交易量提升——激励并非注定「 rented」，但结论必须用留存数据说话，而不是看激励期内的峰值。</p>
     <p><b>复盘报告模板（六段）：</b>①规则原文与快照参数（日期、区块、链）；②「规则条件 → 查询」映射表；③合格分布（分层数量、地址数）；④女巫估计与方法（多方法并列）；⑤留存与成本核算；⑥对下一期规则的具体建议。所有数字标注快照日期与数据源，估算值标注方法。</p>
     <p>两个指标的落地写法：<b>领取率</b> = 已领取地址数 ÷ 合格地址数（多数空投的领取行为有标准的 Claimed 事件表可查，例如 Uniswap 的 MerkleDistributor）；<b>每个真实用户成本</b> = 奖励发放时点市值 ×（1 − 女巫占比）÷ 激励后 90 天仍活跃的用户数。逐期记录这两个数，激励效果的讨论就从个案感受变成可比较的曲线。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>Uniswap UNI（2020）</th><th>Arbitrum ARB（2023）</th><th>LayerZero ZRO（2024）</th></tr>
       <tr><td><b>规则类型</b></td><td>无门槛回顾性：用过 v1/v2 即得 400 UNI</td><td>积分制：≥3 分合格，12+ 分 10,250 ARB</td><td>积分 + 女巫自报制：自报保留 15%</td></tr>
       <tr><td><b>合格规模</b></td><td>约 251,534 个用户地址 + 49,192 个 LP</td><td>625,143 个地址（约 28%，报道口径）</td><td>报道称审查约 600 万钱包、约 128 万合格（报道口径）</td></tr>
       <tr><td><b>女巫处理</b></td><td>基本未做（早期惯例）</td><td>官方聚类 + Hop 黑名单</td><td>官方 + Nansen / Chaos Labs + 自报</td></tr>
       <tr><td><b>事后验证</b></td><td>未领取部分回收国库</td><td>Trusta：96,755 地址漏网、约 1.64 亿 ARB</td><td>80 万+ 自报地址仅保留 15% 配额</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -1534,14 +1609,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚩</span><h3>区分真实使用与激励刷量的信号组合</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：会一点 SQL</span></div></div>
     <p>刷量（wash trading）不是阴谋论：Chainalysis 2025 年的市场操纵报告估计，部分链上的<b>疑似刷量交易量最高可达 $2.57B</b>（报告自述为上限估计）。学术界早有系统方法——F. Victor 2021 年的 ACM 论文给出了在 DEX 上识别自我交易、量化虚假交易量的检测框架。可操作的信号组合：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>真实使用的样子</th><th>刷量的样子</th></tr>
       <tr><td><b>地址 vs 笔数</b></td><td>独立地址数与交易笔数同步增长</td><td>笔数暴涨而独立地址数停滞</td></tr>
       <tr><td><b>金额分布</b></td><td>连续分布，大小不一</td><td>同额往返，金额离散重复</td></tr>
       <tr><td><b>时间分布</b></td><td>覆盖全天、跟随行情波动</td><td>集中在固定时段、规律间隔</td></tr>
       <tr><td><b>地址重叠</b></td><td>参与地址与激励领取地址部分重叠</td><td>高度重叠或地址簇行为同构</td></tr>
       <tr><td><b>激励后留存</b></td><td>激励期 cohort 部分留存</td><td>激励一停，活动近乎归零</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一个反直觉提醒：DEX 上的刷量受 gas 成本约束——在低费链上刷量几乎零成本，在高 gas 链上则可能入不敷出。<b>不同链上的「可疑交易量阈值」不能互相套用</b>，要按链按费率重估。</p>
     <p>把信号组合写成查询：先按地址聚合出「周交易笔数、周交易额、活跃天数」，再算三个比值——人均笔数（笔数 ÷ 独立地址数）、单笔金额的变异系数、新地址占比。三个比值同时越过历史波动区间，才标记为「疑似刷量周」；单指标越线只记录不报警，能大幅减少误报。</p>
   </div>
@@ -1640,13 +1715,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📚</span><h3>四个已结案案例：根因与资金路径</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：有第 7、10 章基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>事件</th><th>损失（口径）</th><th>根因</th><th>事后</th></tr>
       <tr><td><b>Wormhole</b>（2022-02-02）</td><td>120,000 ETH（约 $320M，TRM Labs）</td><td>Solana 端签名校验可被伪造（未修补的 <b>load_instruction_at</b>）</td><td>Jump 补足 $320M；TRM 追踪约 93,750 WETH 流入单一以太坊地址</td></tr>
       <tr><td><b>Ronin</b>（2022-03-23）</td><td>约 $625M（173,600 ETH + 2,550 万 USDC，初始披露）</td><td>5/9 多签失守：4 把 Sky Mavis 密钥 + 1 把 Axie DAO 验证者密钥（2021-11 起的白名单后门未撤销），经失陷 RPC 节点利用</td><td>约 6 天后才被发现；OFAC 2022-04-14 制裁 Lazarus；挪威警方 2023-02 扣押 $5.84M</td></tr>
       <tr><td><b>Euler</b>（2023-03-13）</td><td>约 $197M（Chainalysis）</td><td>健康分（healthScore）检查缺失 → 闪电贷 + 自清算攻击</td><td>漏洞代码带病上线 8 个月（Omniscia 复盘）；攻击者 4 月中旬归还几乎全部资金并捐 100 ETH</td></tr>
       <tr><td><b>Curve</b>（2023-07-30）</td><td>约 $70M+（pETH/ETH ~$27M、alETH 池 ~$28M+、CRV/ETH ~$24.2M，Hacken）</td><td>Vyper 编译器 0.2.15 / 0.2.16 / 0.3.0 的 <b>@nonreentrant</b> 重入锁失效</td><td>Vyper 官方同日 16:44 UTC 确认；白帽与部分返还追回部分资金</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>四个案例覆盖四类根因：<b>跨链消息验证、密钥治理、业务逻辑检查缺失、工具链（编译器）</b>——复盘时先归类根因，再找同类协议自查。特别提示 Ronin 的教训不在密码学而在流程：给 Axie DAO 的免费验证者权限在合作结束后忘了撤销，攻击面从一次「合作」里长出来。</p>
     <p>发现滞后值得单独记住：Ronin 的攻击发生在 3 月 23 日，直到约 6 天后（3 月 29 日）有用户反映无法从桥提款 5,000 ETH 才暴露——监控缺位把一次本可止损的事件拖成了当时最大的盗窃之一。Euler 团队则展示了另一条路径：第一时间提供 100 万美元悬赏、配合执法施压，最终换来攻击者在链上谈判后归还几乎所有资金。</p>
     <blockquote class="xq">💬 <span class="who">安全研究员 samczsun（X，2022-02）：</span>"Wormhole didn't properly validate all input accounts, which allowed the attacker to spoof guardian signatures and mint 120,000 ETH on Solana."（Wormhole 未校验全部输入账户，攻击者得以伪造守护者签名、在 Solana 上凭空铸造 120,000 ETH。）——这是最早公开的技术拆解之一，也是「官方公告 + 研究员线程」双源复盘的典范。</blockquote>
@@ -1700,14 +1775,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">⛓️</span><h3>链上侧：行为不会说谎，但会沉默</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：动手查过指标定义的人</span></div></div>
     <p>给情绪降温，靠的是一组"行为侧"指标。第一个是 <b>MVRV（市值/已实现市值）</b>：Glassnode 指标文档将其定义为资产市值与已实现市值之比，其中已实现市值按每枚币<b>最后一次链上移动时的价格</b>计价，相当于全网代币的聚合成本参照。MVRV 高于 1 表示全网平均处于浮盈，低于 1 表示平均浮亏——它不预测方向，只回答"当前价格离持有者的成本区有多远"，是衡量"情绪把价格推离现实多远"的客观标尺。第二个是<b>资金费率</b>：永续合约多空双方定期互付的费用，用来把合约价格锚回现货；费率为正时多头付给空头。它读出的是杠杆头寸的拥挤方向——情绪数据说"大家都看涨"时，资金费率会告诉你这句话有多少已经变成真金白银的仓位。第三类是<b>交易所净流量与活跃地址</b>（本手册第 9、10 章已展开），用来看恐慌或亢奋有没有兑现成转账行为。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>指标</th><th>侧别</th><th>回答的问题</th><th>读法要点</th></tr>
       <tr><td>恐惧与贪婪指数</td><td>综合</td><td>市场读数偏恐惧还是贪婪</td><td>价格类成分占一半权重，引用须注明成分</td></tr>
       <tr><td>社媒讨论量</td><td>情绪侧</td><td>有多少人在谈论</td><td>只计文档数、不分正负，需防刷量</td></tr>
       <tr><td>MVRV</td><td>链上侧</td><td>全网平均浮盈还是浮亏</td><td>与自身历史区间比较，不做跨资产绝对值比较</td></tr>
       <tr><td>资金费率</td><td>衍生品侧</td><td>杠杆押注的拥挤方向</td><td>正费率=多头付空头；极端值提示仓位拥挤</td></tr>
       <tr><td>交易所净流量</td><td>链上侧</td><td>情绪有没有兑现成转账</td><td>先确认数据商对交易所地址的标注口径</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两个提醒：<b>链上数据也会被污染</b>——交易所内部钱包整理、自转账、批量归集都会扭曲"净流入"，解读前先弄清口径；<b>链上信号也会沉默</b>——窄幅横盘期多数行为指标退化为噪音，此时交叉验证的结论只能写"截至某日暂无行为证据"，而不是硬找一条出来。</p>
   </div>
 
@@ -1847,14 +1922,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>合规分析与执法分析：重叠与差异</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：考虑职业方向的人</span></div></div>
     <p>两者共用同一套底层技能——地址聚类、资金流图谱、混币与跨链桥识别、实体标注——但游戏规则不同。OFAC 在 2021 年 10 月发布的《虚拟货币行业制裁合规指引》明确：制裁义务对虚拟货币交易<b>与法币交易同等适用</b>，行业应建立风险为本（risk-based）的合规体系。这份指引也是理解"合规分析师在做什么"的最好入口。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>执法分析</th><th>合规分析</th></tr>
       <tr><td>目标</td><td>形成可在法庭使用的证据链</td><td>事前拦截风险、事后履行报告义务</td></tr>
       <tr><td>证明标准</td><td>刑事案件须排除合理怀疑</td><td>风险为本，按敞口分级处理</td></tr>
       <tr><td>权限来源</td><td>搜查令、传票等法定强制力</td><td>服务条款、名单筛选、自身风控政策</td></tr>
       <tr><td>典型产出</td><td>起诉书、扣押令、归因公告</td><td>可疑交易报告、地址封禁决策、风险报告</td></tr>
       <tr><td>披露节奏</td><td>判决/公告后大量公开</td><td>保密义务，不得向被调查方通风报信</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1950,7 +2025,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗣️</span><h3>不确定性措辞的规范：借一套成熟的标定语言</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：想提升可信度的人</span></div></div>
     <p>链上分析没有实验室，但气候科学早就面对过同样的问题——如何在无法做实验的领域统一表达不确定性。IPCC 给主笔作者的《不确定性处理指南》（2010）提供了两把尺子：<b>似然（likelihood）</b>用标定词汇对应概率区间，<b>置信（confidence）</b>由证据强度（有限/中等/坚实）与一致性（低/中/高）共同决定。直接借用这套词汇，可以让你的研报避免"大概率""必然"这类没有刻度的词。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>标定词汇</th><th>对应概率区间</th></tr>
       <tr><td>virtually certain（几乎确定）</td><td>99–100%</td></tr>
       <tr><td>very likely（很可能）</td><td>90–100%</td></tr>
@@ -1959,18 +2034,18 @@
       <tr><td>unlikely（不太可能）</td><td>0–33%</td></tr>
       <tr><td>very unlikely（很不可能）</td><td>0–10%</td></tr>
       <tr><td>exceptionally unlikely（极不可能）</td><td>0–1%</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>配套三条措辞红线：<b>其一</b>，链上数据只能证明"链上发生了什么"，证不了动机——把"巨鲸在囤币"改写成"少数大额地址出现净增持"（后者可回溯，前者是动机猜测）；<b>其二</b>，"数据与 X 一致"优于"数据证明了 X"，因为同一份链上数据常有多个兼容解释；<b>其三</b>，每份研报末尾附<b>局限清单</b>：口径污染点、样本期边界、被排除的替代解释。IPCC 还有个概念值得照搬——<b>traceable account（可追溯说明）</b>：重要结论要附一段"怎么走到这一步"的说明。这正与本章的溯源链呼应。</p>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>免费公开与付费深度的分层</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备变现的作者</span></div></div>
     <p>分层的目的不是"藏好内容"，而是让免费层替你证明能力、让付费层交付排他与深度。一个经过验证的分工是：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层次</th><th>放什么</th><th>为什么</th></tr>
       <tr><td>免费公开层</td><td>完整方法论、公开仪表盘、结论摘要、全部原始查询链接</td><td>可复核是公信力的来源；公开查询就是作品集</td></tr>
       <tr><td>付费深度层</td><td>更高频率更新、更长回溯期的专题、独有指标定义、答疑与定制</td><td>买的是时效、深度与你的持续维护，不是买"内幕"</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>定价自定，承诺自担</b>：各平台免费/付费档位的指标数量、分辨率、历史深度差异很大且频繁调整，动笔前查对应平台的定价页，本文不给具体价格以免过时。</li>
       <li><b>免费层不怕"教会读者"</b>：方法公开、数据公开，护城河是你的持续产出与口碑。</li>
@@ -1995,14 +2070,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎯</span><h3>图表选型：先问"读者要回答什么问题"</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>选图型不要从"这张图想用哪款模板"开始，而要从"读者需要从数据里看出什么关系"开始。金融时报（FT）图形团队设计的 <b>Visual Vocabulary</b> 正是按这个思路组织的——把 70 多种图型按"能最好地展示数据的哪个方面"分类，作为编辑部讨论图表时的共同语言。把它映射到链上场景，常用的就是五组：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>你的问题</th><th>图型</th><th>链上场景示例</th><th>要点</th></tr>
       <tr><td>趋势 / 随时间变化</td><td>折线图</td><td>TVL、活跃地址、新增地址的月度走势</td><td>位置编码，允许按需截断但要明示</td></tr>
       <tr><td>排名 / 量级</td><td>条形图</td><td>协议 TVL 排名、持仓地址余额 Top N</td><td>长度编码，基线必须为零</td></tr>
       <tr><td>分布</td><td>直方图 / 箱线图</td><td>持币量分布、单笔转账金额分布</td><td>看集中度与长尾，别只看均值</td></tr>
       <tr><td>关系 / 相关</td><td>散点图</td><td>MVRV 与价格、净流量与波动</td><td>只呈现联动，不做因果断言</td></tr>
       <tr><td>构成 / 部分整体</td><td>堆叠条形</td><td>链上活动按类型构成</td><td>类别少于五个才易读</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一条经验法则：条形图和柱状图的 Y 轴必须从零开始——读者默认"条的长度就是数值"；折线图编码的是位置而非长度，截断轴可以接受，但必须清楚标注。这不是风格偏好，是有实验证据支撑的规范，本章最后一节展开。</p>
   </div>
 
@@ -2092,13 +2167,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>四条路径与定价锚点</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：有第 19–20 章产出的人</span></div></div>
     <p>四条路径没有先后，但现金流节奏完全不同：<b>研报</b>与<b>社群</b>吃「持续输出」，收入滞后于声誉；<b>数据服务</b>吃「手艺复用」，一单是一单；<b>尽调委托</b>吃「信誉与证据链」，单价最高、频率最低。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>典型形态</th><th>核心门槛</th><th>时间投入</th><th>已公开的定价 / 收入锚点</th></tr>
       <tr><td><b>研报</b></td><td>公生长文、付费订阅、机构约稿</td><td>方法论 + 写作，收入滞后 6–12 个月</td><td>每周 5–10 小时</td><td>Messari 全职研究分析师约 $76k–133k/年（Glassdoor，15 份样本口径）；Messari Hub 曾以「按篇计酬 bounty」招募外部分析师；其研究业务 2025 年起并入 Blockworks</td></tr>
       <tr><td><b>社群</b></td><td>付费群、Newsletter、私享简报</td><td>长期在线的信任维护，回复即服务</td><td>每周 10 小时以上</td><td>定价高度分散，<b>暂无公开统计</b>（检索过主流数据平台订阅页与行业薪酬页，未见系统性社群定价研究）</td></tr>
       <tr><td><b>数据服务</b></td><td>仪表盘定制、SQL/API 交付、数据维护</td><td>SQL 与数据建模，见第 6 章</td><td>单件 10–40 小时</td><td>工具零售价锚点：Nansen 检索到 $149/月起（第三方比价页口径，以官方实时页为准）；Dune 免费层每月 2,500 credits 起步</td></tr>
       <tr><td><b>尽调委托</b></td><td>事件追踪、资金路径核查、尽调 memo</td><td>证据链功夫 + 可被引用的公开记录</td><td>单案数周</td><td>荷兰财政信息与调查局（FIOD）在 ZKasino 案中扣押逾 €11M 并逮捕嫌疑人，TRM Labs 声明协助了调查——执法与律所是这类委托的主要买方</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>雇佣型收入的三个实锚：加密公司分析师岗在招薪资区间</h4>
       <div class="hbar-row"><span>Integra · 数据分析师</span><div class="hbar-track"><div class="hbar-fill" style="width:36%"></div></div><span class="hbar-val">$72k–84k</span></div>
@@ -2228,13 +2303,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🌐</span><h3>中英文社区的发声策略</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：双语写作者</span></div></div>
     <p>两个社区的语言、节奏与信任机制都不同，同一份分析需要两种包装。中文社区已有成熟的 KOL 传播链（第三方榜单在持续给中文加密 KOL 排序），英文社区则更看重可点开的公开记录。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>留存性</th><th>可核验性</th><th>上手门槛</th><th>常见节奏</th></tr>
       <tr><td><b>X（英文 CT）</b></td><td>按时间沉底，难检索</td><td>可附链接快照</td><td>低</td><td>日更短帖 + 周更 thread</td></tr>
       <tr><td><b>Newsletter（Substack / Mirror）</b></td><td>好检索、可归档</td><td>高（存档完整）</td><td>中</td><td>周更 / 双周更</td></tr>
       <tr><td><b>微信公众号</b></td><td>平台内检索弱</td><td>中（原创声明 + 阅读量）</td><td>低</td><td>周更长文</td></tr>
       <tr><td><b>Dune 个人主页</b></td><td>长期在线</td><td>极高（查询可复现）</td><td>中</td><td>跟随分析产出</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>英文策略：</b>短 thread 引流，完整版放 newsletter；Dune 查询链接是硬通货；认真回复提问比多发帖子涨信誉更快。</li>
       <li><b>中文策略：</b>长文 + 图表 + 口径说明；私域转发（群、即刻）决定首轮传播；每个数据标检索日期，避免数据过期后被动。</li>
@@ -2268,13 +2343,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>四个越界动作与已公开案例</h3><div class="badges"><span class="badge r5">难度 ★★★★★</span><span class="badge">适合：接委托之前必读</span></div></div>
     <p>讲边界不讲抽象原则，只讲执法机构已经公示过的案例——每一条都能点开原文核对。注意口径：以下金额均为执法机构公告中的指控或和解数字，不是法院终审判决的赔付实付额。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>越界动作</th><th>对应规则（口径）</th><th>已公开案例</th><th>案例后果</th></tr>
       <tr><td><b>内幕信息交易</b></td><td>反欺诈条款（美国）；MiCA 第 89 条内幕交易禁令（欧盟）</td><td>SEC v. Ishan Wahi（2022，Coinbase 前产品经理泄露上币信息）；US v. Chastain（2022 起诉，OpenSea 前产品经理，NFT 内幕首案）</td><td>Wahi 案指控获利逾 $1.1M；Chastain 案 2023-08 判 3 个月监禁、没收 15.98 ETH——2025-07 定罪又被上诉法院推翻（见时间线）</td></tr>
       <tr><td><b>有偿喊单不披露</b></td><td>SEC 反 touting 规则：有偿推广须披露报酬</td><td>SEC v. Kim Kardashian（2022）：收 $250,000 发布 EMAX 帖子未披露</td><td>合计支付 $1.26M（退还 $250k 报酬 + 利息 + 罚金），并承诺不再推广加密资产证券</td></tr>
       <tr><td><b>配合市场操纵</b></td><td>市场操纵禁令（证券与加密资产均有对应条款）</td><td>US v. Constantinescu 等（2022-12，八名「荐股」网红，Twitter/Discord 喊单拉抬后自己出货——虽为美股案例，社交平台操纵结构与加密社区常见剧本相同）</td><td>刑事指控：$100M 证券欺诈与洗钱</td></tr>
       <tr><td><b>泄露委托方信息</b></td><td>合同保密义务；委托中获知的未公开信息即内幕信息（MNPI）</td><td>暂无集中公开统计（检索过 SEC、DOJ 公告库，未见针对独立分析师泄密的批量执法数据）</td><td>违约责任 + 公开记录归零——这行的复购只认「嘴严」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>「虚拟货币相关业务活动属于非法金融活动。」——《关于进一步防范和处置虚拟货币等相关风险的通知》（银发〔2026〕42 号，中国人民银行等八部门，2026-02-06 发布，中国证监会官网全文）。该文件同时废止了 2021 年十部门「九二四通知」。</blockquote>
   </div>
 
@@ -2368,13 +2443,13 @@
     <div class="card-head"><span class="icon">🗓️</span><h3>四周训练表</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：完全新手</span></div></div>
     <p>四周分别对应全书的四个部分：概念与工具（第一部分）、SQL 与交易解读（第 6、7 章）、画像与追踪（第 8–10 章）、产出与发布（第 19–20 章）。顺序刻意先「读懂」再「查库」——先在区块浏览器里看懂交易，SQL 才有对照物。</p>
     <p><b>每天的 1–2 小时这样拆：</b>20 分钟输入（读一章或一篇官方文档）、40 分钟动手（写查询或读交易）、收尾 5 分钟写一句「今天搞懂了什么」。30 天里允许缺勤 4 天，但缺勤次日只做「断点复盘」，不补进度。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周次</th><th>主题与核心动作</th><th>本周产出物</th><th>自评标准</th></tr>
       <tr><td><b>第 1 周</b><br>概念与工具</td><td>注册 Etherscan 与 Dune；读懂一笔普通转账（from/to/gas/事件日志，第 2、7 章）；读 Dune 引擎说明（DuneSQL 为 Trino 分支，免费层每月 2,500 credits、最多 3 个并发查询）</td><td>跑通 3 条现成查询 + 手写解读 1 笔真实交易</td><td>能向一个没接触过的朋友讲清这笔交易在做什么</td></tr>
       <tr><td><b>第 2 周</b><br>SQL 与交易解读</td><td>每天 1 条 DuneSQL（SELECT → WHERE → GROUP BY → JOIN）；用 Etherscan API（免费层 5 次/秒、10 万次/天）拉 10 笔交易与查询结果对照</td><td>一张「某协议每日交易量」查询图</td><td>不看教程能独立写出一条带聚合的查询</td></tr>
       <tr><td><b>第 3 周</b><br>画像与追踪</td><td>地址标签与实体归因方法（第 8–10 章）；用 BigQuery 公共数据集（比特币、以太坊等）跑一次离线分析</td><td>一个地址的行为小画像（资金来源、交互合约、活跃时段）</td><td>对「这是交易所热钱包还是个人钱包」给出证据而不是猜测</td></tr>
       <tr><td><b>第 4 周</b><br>公开报告发布</td><td>把第 2、3 周产出整合成仪表盘 + 800 字复盘（第 19–20 章结构）；发布到 Dune，转发至 X 或公众号</td><td>第一份带查询链接的公开报告</td><td>有陌生人能看懂并提问——收到提问就算达标</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>四周计划的隐藏目标不是「学会」，而是「留下痕迹」：第 4 周结束时，你的 Dune 主页应该有 4–6 个公开查询、一份带口径说明的报告——这就是第 21 章漏斗的「公开仪表盘」层，也是第 22 章三层记录的第一层。</p>
     <div class="chart">
       <h4>30 天节奏：每周一个交付物</h4>
@@ -2411,13 +2486,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>免费层配额与自评细则</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：预算为零的人</span></div></div>
     <p>入门期的每一步都有免费路径——配额以 2026-10-31 检索到的官方口径为准，用前再核一遍。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>免费额度（检索 2026-10-31）</th><th>用在第几周</th></tr>
       <tr><td><b>Dune</b></td><td>每月 2,500 credits；免费层最多 3 个并发查询；查询引擎 DuneSQL 是 Trino 的分支</td><td>第 1–4 周（主战场）</td></tr>
       <tr><td><b>Etherscan API</b></td><td>免费层 5 次/秒、每天 10 万次调用</td><td>第 2 周</td></tr>
       <tr><td><b>Google BigQuery</b></td><td>比特币、以太坊等公共链上数据集免费查询；沙盒提供免费查询额度（约 1 TB/月，以官方文档为准）</td><td>第 3 周</td></tr>
       <tr><td><b>Flipside</b></td><td>其 Studio 平台已于 2025-07-01 关停，官方引导社区迁移至 Dune——老教程中的 Flipside 路径需替换</td><td>替代与补充</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>「Users receive 2,500 free credits each month…On the Free plan, only 3 queries can run simultaneously.」（免费用户每月 2,500 个 credits，免费层同时只能跑 3 个查询。）——Dune 官方博客《Learning DuneSQL and Our Engines》。</blockquote>
     <ul>
       <li><b>自评不看感觉，看交付：</b>每周产出物要么是链接（查询、仪表盘、帖子），要么是文件（复盘稿）；两者都没有，就当这周没学。</li>
@@ -2510,10 +2585,47 @@ var KEY='链上数据分析手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2532,7 +2644,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E5%85%AC%E5%BC%80%E4%BF%A1%E6%81%AF%E8%B0%83%E7%A0%94%E6%9C%AF.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="24 章深度拆解：只用公开、合法的渠道，把一件事查清楚并卖出价钱。每章由独立研究员实时检索写成——政府与司法公开数据、平台官方文档、真实查询路径与案例复盘。四大板块：基础与边界、政府与公共数据、网络与数字足迹、AI 增强与产出。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《公开信息调研术》 · 24 章深度版 · 2026-10","alternateName":"公开信息调研术","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E5%85%AC%E5%BC%80%E4%BF%A1%E6%81%AF%E8%B0%83%E7%A0%94%E6%9C%AF.html","image":"https://deepdive-press.github.io/handbooks/covers/%E5%85%AC%E5%BC%80%E4%BF%A1%E6%81%AF%E8%B0%83%E7%A0%94%E6%9C%AF.webp","abstract":"24 章深度拆解：只用公开、合法的渠道，把一件事查清楚并卖出价钱。每章由独立研究员实时检索写成——政府与司法公开数据、平台官方文档、真实查询路径与案例复盘。四大板块：基础与边界、政府与公共数据、网络与数字足迹、AI 增强与产出。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"24 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a> · <a href="一人公司财务与合规手册.html">《一人公司手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分基础与边界解决「会不会查、敢不敢查」——信息源地图、法律红线、信源可信度分级；第二部分政府与公共数据是中文世界最被低估的富矿：企业征信、裁判文书、知识产权、招投标、处罚名单、统计数据；第三部分网络与数字足迹覆盖域名、归档、社媒、学术、招聘与元数据；第四部分 AI 增强与产出把调研变成可交付的成品——AI 工作流、交叉验证、时间线、报告写法与变现路径。所有渠道均以官方公开来源为准，动手前请核对当期规则。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E5%85%AC%E5%BC%80%E4%BF%A1%E6%81%AF%E8%B0%83%E7%A0%94%E6%9C%AF_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>6.9 MB</i></a><a class="dl" href="%E5%85%AC%E5%BC%80%E4%BF%A1%E6%81%AF%E8%B0%83%E7%A0%94%E6%9C%AF_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>6.8 MB</i></a><a class="dl" href="%E5%85%AC%E5%BC%80%E4%BF%A1%E6%81%AF%E8%B0%83%E7%A0%94%E6%9C%AF_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>296 KB</i></a><a class="dl" href="%E5%85%AC%E5%BC%80%E4%BF%A1%E6%81%AF%E8%B0%83%E7%A0%94%E6%9C%AF_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>54 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E8%B0%83%E7%A0%94%E6%9C%AF_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>5.5 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分基础与边界解决「会不会查、敢不敢查」——信息源地图、法律红线、信源可信度分级；第二部分政府与公共数据是中文世界最被低估的富矿：企业征信、裁判文书、知识产权、招投标、处罚名单、统计数据；第三部分网络与数字足迹覆盖域名、归档、社媒、学术、招聘与元数据；第四部分 AI 增强与产出把调研变成可交付的成品——AI 工作流、交叉验证、时间线、报告写法与变现路径。所有渠道均以官方公开来源为准，动手前请核对当期规则。</div>
   <div class="stats">
     <div class="stat p"><div class="num">24</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 方法 → 数据 → 产出</div></div>
@@ -416,12 +491,12 @@
       <div class="cap">图注：作者整理 · 各层级渠道详见第02章信息源地图 · 检索日期2026-10-31</div>
     </div>
     <p>三个场景共用同一条流程，差别只在“首查的层级”和“产出物的形态”：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>场景</th><th>要回答的决策问题</th><th>首查层级</th><th>核心产出物</th><th>最常见的坑</th></tr>
       <tr><td>选合作方</td><td>值不值得签、怎么设条款</td><td>第2层 企业登记</td><td>风险清单＋合同条款</td><td>只看对方提供的材料，不回官方系统核对</td></tr>
       <tr><td>看雇主</td><td>要不要入职</td><td>第2层＋第1层</td><td>提问清单＋风险清单</td><td>把职场社区的抱怨或吹捧当成事实</td></tr>
       <tr><td>写深度稿</td><td>事实是否成立</td><td>第3-4层 统计与一手文件</td><td>证据链表＋置信度</td><td>引用转述来源，原文没有读过</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -468,7 +543,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>七层横向对比与使用三原则</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>代表渠道</th><th>可靠性</th><th>更新频率</th><th>获取成本</th></tr>
       <tr><td>1 政府与司法</td><td>flk.npc.gov.cn；wenshu.court.gov.cn；zxgk.court.gov.cn</td><td>高（原件）</td><td>法规即时公布；文书持续增量</td><td>免费</td></tr>
       <tr><td>2 企业登记与信用</td><td>gsxt.gov.cn；creditchina.gov.cn；cninfo.com.cn</td><td>高（官方公示）</td><td>登记即时；年报按年度</td><td>免费</td></tr>
@@ -477,7 +552,7 @@
       <tr><td>5 传统媒体</td><td>新华社、财新、澎湃等</td><td>中（二手）</td><td>日常</td><td>部分付费</td></tr>
       <tr><td>6 社媒与自媒体</td><td>微博、公众号、知乎等</td><td>低（噪声大）</td><td>实时</td><td>免费</td></tr>
       <tr><td>7 海外源</td><td>sec.gov EDGAR；wipo.int</td><td>高</td><td>按披露周期</td><td>免费</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>原则一：商业聚合平台当“索引”，不当“证据”。</b>主流企业信息查询平台的官网声明其基础数据正来自国家企业信用信息公示系统、裁判文书网、执行信息公开网等官方渠道；它们胜在聚合与变更提醒，但存在同步延迟。签约、诉讼等关键决策，回到官方系统核对原始记录。</p>
     <p><b>原则二：先上后下，自下而上倒查。</b>正向查：先第1—2层确认主体与风险，再第3—4层确认行业与技术，最后用第5—6层补细节；反向查：社媒看到爆料，倒着回到上面几层找原件核实，核实不到就标注“未经证实”。举例：社媒传“某公司资金链断裂”，倒查动作是——执行信息公开网看是否新增收案，公示系统看是否新增股权出质或经营异常，巨潮资讯网看有无澄清公告；三处都干净，就在记录里写“社媒说法，官方渠道未见印证”，而不是跟着转发。</p>
     <p><b>原则三：每层留痕。</b>记录获取日期与URL（模板见第04章）；各平台界面与数据覆盖会改版，本章所述以2026年10月31日检索当日为准，使用时以官方当期页面为准。</p>
@@ -517,12 +592,12 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🚧</span><h3>三个危险动作，与发现线索后的正确做法</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有人必读</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>危险动作</th><th>为什么越界</th><th>公开判例/依据</th></tr>
       <tr><td>爬取需登录、付费或突破技术措施才能看的内容</td><td>绕过访问控制获取数据，可能构成不正当竞争乃至刑事犯罪</td><td>新浪微博诉脉脉案二审（(2016)京73民终588号，2016年12月）：确立“用户授权＋平台授权＋用户再授权”三重授权原则，判停止抓取并赔偿200万元及合理费用20.9万余元；《刑法》第285条（非法获取计算机信息系统数据罪）</td></tr>
       <tr><td>购买“内部数据”“名单”</td><td>非法获取公民个人信息，买与卖同样入罪</td><td>最高法2026年典型案例：黄某某等人租用手机号收验证码、伪造证件图片绕过“学信网”实名认证，下载学历备案表倒卖牟利约30万元，被判三年八个月至八个月不等</td></tr>
       <tr><td>追踪特定个人的行踪、挖掘其关系网（含“开盒”）</td><td>行踪轨迹信息位列最敏感一档，50条即可入罪</td><td>法释〔2017〕10号第五条；最高法2026年典型案例：“社工库”案主犯获刑七年</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>发现违法线索怎么办？</b>不自行追查、不以曝制曝。你的动作是：①保存线索（URL、截图、时间）；②向主管部门举报——网络违法与不良信息向中央网信办违法和不良信息举报中心（12377.cn，电话12377）；消费与市场类线索向全国12315平台；涉嫌犯罪的向公安机关反映或通过公安部网络违法犯罪举报网站提交；③保留证据原件，配合调查。你的义务是<b>移交线索</b>，不是当侦探。</p>
     <p><b>保护自己</b>：如果你自己的信息被泄露或被“开盒”，同样走这三步——平台投诉、向12377举报、必要时报警，并保存证据。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>最高法在上述典型案例通报中强调“重拳出击，斩断个人信息泄露源头”，全链条惩治“内鬼”与“开盒”犯罪（检索日期2026-10-31）。对普通调研者的提醒是：信息的每一次转手都可能构成“提供”——你以为的顺手转发一份名单，在法律上可能是犯罪链条中的一环。</blockquote>
@@ -594,7 +669,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📒</span><h3>记账、验证与证伪</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p><b>记录习惯：每条信息记七个字段</b>（见表4-1）。网页会改版、公告会下线，获取日期与来源层级是日后复核的唯一线索；关键证据顺手做离线备份或快照。这份日志本身就是你调研报告的附录。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>字段</th><th>填写要点</th><th>示例（真实记录）</th></tr>
       <tr><td>编号</td><td>顺序流水号</td><td>E-03</td></tr>
       <tr><td>信息内容</td><td>只记事实，不加评论</td><td>2025年统计公报：全年GDP初步核算1,401,879亿元、比上年增长5.0%</td></tr>
@@ -603,7 +678,7 @@
       <tr><td>来源层级</td><td>对应第02章七层</td><td>第3层 官方统计</td></tr>
       <tr><td>可信度</td><td>高／中／低＋理由</td><td>高——官方一手，公报注明发布日期2026-02-28</td></tr>
       <tr><td>用途</td><td>支撑哪条结论</td><td>结论1：宏观增速判断</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>验证三条规则</b>：①单一来源不下结论；②两个来源必须“独立”——两家媒体转载同一篇通稿，不算两个来源；③一手优先：法规看国家法律法规数据库原文、判决看裁判文书、数据看统计公报，媒体与平台转述只当索引。</p>
     <p><b>先假设再证伪。</b>心理学家沃森1960年的“2-4-6”实验中，受试者要根据三个数字猜出背后的规则，29人中只有6人在第一次尝试就猜中（正确规则是“任意三个递增的数字”）——大多数人只提交能验证自己假设（如“偶数递增”）的例子，很少提交可能推翻它的例子（如3、4、5）。Nickerson在1998年的经典综述中把确认偏误定义为“以偏向既有信念、预期或假设的方式去寻找或解读证据”。落到操作上是三条对策：①给每个子问题配一个“反方检索词”（查合作方时同时搜“公司名＋投诉”“公司名＋被执行”）；②换层级检索（回到第02章七层地图），别在同一个信息层里打转；③结论只写置信度（高／中／低），不写“绝对”，并保留盲区清单。</p>
     <blockquote class="xq">💬 <span class="who">可借鉴的标准：</span>国际事实核查网（IFCN）对核查机构提出的五项准则中，“来源透明”“方法透明”“公开更正”三项同样适用于个人调研：写清信息从哪来、怎么核对的、错了在哪里更正（转述自 IFCN Code of Principles，检索日期2026-10-31）。国内可参考的实践包括中央网信办主管的中国互联网联合辟谣平台（piyao.org.cn，2018年8月上线）与澎湃新闻“澎湃明查”核查项目（factpaper.cn，2021年9月上线）。</blockquote>
@@ -684,14 +759,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏷️</span><h3>五级标签法：给每个信源发一张「身份证」</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：零基础</span></div></div>
     <p>分级不能靠感觉，要靠标签。给你一个最简五级制，调研中每条信息先贴标签再使用——写报告时，结论的「硬度」必须与所引信源的级别匹配：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>级别</th><th>典型来源</th><th>能用来做什么</th><th>不能做什么</th></tr>
       <tr><td><b>A1 官方一手</b></td><td>部委公告原文、判决书、企业年报、监管处罚决定书</td><td>直接作为事实依据，注明文号与日期</td><td>不能替你做推断，原文没写的不算</td></tr>
       <tr><td><b>A2 权威转载</b></td><td>新华社、人民日报等稿源单位的署名报道，或官方平台转载</td><td>作为事实依据，同时标注出处</td><td>重要数字仍建议回溯 A1 原文核对</td></tr>
       <tr><td><b>B1 专业原创</b></td><td>财经/行业专业媒体的署名调查报道</td><td>作为重要线索与背景</td><td>关键结论需一条 A 级或另一条独立 B 级佐证</td></tr>
       <tr><td><b>B2 一般转载</b></td><td>普通网站的转载稿、自媒体整理</td><td>只作线索，帮你找到源头</td><td>不能直接作为结论依据</td></tr>
       <tr><td><b>C 匿名演绎</b></td><td>匿名帖、聊天记录截图、来源不明的「内部消息」</td><td>提示风险方向</td><td>任何情况下不单独成结论</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>白名单技巧：</b>判断一个网站有没有新闻转载资质，可对照国家网信办发布的《互联网新闻信息稿源单位名单》——2021 版涵盖 1358 家稿源单位并实行「有进有出」动态管理，此后持续更新（2025 年 7 月又公布了截至 2025 年 6 月的新版名单），以中国网信网当期页面为准。</li>
       <li>《互联网新闻信息服务管理规定》（国家互联网信息办公室令第 1 号，2017 年 6 月 1 日施行）要求转载新闻信息注明来源、不得歪曲篡改——反过来说，看到不注来源、篡改标题的转载稿，本身就是降级信号。</li>
@@ -881,7 +956,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧩</span><h3>第三方平台怎么用才加分：互补，而非替代</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>天眼查、企查查、启信宝等是依法备案的企业征信机构，官网口径显示其数据主要整合自国家企业信用信息公示系统、中国裁判文书网等公开渠道。它们的价值在于把分散在各官方渠道的数据拼到一张页面上，并提供检索与提醒功能；但数据整合存在更新滞后与口径差异的可能，做正式判断时应回到官方系统核对。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>官方公示系统</th><th>第三方商业平台</th></tr>
       <tr><td><b>数据效力</b></td><td><b>法定公示渠道，作判断以此为准</b></td><td>整合加工，可能有滞后与差异</td></tr>
       <tr><td>费用</td><td>免费</td><td>基础免费，深度功能多需会员</td></tr>
@@ -889,7 +964,7 @@
       <tr><td>跨渠道整合</td><td>登记/年报/处罚等登记管理信息</td><td>叠加司法、知识产权、招聘、舆情等</td></tr>
       <tr><td>监控提醒</td><td>无</td><td>变更推送、风险提醒、批量监控</td></tr>
       <tr><td>适用场景</td><td>签约、尽调等正式判断的最终依据</td><td>日常初筛、持续跟踪、线索发现</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>推荐工作流：</b>第三方平台做初筛和穿透（B2 线索级），官方公示系统做逐项确认（A1 证据级）——两条腿走路，顺序不能反。</li>
       <li><b>顺手核资质：</b>使用第三方平台前，可查其是否具有企业征信业务经营备案，并把「以官方公示系统为准」写进你自己的调研习惯。</li>
@@ -962,14 +1037,14 @@
       <li><b>限制消费令：</b>被限消者不得实施高消费及非生活工作必需的消费行为——乘坐飞机、高铁一等座，入住星级酒店，购买不动产，子女就读高收费私立学校等。法定代表人被限消，公司主要负责人出行的便利会直接受限，这常被合作方视为经营风险的强信号。</li>
       <li><b>终本案件：</b>「终结本次执行程序」意味着法院暂未发现可供执行的财产——赢了官司也未必拿得到钱，对判断「和它做生意的回款风险」极有参考价值。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>失信被执行人名单</th><th>限制消费令</th></tr>
       <tr><td>性质</td><td>信用惩戒（进名单库向社会公布）</td><td>消费行为限制（个别签发）</td></tr>
       <tr><td>主要依据</td><td>法释〔2017〕7 号</td><td>民事诉讼法及最高法相关规定</td></tr>
       <tr><td>典型触发</td><td>有能力而拒不履行、转移财产规避执行、违反财产报告制度等</td><td>未按执行通知书指定的期间履行给付义务</td></tr>
       <tr><td>期限</td><td>一般二年，严重可延长一至三年</td><td>履行完毕方可解除</td></tr>
       <tr><td>查询入口</td><td>执行信息公开网「失信被执行人」</td><td>执行信息公开网「限制消费人员」</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1047,13 +1122,13 @@
       <div class="cap">图注：专利有效量为累计存量口径 · 来源：国家知识产权局《2024年1-12月知识产权主要统计数据》（2025年1月发布）；发明专利数据另见国家统计局2024年统计公报 · 检索日期 2026-10-31</div>
     </div>
     <p>截至 2024 年底，全国发明专利有效量 568.9 万件（同比增长 14.0%），其中企业拥有 350.6 万件、占国内总量的 73.7%；2024 年全年发明专利授权 104.5 万件。落到"看公司"上，建议三个信号叠加：一看<b>发明专利占比</b>（质量结构）；二看<b>维持年限</b>——要年年缴年费才维持得住的专利才是资产；三看<b>权利人归属</b>——以公司名义持有的专利组合，比一摞登记在个人名下的实用新型更能说明技术沉淀在公司。最后是边界：知产数据证明"有布局、在投入"，证明不了"能落地、卖得动"。把专利结构放到第 10 章的中标记录、第 12 章的行业统计里交叉验证，画像才完整。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>指标</th><th>数值</th><th>口径与来源</th></tr>
       <tr><td>发明专利有效量</td><td>568.9 万件（+14.0%）</td><td>截至 2024 年底 · 国家知识产权局统计</td></tr>
       <tr><td>2024 年发明专利授权量</td><td>104.5 万件（+13.5%）</td><td>2024 年全年 · 2024 年统计公报</td></tr>
       <tr><td>企业拥有有效发明专利</td><td>350.6 万件（占国内 73.7%）</td><td>截至 2024 年底 · 国家知识产权局统计</td></tr>
       <tr><td>软件著作权登记量</td><td>282.7 万件（+13.31%）</td><td>2024 年全年 · 国家版权局公告</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -1125,12 +1200,12 @@
       </svg>
       <div class="cap">图注：金额为 2023 年全年口径，总计 33929.6 亿元 · 来源：财政部国库司《2023年全国政府采购简要情况》（2024年9月发布） · 检索日期 2026-10-31</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>年份</th><th>全国政府采购规模（亿元）</th><th>备注</th></tr>
       <tr><td>2022</td><td>34,993.1</td><td rowspan="3">三年规模均超 3 万亿元，逐年微降；2023 年授予中小企业 25,239.8 亿元、占 74.4%。来源：财政部国库司历年《全国政府采购简要情况》，检索日期 2026-10-31</td></tr>
       <tr><td>2023</td><td>33,929.6</td></tr>
       <tr><td>2024</td><td>33,750.43</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -1186,14 +1261,14 @@
       </svg>
       <div class="cap">图注：查询路径结构图（未标注金额数据） · 来源：各平台官方页面，检索日期 2026-10-31 · 两张统一平台均需登录与验证，站点偶发不稳请错峰访问</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>名单 / 信息</th><th>主管机关</th><th>典型触发情形</th><th>在哪查</th></tr>
       <tr><td>经营异常名录</td><td>市场监管部门</td><td>未按期年报、住所无法联系等</td><td>gsxt.gov.cn</td></tr>
       <tr><td>严重违法失信名单</td><td>市场监管部门</td><td>性质恶劣、情节严重且受较重行政处罚</td><td>gsxt.gov.cn</td></tr>
       <tr><td>重大税收违法失信主体</td><td>税务机关</td><td>偷税、虚开发票、逃避追缴欠税等</td><td>税务局公示栏、信用中国</td></tr>
       <tr><td>环境行政处罚</td><td>生态环境部门</td><td>依各地公开范围，按月列决定书</td><td>地方生态环境局官网、信用中国</td></tr>
       <tr><td>网络与数据类处罚通报</td><td>网信部门</td><td>违反网络安全法、数据安全法、个人信息保护法</td><td>网信部门官网通报</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1274,14 +1349,14 @@
       <div class="hbar-row"><span>其他多数服务业</span><div class="hbar-track"><div class="hbar-fill" style="width:25%"></div></div><span class="hbar-val">500 万</span></div>
       <div class="cap">图注：达到门槛才计入"规模以上"统计 · 来源：国家统计局"四上"企业认定标准（经检索核实） · 检索日期 2026-10-31</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>来源</th><th>能查到什么</th><th>入口 / 发布节奏</th></tr>
       <tr><td>国家数据平台</td><td>月度 / 季度 / 年度 / 普查 / 地区 / 国际数据</td><td>data.stats.gov.cn（需浏览器访问）</td></tr>
       <tr><td>国民经济和社会发展统计公报</td><td>年度国民经济综合框架数据</td><td>stats.gov.cn，每年 2 月底发布</td></tr>
       <tr><td>中国统计年鉴</td><td>历史序列与细分表</td><td>stats.gov.cn 在线免费查阅（至 2025 年卷）</td></tr>
       <tr><td>部委统计栏目</td><td>行业细分数据（如软件业收入）</td><td>各部委官网，按月 / 季更新</td></tr>
       <tr><td>普查公报</td><td>全国性全量摸底数据</td><td>stats.gov.cn 普查专栏，逢普查年份</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -1359,13 +1434,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>渠道速查：查什么、去哪查、卡在哪</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>典型可查字段</th><th>主要限制</th></tr>
       <tr><td>lookup.icann.org（ICANN 官方）</td><td>注册商、创建/到期日期、域名状态、DNS</td><td>注册人个人信息多显示 REDACTED FOR PRIVACY</td></tr>
       <tr><td>webwhois.cnnic.cn（CNNIC 官方）</td><td>.cn 域名、主机、联系人信息</td><td>2026 年 4 月起隐私保护免费，注册人信息默认隐藏</td></tr>
       <tr><td>beian.miit.gov.cn（工信部备案）</td><td>主办单位名称、性质、备案号、审核时间</td><td>需验证码、频率受限，一次一查</td></tr>
       <tr><td>beian.mps.gov.cn（公安备案）</td><td>网站名称、域名、联网备案号</td><td>并非所有网站都办理了公安备案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>各平台界面与数据覆盖范围以检索当日（2026-10-31）为准，请以官方当期页面为准。</p>
   </div>
 
@@ -1432,14 +1507,14 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>两个归档工具速查</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>Wayback Machine</th><th>archive.today</th></tr>
       <tr><td>运营方</td><td>Internet Archive（非营利，1996 年起存档）</td><td>私人运营（2012 年上线）</td></tr>
       <tr><td>保存方式</td><td>自动抓取＋手动 Save Page Now</td><td>手动提交，保存静态快照</td></tr>
       <tr><td>查旧版本</td><td>时间轴浏览历年多次快照</td><td>同一页面多次快照记录</td></tr>
       <tr><td>JS 页面还原</td><td>部分复杂页面还原有限</td><td>对重 JS 页面支持更好</td></tr>
       <tr><td>入口</td><td>web.archive.org</td><td>archive.ph 等多个镜像域名</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两个服务的可用性与覆盖范围随时间变化，以检索当日（2026-10-31）实际访问为准。</p>
   </div>
 
@@ -1511,13 +1586,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>主要平台的官方认证形态</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>官方认证形态</th><th>可核验的公示信息</th></tr>
       <tr><td>微博</td><td>蓝 V：企业/机构/媒体/政府/校园/公益等分类</td><td>认证主体；账号 IP 属地</td></tr>
       <tr><td>抖音</td><td>企业号：营业执照＋对公打款验证或真人审核</td><td>企业号主体与标识；账号 IP 属地</td></tr>
       <tr><td>小红书</td><td>专业号：主体资质审核（个体工商户/企业）</td><td>专业号标识；账号 IP 属地</td></tr>
       <tr><td>公众账号（各平台通用）</td><td>——</td><td>依规展示运营主体、注册运营地址、内容类别、统一社会信用代码</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>认证规则与界面随时间调整，以检索当日（2026-10-31）各平台官方页面为准。</p>
   </div>
 
@@ -1589,14 +1664,14 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>文献入口速查</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>入口</th><th>覆盖范围</th><th>费用</th><th>定位</th></tr>
       <tr><td>国家哲学社会科学文献中心 ncpssd.org</td><td>中外文社科期刊、古籍、集刊等</td><td>免费（实名注册）</td><td>社科全文首选</td></tr>
       <tr><td>中国知网 / 万方 / 维普</td><td>中文期刊、学位、会议论文</td><td>机构订阅为主</td><td>中文全领域，三库互补</td></tr>
       <tr><td>Google Scholar</td><td>跨库、跨语言学术文献</td><td>免费</td><td>全局检索与引用追踪</td></tr>
       <tr><td>PubMed</td><td>生物医学文献</td><td>免费</td><td>生医入口，部分链接 PMC 免费全文</td></tr>
       <tr><td>arXiv / bioRxiv / medRxiv</td><td>物理、数学、计算机、生物、医学预印本</td><td>免费</td><td>前沿时效，未经同行评审</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>各数据库收录范围与权限政策以检索当日（2026-10-31）官方页面为准。</p>
   </div>
 
@@ -1664,13 +1739,13 @@
       </svg>
       <div class="cap">图注：示意流程，无统计数字 · 依据《企业信息公示暂行条例》第十条（股权变更信息 20 个工作日内公示）与公示系统/巨潮资讯网公开栏目绘制 · 检索日期 2026-10-31。</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>看什么</th><th>权威性</th><th>主要注意点</th></tr>
       <tr><td>工商公示系统（gsxt.gov.cn）</td><td>股东及出资、股权变更、行政处罚、年报从业人数</td><td>官方登记，最高</td><td>变更信息有最长 20 个工作日的公示时滞；财务数据企业可选拟不公开</td></tr>
       <tr><td>巨潮资讯网等信披平台</td><td>上市公司公告、定期报告、问询函</td><td>法定信息披露，最高</td><td>仅覆盖挂牌/上市公司主体</td></tr>
       <tr><td>招聘平台</td><td>业务方向、技术栈、团队规模趋势</td><td>公司自述，中低</td><td>18%–22% 岗位可能是"幽灵岗位"，时点数据波动大</td></tr>
       <tr><td>商业查询平台</td><td>聚合索引：工商、司法、融资条目</td><td>转述，中</td><td>条目可能滞后或口径不一，结论前回溯官方原件</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span><a href="https://xzfg.moj.gov.cn/front/law/detail?LawID=1718" target="_blank">《企业信息公示暂行条例》原文（司法部行政法规库，检索于 2026-10-31）</a><a href="http://www.gsxt.gov.cn" target="_blank">国家企业信用信息公示系统（官方入口）</a><a href="http://www.cninfo.com.cn" target="_blank">巨潮资讯网——深交所信息披露官方网站</a><a href="https://www.greenhouse.com/blog/greenhouse-2024-state-of-job-hunting-report" target="_blank">Greenhouse《2024 State of Job Hunting Report》（2024-12-10）</a><a href="https://blog.csdn.net/TraceVector/article/details/163473762" target="_blank">招聘信息里的情报价值：从招聘启事读懂公司战略（CSDN，2026-08）</a><a href="https://view.inews.qq.com/a/20261013A06I0P00" target="_blank">企查查与天眼查，共同面临下一场竞争（腾讯新闻，2026-10）</a></div>
@@ -1719,13 +1794,13 @@
       </svg>
       <div class="cap">图注：示意流程，无统计数字 · EXIF/GPS 标签依据 ExifTool 官方标签文档；平台处理方式依据微信团队 2019-12 公开回应及各平台当期说明 · 检索日期 2026-10-31。</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>文件类型</th><th>可能携带的元数据</th><th>主要风险</th><th>抹除入口</th></tr>
       <tr><td>JPEG / HEIC 照片</td><td>EXIF：拍摄时间、设备型号、GPS 经纬度</td><td>行踪与生活规律暴露</td><td>iOS 关相机定位或分享时关"位置"；Windows"删除属性和个人信息"；ExifTool</td></tr>
       <tr><td>PNG 截图</td><td>通常无 EXIF，或有制作软件标签</td><td>较低</td><td>一般无需处理（截图本身就是常用的"洗元数据"方式）</td></tr>
       <tr><td>PDF</td><td>作者、创建/修改软件、时间戳</td><td>暴露作者与所在机构</td><td>转存或打印为 PDF，导出前核对文档属性</td></tr>
       <tr><td>Word / PPT</td><td>作者、批注、修订记录、隐藏文字</td><td>内部讨论过程外泄</td><td>文档检查器：文件 → 信息 → 检查问题 → 检查文档（在副本上运行）</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1816,7 +1891,7 @@
       </svg>
       <div class="cap">图注：示意流程，无统计数字 · 绿框=人负责环节，蓝框=AI 出力环节，红框=人工验证不可外包 · 依据本章第 2 节方法绘制 · 检索日期 2026-10-31。</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>调研环节</th><th>AI 适配度</th><th>人的不可替代动作</th></tr>
       <tr><td>检索线索</td><td>强：批量找入口、列渠道清单</td><td>定义问题、筛选渠道</td></tr>
       <tr><td>摘要提炼</td><td>强：长文变短</td><td>抽查原文、核对关键数字</td></tr>
@@ -1824,7 +1899,7 @@
       <tr><td>整理归档</td><td>强：表格化、建时间线</td><td>校对主体名与日期</td></tr>
       <tr><td>真伪验证</td><td>弱：会编造、会迎合提问</td><td>逐条回溯源文件、交叉核对</td></tr>
       <tr><td>结论措辞</td><td>弱：倾向给出过强的确定性</td><td>按证据强度分级表述</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span><a href="https://arxiv.org/abs/2401.01301" target="_blank">Large Legal Fictions: Profiling Legal Hallucinations in Large Language Models（arXiv 原文，Journal of Legal Analysis 2024）</a><a href="https://dho.stanford.edu/wp-content/uploads/Legal_RAG_Hallucinations.pdf" target="_blank">Hallucination-Free? Assessing the Reliability of Leading AI Legal Research Tools（Stanford 全文 PDF）</a><a href="http://www.cac.gov.cn/2023-07/13/c_1690898326795531.htm" target="_blank">国家网信办等七部门联合公布《生成式人工智能服务管理暂行办法》（2023-07-13）</a><a href="https://www.reuters.com/legal/new-york-lawyers-sanctioned-using-fake-chatgpt-cases-legal-brief-2023-06-22" target="_blank">NY lawyers sanctioned for using fake ChatGPT cases（Reuters，2023-06-22）</a><a href="https://github.com/vectara/hallucination-leaderboard" target="_blank">Vectara Hallucination Leaderboard（GitHub 官方仓库）</a><a href="https://www.vectara.com/blog/introducing-the-next-generation-of-vectaras-hallucination-leaderboard" target="_blank">Introducing the next generation of Vectara's Hallucination Leaderboard（2025-11）</a></div>
@@ -1873,13 +1948,13 @@
       </svg>
       <div class="cap">图注：分级为调研方法示意，非法律标准 · 一级对应法定登记与裁判文书（公示系统、巨潮资讯网、裁判文书网）· 绘制依据本章第一、二节 · 检索日期 2026-10-31。</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>冲突情形</th><th>处理动作</th><th>措辞模板</th></tr>
       <tr><td>官方公示 vs 企业自述</td><td>以公示原件为准，自述单独记为"公司口径"</td><td>"工商公示显示……；公司自称……"</td></tr>
       <tr><td>两个官方来源不一致</td><td>回溯更上游的原始记录；结论里同时注明两处原文与文号</td><td>"A 文件载明 X，B 文件载明 Y"</td></tr>
       <tr><td>数据新旧不一</td><td>以新数据为准，说明统计口径是否变化</td><td>"最新口径为……（此前口径为……）"</td></tr>
       <tr><td>多方查证仍无结果</td><td>停止，写明"暂无公开数据"并列出已查渠道</td><td>"截至检索日（2026-10-31），未查到公开记录"</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>别忘了<b>时间也是一条验证轴</b>。同一渠道在不同时点的记录对比，常常比横向再找十个渠道更有力：年报逐年对比从业人数与出资情况，公告前后对照口径变化，岗位清单隔月对比方向——一次记录是一个点，多个时点连起来才是趋势。</p>
     <p>最后一个问题：<b>什么时候停？</b>三个信号——预算和时间花完了；核心命题手里只剩孤证；来源之间的矛盾穷尽了能想到的解释仍然对不上。这时候正确的产出不是硬写一个结论，而是如实在报告里写"这一点查不清"，列出已查渠道，把命题降级为"待核实"。停止前留给自己最后两个动作：把已查渠道与检索词写进报告附录，让别人能接着查；把"查清了什么、没查清什么、建议下一步查什么"写成三句话小结。时间允许的话，把"查不清"的命题挂一段时间再回头看——新公告、新年报、新判决都可能补上那块缺口。承认查不清不是失败：它替读者挡掉了最贵的那种错误——把传闻当成事实去决策。另有一点务必记住：调研中发现涉嫌违法的线索，向网信、公安等主管部门举报，不要自行追查（同第 18 章的原则）。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>情报分析界对交叉验证同样保持警惕：中情局研究报告在介绍"三角验证"（triangulation）时专门提醒，它"并非万无一失的体系"，读者应当带着批判的眼光看待结论——因为所谓多个来源，也可能共享同一个错误源头。交叉验证提高的是可靠性，从不担保真相。</blockquote>
@@ -2036,12 +2111,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">👥</span><h3>同一份调研，为三种读者改写</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">改写＝重排，不是删减</span></div></div>
     <p>调研底稿只有一份，报告却该按读者重排。三张画像对应全书反复出现的三类决策场景：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>读者</th><th>他真正要的答案</th><th>第一段放什么</th><th>可以放到附录</th></tr>
       <tr><td><b>创业者（合作方）</b></td><td>会不会被拖款、被卷走预付款</td><td>付款纠纷、被执行与失信记录</td><td>行业宏观分析</td></tr>
       <tr><td><b>求职者（雇主）</b></td><td>会不会欠薪、裁员、画饼</td><td>劳动仲裁与裁员报道的时间线</td><td>股权结构细节</td></tr>
       <tr><td><b>投资者（项目）</b></td><td>财务与合规质量</td><td>审计意见与监管处罚记录</td><td>办公室环境、创始人轶事</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>改写不是删减：给求职者的版本要把时间线提前，因为"这家公司去年裁过整条业务线"比任何评分模型都直观；给投资者的版本则把审计意见与处罚记录放在最前。同样的证据，换一种排列，就从"资料"变成了"答案"。</p>
     <p>重排时最容易犯的错是把所有东西都留在正文。判断标准很简单：<b>删掉这一条，结论还成立吗？</b>不成立就是证据，成立就是背景——背景进附录。</p>
     <p>还有一个实用的改写检验：把报告第一段遮住，只给对方看标题。标题应该就是结论——学 SEC 新闻稿的写法，2020 年 12 月 16 日那篇直接叫"Luckin Coffee Agrees to Pay $180 Million Penalty to Settle Accounting Fraud Charges"，一句话说完主体、动作、金额、事项，读者不点开正文也知道发生了什么。</p>
@@ -2067,13 +2142,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>四条路径对照：门槛、红线、定价锚点</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">建议收藏对照表</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>硬门槛</th><th>合规红线</th><th>公开定价锚点</th></tr>
       <tr><td><b>券商研报</b></td><td>对外发布证券研究报告属于证券投资咨询业务：机构须持牌＋个人须有执业证书，深圳证监局称之为"双证"</td><td>无资质向公众荐股＝非法证券活动</td><td>个人现实路径是受雇机构或供稿，按岗位与稿酬计</td></tr>
       <tr><td><b>商业咨询</b></td><td>无牌照要求（证券领域除外），靠案例与口碑起步</td><td>合同限定服务范围，不越界给投资建议</td><td>按项目或人天报价；政府采购公告是现成的公开比价库</td></tr>
       <tr><td><b>桌面尽调</b></td><td>整包尽调通常由律所、会计师事务所承接；证券法律业务须按证监会、司法部令第 223 号备案（2023-12-01 施行）</td><td>只用公开渠道，不碰非公开信息；调查令等强制调证手段只有持证律师能申请</td><td>国家开发银行"2025 年信息科技外包尽职调查及风险管理评估项目"成交价 <b>134.8 万元</b>（2025-01 公告，单一锚点仅供参考）</td></tr>
       <tr><td><b>知识社群</b></td><td>平台账号＋持续产出即可开张</td><td>证券类社群同样受"双证"约束，收群费荐股＝踩线</td><td>订阅制，价格自由，但证券类目风险最高</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>给新手的现实建议：从"咨询＋内容"起步最容易——不要求牌照，只要求你的报告经得起第 22 章的自查；研报与证券尽调的门槛是制度性的，个人绕不过去，也不该绕。</p>
     <p><b>定价锚点怎么找？</b>打开中国政府采购网或各地公共资源交易中心，搜"尽职调查"、筛"中标（成交）公告"，把近一年的同类项目金额记成一张表。注意两点：政府采购价通常低于市场价，对外报价时适当上浮；样本要挑口径相近的（调查范围、周期、委托方体量）——拿 134.8 万的银行级项目去给街边小店报价，只会把客户吓跑。</p>
     <div class="chart"><h4>四条变现路径的合规门槛（示意）</h4>
@@ -2136,13 +2211,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🗓️</span><h3>四周训练表</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">每天约 1 小时</span><span class="badge">零基础可跟</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>主题</th><th>练习题（任选其一）</th><th>产出物</th></tr>
       <tr><td><b>第 1 周</b></td><td>工具上手</td><td>用高级语法（site:、filetype:）各做 3 组检索；在国家企业信用信息公示系统查 5 家公司的成立日期、股东与行政处罚，再与商业征信平台对照</td><td>5 张"公司信息卡"，每个字段注明来源</td></tr>
       <tr><td><b>第 2 周</b></td><td>公共数据</td><td>在国家数据查一个行业近 5 年的关键指标；在裁判文书网、执行信息公开网检索一家公司的涉诉与失信记录（方法见第 8、12 章）</td><td>一页"公共数据档案"＋一条时间线（用第 21 章三步法）</td></tr>
       <tr><td><b>第 3 周</b></td><td>网络足迹</td><td>在 Wayback Machine 回看某公司官网的 3 个历史版本（方法见第 14 章）；记录域名注册信息与改版节点（方法见第 13 章）</td><td>一页"官网演变史"，标注每个快照日期</td></tr>
       <tr><td><b>第 4 周</b></td><td>完整报告</td><td>选一个真实决策问题（如某加盟品牌值不值得加盟），7 天走完检索→验证→时间线→成稿全流程</td><td>一页纸报告，套用第 22 章四件套模板</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>每周只要求一件产出物，是因为"查"容易、"留下可复现的记录"难——后者才是这 30 天真正的训练目标。</p>
     <p>开始前先花 10 分钟建好"调研档案"（第 6 章）：一个按日期命名的文件夹、一份只增不删的检索日志。30 天里你至少会打开 40 个网页，没有档案的检索等于没做。每天怎么分配？<b>周一到周三做检索（每天只开一个新渠道），周四整理进档案，周五写当周产出物，周末只做一件事：</b>换一台设备重走一遍当周的检索路径。能复现才算学会；复现不了，说明你漏记了某个关键词或链接。</p>
     <p>第 1 周要查的 5 家公司也有讲究：<b>一家你熟悉的大公司、一家上市公司、一家本地小店、一家你想合作或跳槽过去的公司、一家故意挑的冷门公司</b>——五种体量会逼你碰到五种查询边界，比查五家同类公司学到的东西多得多。</p>
@@ -2277,10 +2352,47 @@ var KEY='公开信息调研术';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2299,7 +2411,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

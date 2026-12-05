@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8%E8%B4%A2%E5%8A%A1%E4%B8%8E%E5%90%88%E8%A7%84%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="20 章深度拆解：一个人收钱，怎么记账、怎么报税、怎么签合同、怎么把跨境的钱合规拿回来。每章由独立研究员实时检索写成——税务总局公告、电子税务局口径、人社部政策、银行与支付机构规则。四大板块：认知篇、记账篇、报税篇、合同与风险篇。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《一人公司财务与合规手册》· 20 章深度版 · 2026-10","alternateName":"一人公司财务与合规手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8%E8%B4%A2%E5%8A%A1%E4%B8%8E%E5%90%88%E8%A7%84%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8%E8%B4%A2%E5%8A%A1%E4%B8%8E%E5%90%88%E8%A7%84%E6%89%8B%E5%86%8C.webp","abstract":"20 章深度拆解：一个人收钱，怎么记账、怎么报税、怎么签合同、怎么把跨境的钱合规拿回来。每章由独立研究员实时检索写成——税务总局公告、电子税务局口径、人社部政策、银行与支付机构规则。四大板块：认知篇、记账篇、报税篇、合同与风险篇。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"20 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📎 每章附来源链接</span>
     <span>🔗 配套：<a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知篇先解决"以什么身份收钱"——个体户、个人独资、有限公司、灵活就业怎么选，税种和发票是怎么回事；第二部分记账篇给你一套一个人也跑得动的账（收支两条线、公私分离、成本费用、收入确认、工具选型）；第三部分报税篇把月报、季报、年报的时间表和增值税、个人所得税、社保公积金一次讲清；第四部分合同与风险篇覆盖服务合同、公户私户、跨境收款与结汇申报、知识产权归属，以及一份出事时照着做的风险清单。所有政策与费率以成稿当日（2026-10-29）检索为准，申报前请以主管税务机关当期口径为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8%E8%B4%A2%E5%8A%A1%E4%B8%8E%E5%90%88%E8%A7%84%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>6.7 MB</i></a><a class="dl" href="%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8%E8%B4%A2%E5%8A%A1%E4%B8%8E%E5%90%88%E8%A7%84%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>6.6 MB</i></a><a class="dl" href="%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8%E8%B4%A2%E5%8A%A1%E4%B8%8E%E5%90%88%E8%A7%84%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>256 KB</i></a><a class="dl" href="%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8%E8%B4%A2%E5%8A%A1%E4%B8%8E%E5%90%88%E8%A7%84%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>46 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E4%B8%80%E4%BA%BA%E5%85%AC%E5%8F%B8_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>4.6 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知篇先解决"以什么身份收钱"——个体户、个人独资、有限公司、灵活就业怎么选，税种和发票是怎么回事；第二部分记账篇给你一套一个人也跑得动的账（收支两条线、公私分离、成本费用、收入确认、工具选型）；第三部分报税篇把月报、季报、年报的时间表和增值税、个人所得税、社保公积金一次讲清；第四部分合同与风险篇覆盖服务合同、公户私户、跨境收款与结汇申报、知识产权归属，以及一份出事时照着做的风险清单。所有政策与费率以成稿当日（2026-10-29）检索为准，申报前请以主管税务机关当期口径为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">20</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 认知 → 记账 → 报税</div></div>
@@ -373,13 +448,13 @@
     <div class="card">
     <div class="card-head"><span class="icon">⚠️</span><h3>四类问题：一个人收钱最容易踩的坑</h3><div class="badges"><span class="badge r4">风险 ★★★★</span><span class="badge">适合：所有人先读</span></div></div>
     <p>独立开发者和自由职业者的钱有个特点：来得快、走得散、单笔不大、笔数很多。出问题几乎都集中在下面四件事上，而且它们有个共同点——<b>当时都看不出代价，代价都在一年后甚至三年后一次性结算</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>问题</th><th>典型样子</th><th>后果性质</th></tr>
       <tr><td><b>公私不分</b></td><td>客户款打进个人微信、支付宝或本人银行卡；家里买菜、孩子学费也从这张卡出</td><td>收入算不清 → 一旦被认定隐匿收入即构成偷税；公司主体还叠加法人人格否认风险</td></tr>
       <tr><td><b>不申报</b></td><td>"客户没要票""还没赚到钱"就不报；或者只在个税 APP 报过工资，从没报过经营所得</td><td>追缴税款 + 滞纳金 + 0.5–5 倍罚款；注销也逃不掉</td></tr>
       <tr><td><b>无合同</b></td><td>微信里聊两句就开工，报价、交付标准、验收、付款节点都没落在纸面</td><td>纠纷时举证不能；支出缺票时无法证明真实性，不得税前扣除</td></tr>
       <tr><td><b>无凭证</b></td><td>支出只有付款记录，没有发票也没有收据；或者从别人手里"买"发票入账</td><td>不得作为税前扣除凭证；接受虚开发票按偷税处理</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>公私不分为什么最致命。</b>《税收征收管理法》第六十三条把"在帐簿上多列支出或者不列、少列收入"直接定义为偷税。国家税务总局 2026-07-10 公布的主播许静婉案中，当事人 2021—2023 年"通过私人账户收款隐匿收入、转换收入性质"，少缴个人所得税、增值税等税费 313.45 万元，最终被追缴税费款、加收滞纳金并处罚款合计 631.96 万元。</li>
       <li><b>"没要票"不等于"没收入"。</b>第六十四条："纳税人不进行纳税申报，不缴或者少缴应纳税款的，由税务机关追缴其不缴或者少缴的税款、滞纳金，并处不缴或者少缴的税款百分之五十以上五倍以下的罚款。"同批公布的聊城开发区奶泡商贸经营部案更典型：当事人"通过私人账户收款、未依法办理税务信息确认及纳税申报等方式隐匿收入"，少缴税费 544.72 万元，处理处罚合计 971.29 万元；该店铺 2024 年申请注销，税务机关仍依法对实际控制人作出处理处罚。</li>
@@ -436,12 +511,12 @@
     <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>四种常见身份：一张表先看全局</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备登记或已登记想换身份</span></div></div>
     <p>先看结论：<b>身份决定的不是"能不能赚钱"，而是"怎么交税"和"赔钱赔到什么程度"。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>灵活就业<br>（不登记）</th><th>个体工商户</th><th>个人独资企业</th><th>一人有限公司</th></tr>
       <tr><td><b>法律依据</b></td><td>不登记，以个人身份从事劳务</td><td>《市场主体登记管理条例》（国令第 746 号）、《个体工商户登记管理规定》</td><td>《个人独资企业法》（2000-01-01 施行）</td><td>《公司法》（2023 年修订）</td></tr>
       <tr><td><b>交什么所得税</b></td><td>通常按"劳务报酬所得"，付款方代扣代缴，并入综合所得</td><td>经营所得，5%–35% 超额累进</td><td>经营所得，5%–35% 超额累进</td><td>企业缴企业所得税；利润分给个人再缴 20%</td></tr>      <tr><td><b>增值税</b></td><td>自然人属小规模纳税人</td><td>小规模纳税人为主</td><td>小规模纳税人为主</td><td>小规模或一般纳税人</td></tr>
       <tr><td><b>债务责任</b></td><td>个人全部财产</td><td>个人经营以个人财产承担；家庭经营以家庭财产承担</td><td>投资人以个人财产承担无限责任</td><td>以公司财产为限；股东不能证明公司财产独立于自己财产的，承担连带责任</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>"灵活就业"不是免税身份，只是没登记。</b>没登记的个人持续取得经营收入，税务机关仍可根据实际经营性质认定税种；《增值税法实施条例》第七条明确"自然人属于小规模纳税人"。反过来，把已属劳务报酬的收入"包装"成个体户经营所得也违法——国家税务总局 2025-11-28 公布的江西旺桐科技案中，涉税中介帮助灵活用工人员"将个人劳务报酬所得，违规转换为个体工商户经营所得"，23 人少缴个税共计 220.80 万元。</li>
       <li><b>个体户可"转型为企业"。</b>《促进个体工商户发展条例》第十三条："个体工商户可以自愿变更经营者或者转型为企业"，做大后不必注销重开（注销的坑见第 20 章）。</li>
@@ -464,11 +539,11 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧮</span><h3>税负对比：同样 60 万，四种身份各交多少</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">以 2026 年现行政策测算</span></div></div>
     <p>下面用"年收入 60 万元、可扣除成本费用 12 万元"举例。<b>这是测算逻辑，不是承诺数字</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>个体户 / 个人独资企业</th><th>一人有限公司</th></tr>
       <tr><td><b>增值税</b></td><td>小规模纳税人：月销售额 10 万元以下免征；适用 3% 征收率的减按 1% 征收（财政部 税务总局公告 2026 年第 10 号，至 2027-12-31）</td><td>同样适用小规模纳税人优惠</td></tr>
       <tr><td><b>所得税</b></td><td>经营所得 60 − 12 = 48 万元，适用 5%–35% 超额累进；年应纳税所得额不超过 200 万元的部分<b>减半征收</b>（国家税务总局 2026-02-25 口径）。<b>没有企业所得税，也没有"分红再缴 20%"这一层</b></td><td>企业所得税：符合小型微利企业条件的"减按 25% 计算应纳税所得额并按 20% 的税率缴纳"，实际负担约 5%；不符合则按 25%。利润分到个人手上，再按"利息、股息、红利所得"缴 20%——<b>两层税负</b>；留在公司里继续经营可暂不缴</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>怎么读：</b>钱拿出来自己花 → 个体户/个独通常更省；钱要留在生意里继续投、或要引入合伙人 → 有限公司更合适。<b>收入过了 200 万这条线后，个体户减半政策不再覆盖，差异会迅速放大。</b></p>
     </div>
 
@@ -500,7 +575,7 @@
     <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>全景图：一个人经营会碰到的税费</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：先建立地图</span></div></div>
     <p><b>下面这些不是全部税种，而是一个人做事时几乎一定会碰到的几项。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>税费</th><th>向谁交 / 在哪交</th><th>多久交一次</th><th>计税逻辑（一句话）</th></tr>
       <tr><td><b>增值税</b></td><td>主管税务机关，通过电子税务局申报</td><td>按月或按季；按次纳税的在义务发生之日起至次年 6 月 30 日前申报</td><td>对"增值额"征，价外税，不影响利润，但客户抵扣要用它</td></tr>
       <tr><td><b>个人所得税（经营所得）</b></td><td>主管税务机关，自然人电子税务局</td><td>月度或季度终了后 15 日内预缴；次年 3 月 31 日前汇算清缴</td><td>收入总额 − 成本 − 费用 − 税金 − 损失，适用 5%–35%</td></tr>
@@ -509,7 +584,7 @@
       <tr><td><b>印花税</b></td><td>随增值税一并申报</td><td>同增值税申报期</td><td>签合同就可能涉及；可减半</td></tr>
       <tr><td><b>企业所得税</b></td><td>仅公司类主体缴纳</td><td>按季预缴，年度汇算清缴</td><td>个体户、个独不缴</td></tr>
       <tr><td><b>社会保险费</b></td><td>向社保经办机构申报（多数地区由税务征收）</td><td>按月</td><td>有雇工的必须为雇工缴；本人可按灵活就业身份参保</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>增值税和所得税是什么关系？</b><b>增值税是"过手税"</b>——针对你的销售收入计算，付出成本时拿到的进项发票又可以抵，最终交的是链条上的增值部分；它不计入你的利润。<b>所得税是"赚到手的税"</b>——针对你最终赚到的那部分（利润）计算。所以：一个项目报价 10 万元，你要同时考虑增值税怎么交（能不能免、能不能开专票）和这 10 万元扣除成本后剩多少要缴所得税。<b>两笔钱，两套算法，不能互相替代。</b></p>
     </div>
 
@@ -530,14 +605,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>小规模纳税人和一般纳税人，差在哪</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">临界线：年 500 万元</span></div></div>
     <p>核心差异只有一个：<b>能不能抵扣进项、能不能开专用发票</b>。申报方式、发票额度、核算要求都是这个差异的延伸。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比项</th><th>小规模纳税人</th><th>一般纳税人</th></tr>
       <tr><td><b>划分标准</b></td><td>年应征增值税销售额未超过 500 万元</td><td>年应征增值税销售额超过 500 万元</td></tr>
       <tr><td><b>计税方法</b></td><td>简易计税，征收率 3%（可减按 1%）</td><td>一般计税，销项税率减进项税额</td></tr>
       <tr><td><b>进项抵扣</b></td><td>取得的进项税额不能抵扣（成本直接入账）</td><td>取得合规专用发票的进项税额可以抵扣</td></tr>
       <tr><td><b>专用发票</b></td><td>可放弃优惠后开具专票</td><td>可正常开具专票</td></tr>
       <tr><td><b>能否转回</b></td><td>—</td><td>登记为一般纳税人后不得转为小规模纳税人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>登记是强制的，不是可选的。</b>《增值税法实施条例》第三十六条："单位和个体工商户年应征增值税销售额超过小规模纳税人标准的，应当向主管税务机关办理一般纳税人登记"；且"登记为一般纳税人后，不得转为小规模纳税人"。</li>
       <li><b>新规则下生效时点是法定的。</b>按现行配套公告，"生效之日为年应征增值税销售额超过规定标准的当期 1 日"，应当在超过标准的次月申报纳税期限内办理登记；逾期未办，"将从申报期截止日的次日起，按日加收万分之五滞纳金"，并需逐期更正申报（中国税务报 2026-07-29）。</li>
@@ -602,13 +677,13 @@
     <div class="card-head"><span class="icon">🧰</span><h3>拿不到发票的支出，怎么留证据</h3><div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">依据：2018 年第 28 号公告</span></div></div>
     <p>一个人做事，总有拿不到发票的支出：几百块的个人开发者工具、朋友帮忙的临时设计、境外 SaaS 订阅、对方注销了没法补票。<b>拿不到票不等于不能扣除，但要留下能证明"这笔钱真实发生了"的证据链。</b>规则见《企业所得税税前扣除凭证管理办法》（国家税务总局公告 2018 年第 28 号）。</p>
     <p><b>适用范围：</b>该办法直接适用对象是企业所得税税前扣除；个体工商户计算经营所得同样需要合法有效凭证，实务中一般参照执行，<b>具体口径以主管税务机关当期答复为准</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>情形</th><th>可以凭什么入账</th><th>条文</th></tr>
       <tr><td><b>向个人买小额服务</b></td><td>税务机关代开的发票，<b>或</b>载明"收款单位名称、个人姓名及身份证号、支出项目、收款金额"的收款凭证 + 内部凭证</td><td>第九条</td></tr>
       <tr><td><b>从境外购进货物或劳务</b></td><td>对方开具的发票，或"具有发票性质的收款凭证、相关税费缴纳凭证"</td><td>第十一条</td></tr>
       <tr><td><b>对方注销、吊销、非正常户，补不到票</b></td><td>六类资料：无法补开换开原因的证明资料、合同或协议、非现金付款凭证、运输证明、出入库凭证、核算记录等（<b>前三项为必备</b>）</td><td>第十四条</td></tr>
       <tr><td><b>以前年度没拿到票、当年没扣</b></td><td>以后年度取得合规凭证或按第十四条提供资料，可追补至支出发生年度扣除，"但追补年限不得超过五年"</td><td>第十七条</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>平时就要做的三件套：</b>合同或协议（哪怕是微信记录整理成的确认单）+ 非现金付款凭证 + 情况说明。国家税务总局 2026-01-04 答复：供应商注销后"手里只有付款记录和采购协议"的，证实业务及支出真实性后"可以进行企业所得税税前扣除"。</li>
       <li><b>收到税务告知后只有 60 天：</b>第十五条规定，应当自被告知之日起 60 日内补开、换开发票或其他外部凭证；特殊原因无法补开换开的，应当在 60 日内按第十四条提供证实支出真实性的资料；两者都没做的，"相应支出不得在发生年度税前扣除"。</li>
@@ -639,12 +714,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>三个台账：字段就这么设计</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">工具：Excel / 飞书表格 / 记账 App</span></div></div>
     <p>不要一开始就搭十张表。一人公司真正跑得动的只有三张：<b>收入表</b>（每笔钱从哪来）、<b>支出表</b>（每笔钱花到哪去）、<b>合同与开票登记表</b>（承诺、交付与票据的对应关系）。三张表用同一个"凭证编号"串起来，就能互相勾稽。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>台账</th><th>核心字段（建议照抄）</th><th>解决什么问题</th></tr>
       <tr><td><b>收入表</b></td><td>日期｜客户/平台｜合同编号｜金额｜是否含税｜开票状态｜到账日期｜收款账户｜凭证编号</td><td>防止"收到钱但忘了申报"；区分已开票与未开票收入</td></tr>
       <tr><td><b>支出表</b></td><td>日期｜供应商｜类别（设备/软件/云/外包/办公/差旅）｜金额｜有无发票｜付款账户｜凭证编号</td><td>年底凑成本费用；一眼看出哪些支出缺票</td></tr>
       <tr><td><b>合同与开票登记表</b></td><td>合同编号｜签约方｜合同金额｜服务期｜开票日期｜发票号码｜税率｜收款节点｜回款状态</td><td>合同、发票、收款三者对齐；漏开票、重复开票可发现</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>一张收入表对应"收支两条线"的收入线。</b>无论客户打到哪里，最终都要归集到同一个口径；凡是从个人账户收到的经营款，也要在表里登记一行（怎么处理见第 06 章）。</li>
       <li><b>类别字段提前定死。</b>成本费用能抵多少、哪些不能抵，全靠归类（见第 07 章）。类别一旦随手写，年底就得重新翻一遍。</li>
@@ -728,14 +803,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>能抵的：一张照着归类的清单</h3><div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">适合：年支出 10 万以上的个体户</span></div></div>
     <p>《个体工商户个人所得税计税办法》（国家税务总局令第 35 号）把应纳税所得额定义为：每一纳税年度的收入总额，<b>减除成本、费用、税金、损失、其他支出以及允许弥补的以前年度亏损后的余额</b>（第七条）。这五个扣除项的具体含义，办法第九至十三条写得很清楚，直接对应一人公司的日常开销。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>办法口径</th><th>一人公司对应的常见项目</th><th>记账要点</th></tr>
       <tr><td><b>成本</b>（第九条）<br/>销售成本、销货成本、业务支出及其他耗费</td><td>外包开发费、设计费、翻译费、服务器算力直接构成交付的部分、代运营服务费</td><td>与具体项目/订单挂钩，能追溯到合同编号</td></tr>
       <tr><td><b>费用</b>（第十条）<br/>销售费用、管理费用、财务费用</td><td>软件订阅、云服务、域名、广告投放、渠道分成、办公租金、水电物业、差旅、快递、银行手续费、代账费</td><td>不直接构成交付，但为经营发生；按期分摊</td></tr>
       <tr><td><b>税金</b>（第十一条）<br/>除个人所得税和允许抵扣的增值税以外的各项税金及附加</td><td>城建税、教育费附加、地方教育附加、印花税、房产税、车船税等</td><td>增值税本身可抵扣的不算；个税不能抵</td></tr>
       <tr><td><b>损失</b>（第十二条）<br/>生产经营中的各项损失</td><td>坏账、存货盘亏、毁损、报废</td><td>需有证据链：对账单、催收记录、报废照片</td></tr>
       <tr><td><b>其他支出</b>（第十三条）<br/>与生产经营有关的、合理的支出</td><td>行业协会会费、培训费、版权登记费、专利申请费</td><td>关联性和合理性要能说清</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>从业人员工资可以扣。</b>第二十一条：个体工商户实际支付给从业人员的、合理的工资薪金支出，准予扣除。但<b>业主本人的工资薪金支出不得税前扣除</b>——个体户的利润本身就归经营者，不能重复扣一次。</li>
       <li><b>为什么抵得越多越划算。</b>自 2023 年 1 月 1 日至 2027 年 12 月 31 日，个体工商户年应纳税所得额不超过 <b>200 万元</b>的部分减半征收个人所得税（财政部 税务总局公告 2023 年第 12 号）。每一笔合规扣除都在压低应纳税所得额，等于按你的实际税负打折。</li>
@@ -757,12 +832,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔗</span><h3>发票、合同、付款记录：三者缺一不可</h3><div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">适合：正在补历史凭证的人</span></div></div>
     <p>凭证不是"有发票就行"。《企业所得税税前扣除凭证管理办法》（国家税务总局公告 2018 年第 28 号）第二条把税前扣除凭证定义为：企业在计算企业所得税应纳税所得额时，<b>证明与取得收入有关的、合理的支出实际发生，并据以税前扣除的各类凭证</b>。注意关键词是"证明实际发生"——发票只证明"开了票"，不证明"事发生了、钱付了"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>材料</th><th>证明什么</th><th>缺了会怎样</th></tr>
       <tr><td><b>合同 / 订单</b></td><td>交易真实存在、标的和金额与经营相关</td><td>关联性说不清，支出可能被认定与经营无关</td></tr>
       <tr><td><b>发票</b></td><td>对方确认收款并完税</td><td>多数情形下不能税前扣除（办法第九条）</td></tr>
       <tr><td><b>付款记录</b></td><td>钱确实付出去、从哪个账户付的</td><td>无法证明实际发生，公私混同风险叠加</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>三类凭证的分类。</b>办法第八条：税前扣除凭证按来源分为<b>内部凭证</b>（企业自制的会计原始凭证）和<b>外部凭证</b>（包括发票、财政票据、完税凭证、收款凭证、分割单等）。你自己的付款审批单、入库单、工时记录属于内部凭证，不能替代外部凭证，但可以证明业务真实性。</li>
       <li><b>资料要留存备查。</b>办法第七条：企业应将<b>合同协议、支出依据、付款凭证</b>等与税前扣除凭证相关的资料留存备查，以证实凭证真实性。这就是第 05 章要求三张表 + 凭证文件夹的原因。</li>
@@ -835,12 +910,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>三条路线：成本、适用规模与短板</h3><div class="badges"><span class="badge r1">入门先看 ★</span><span class="badge">适合：年收入 50 万以下</span></div></div>
     <p>《会计法》（2024 年修订）第三十四条给了组织会计工作的三条正路：设置会计机构；在有关机构中设置会计岗位并指定会计主管人员；<b>委托经批准设立的代理记账中介机构代理记账</b>。一人公司基本是在后两条里选。三条路线的对比：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路线</th><th>一年成本（市场行情）</th><th>适合什么规模</th><th>短板</th></tr>
       <tr><td><b>Excel / 表格模板</b></td><td>0 元</td><td>月均票据 30 张以内、单一收入来源、年收入 50 万以下、暂按季申报</td><td>全靠手工，容易漏记；报表要自己做；票量一多就崩</td></tr>
       <tr><td><b>轻量记账 App</b></td><td>约 100–1000 元/年（各产品定价不同）</td><td>常开发票、有多个收款渠道、想把流水和报表自动对上</td><td>只管记账不管申报；税会差异要自己判断</td></tr>
       <tr><td><b>代账公司</b></td><td>约 2400–12000 元/年（见下卡）</td><td>有专票、有员工、票据类型杂、要贷款或投标</td><td>沟通成本高；遇到不靠谱的会漏报错报</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>建议的演进路径：<b>先用表格跑三个月</b>，确认自己真的能坚持每天记；收入稳定在月 3 万以上、或开始开专票，再上记账 App；等到出现「专票 + 工资 + 社保」三件事同时要处理，就认真考虑代账。</p>
   </div>
 
@@ -889,7 +964,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🗓️</span><h3>全年时间表：五件事，五个期限</h3><div class="badges"><span class="badge r1">建议打印贴墙 ★</span><span class="badge">适合：所有小规模/个体户</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>事项</th><th>申报期限</th><th>依据</th></tr>
       <tr><td><b>增值税</b>（小规模纳税人，多数个体户和小公司，按季）</td><td>每个季度终了之日起 <b>15 日内</b>（1 月、4 月、7 月、10 月的 15 日前后）</td><td>《增值税法》第三十条；《增值税法实施条例》第四十三条明确小规模纳税人可按一个季度为计税期间</td></tr>
       <tr><td><b>增值税</b>（一般纳税人，按月）</td><td>每个月度终了之日起 <b>15 日内</b></td><td>《增值税法》第三十条</td></tr>
@@ -898,14 +973,14 @@
       <tr><td><b>个人所得税（综合所得）汇算清缴</b>（有工资薪金、稿酬等所得的个人）</td><td>次年 <b>3 月 1 日至 6 月 30 日</b></td><td>《个人所得税法》第十一条</td></tr>
       <tr><td><b>工商年报</b>（企业、个体工商户、农民专业合作社）</td><td>每年 <b>1 月 1 日至 6 月 30 日</b>，报送上一年度年报</td><td>《企业信息公示暂行条例》第八条；《个体工商户年度报告办法》第三条</td></tr>
       <tr><td><b>社保费</b></td><td>各地不同，多为按月申报</td><td>暂无全国统一公开文件，以当地人社部门与主管税务机关当期口径为准</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>最容易搞混的是<b>经营所得预缴</b>：个体户是按月还是按季预缴，取决于主管税务机关给你核定的方式，不是自己挑的。拿不准就打 12366 问一句「我的经营所得是按月还是按季预缴」。</p>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">📌</span><h3>2026 年逐月截止日（含顺延推算）</h3><div class="badges"><span class="badge r3">顺延规则要懂 ★★★</span><span class="badge">推算值以正式通知为准</span></div></div>
     <p>基础规则是「期满后 15 日内申报」；<b>15 日恰逢周六、周日或与法定放假日重叠的，顺延到节假日后的第一个工作日</b>。国家税务总局办公厅每年发布当年《申报纳税期限》通知逐月明确（2025 年度版本为税总办征科函〔2024〕71 号）。按下表和 2026 年节假日安排推算的 2026 年截止日：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>申报月份</th><th>截止日</th><th>申报月份</th><th>截止日</th></tr>
       <tr><td>1 月</td><td>1 月 15 日（周四）</td><td>7 月</td><td>7 月 15 日（周三）</td></tr>
       <tr><td>2 月</td><td>2 月 24 日（周二，春节 2/15–2/23 顺延）</td><td>8 月</td><td>8 月 17 日（周一，8/15 为周六顺延）</td></tr>
@@ -913,7 +988,7 @@
       <tr><td>4 月</td><td>4 月 15 日（周三）</td><td>10 月</td><td>10 月 15 日（周四）</td></tr>
       <tr><td>5 月</td><td>5 月 15 日（周五）</td><td>11 月</td><td>11 月 16 日（周一，11/15 为周日顺延）</td></tr>
       <tr><td>6 月</td><td>6 月 15 日（周一）</td><td>12 月</td><td>12 月 15 日（周二）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="cap">注：以上依据《国务院办公厅关于 2026 年部分节假日安排的通知》与「15 日内 + 节假日顺延」规则推算，正式日期以国家税务总局办公厅当年发布的申报纳税期限通知为准。</div>
     <p>三个不在月度节奏里的年度节点：<b>次年 3 月 31 日前</b>完成经营所得汇算清缴（个体户/个独/合伙）、<b>次年 3 月 1 日至 6 月 30 日</b>办理综合所得汇算清缴、<b>次年 5 月 31 日前</b>完成企业所得税汇算清缴、<b>每年 1 月 1 日至 6 月 30 日</b>报送工商年报。写稿当天是 2026 年 10 月 29 日：按季申报的刚在 10 月 15 日前后报完三季度，按月申报的下一个截止日是 <b>11 月 16 日</b>。</p>
   </div>
@@ -979,7 +1054,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📝</span><h3>一个完整申报例子：季度含税 40 万怎么算、怎么填</h3><div class="badges"><span class="badge r2">照抄这个流程 ★★</span><span class="badge">适合：首次自己申报的人</span></div></div>
     <p><b>场景：</b>小李是个体工商户（小规模纳税人，按季申报），2026 年第三季度为一公司提供软件开发服务，含税总收入 40 万元——其中 28 万元已开增值税普通发票，12 万元客户说"暂时不要票"；本季度购入云服务器与设备共 3 万元，取得普票；注册地在市区。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>步骤</th><th>计算</th><th>结果</th></tr>
       <tr><td>① 不含税销售额</td><td>400,000 ÷（1 + 1%）</td><td>396,039.60 元</td></tr>
       <tr><td>② 是否超起征点</td><td>396,039.60 &gt; 300,000（季度）</td><td>超过，全额计税</td></tr>
@@ -987,7 +1062,7 @@
       <tr><td>④ 附加税费（市区）</td><td>3,960.40 ×（7% + 3% + 2%）</td><td>475.25 元</td></tr>
       <tr><td>⑤ 六税两费减半后</td><td>475.25 × 50%</td><td>237.63 元</td></tr>
       <tr><td>⑥ 本季度实缴</td><td>3,960.40 + 237.63</td><td><b>4,198.03 元</b></td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="cap">附加税费构成：城市维护建设税（在市区的 7%、在县城或镇的 5%、在其他地区的 1%，《城市维护建设税法》2021 年 9 月 1 日施行）+ 教育费附加 3% + 地方教育附加 2%；适用哪一档以主管税务机关认定为准。第⑤步依据财政部 税务总局公告 2023 年第 12 号：2023 年 1 月 1 日至 2027 年 12 月 31 日，对小规模纳税人、小型微利企业和个体工商户减半征收城市维护建设税、教育费附加、地方教育附加等。第③步的 1% 为临时优惠，2027 年 12 月 31 日后是否延续以届时文件为准。</div>
     <p><b>申报表怎么填：</b>登录本省电子税务局，走<b>我要办税 → 税费申报及缴纳 → 增值税及附加税费申报（小规模纳税人）</b>，系统会按你的身份特征自动匹配"确认式申报"或"填表式申报"（中山市税务局指引）。确认式下系统预填发票数据，你核对税款所属期、预填数据和税（费）结果即可；数据不符就点"我要填表"切换。填表式下在"服务、不动产和无形资产"相应栏次填报不含税销售额 396,039.60 元——<b>那 12 万元未开票收入同样要填</b>，系统里有"未开票收入"补录入口，不填就是隐瞒收入。减免信息在"增值税减免税申报明细表"里选减免性质代码并填减免税额，附加税费由系统自动带出、同步申报。</p>
     <blockquote class="xq">💬 <span class="who">一线提醒：</span>2026 年 2 月 13 日，税务总局新媒体与广西税务发布《图解｜小规模纳税人注意！增值税申报表填报要求有调整》。表单行次会随政策微调，第一次申报前先看当期表单更新说明，别照一年前的截图填。</blockquote>
@@ -1008,13 +1083,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>先搞清：你的收入走哪条路</h3><div class="badges"><span class="badge r1">分错类别全盘错 ★</span><span class="badge">适合：所有人</span></div></div>
     <p>《个人所得税法》把个人所得分成九类，一人公司最常踩到的是两类：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th></th><th>综合所得</th><th>经营所得</th></tr>
       <tr><td><b>包含什么</b></td><td>工资薪金、劳务报酬、稿酬、特许权使用费</td><td>个体工商户从事生产、经营活动取得的所得；个人独资企业投资人、合伙企业的个人合伙人来源于境内注册的个独/合伙企业的生产经营所得；个人依法从事办学、医疗、咨询等有偿服务取得的所得；承包、承租经营以及转包、转租取得的所得等</td></tr>
       <tr><td><b>税率</b></td><td>3%—45%，七级超额累进</td><td>5%—35%，五级超额累进</td></tr>
       <tr><td><b>怎么算</b></td><td>按纳税年度<b>合并</b>计算，次年 3 月 1 日—6 月 30 日汇算清缴</td><td>按月或按季预缴，<b>次年 3 月 31 日前</b>汇算清缴</td></tr>
       <tr><td><b>常见身份</b></td><td>在公司上班领工资、以个人名义接咨询/设计活</td><td>个体工商户、个人独资企业、合伙企业的投资人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="cap">经营所得的范围见《个人所得税法实施条例》（国务院令第 707 号，2019 年 1 月 1 日施行）第十五条；两类所得的划分见《个人所得税法》第二条、第三条。综合所得的汇算清缴期与经营所得的汇算清缴期，分别见该法第十一条、第十二条。</div>
     <p>三个容易混淆的场景：<b>① 办了营业执照（个体户）再干活</b>，收入通常算经营所得；<b>② 没办执照、以个人身份接活</b>，平台或付款方按"劳务报酬"扣缴，属于综合所得；<b>③ 既是公司员工又开了个体户</b>，两边的收入分别适用不同规则，年底还要合到一起看（见下文）。居民个人还是非居民个人，看在中国境内有无住所，或一个纳税年度内居住是否累计满 183 天（《个人所得税法》第一条）。</p>
   </div>
@@ -1022,7 +1097,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>税率表与速算扣除数</h3><div class="badges"><span class="badge r2">背下来能自己验算 ★★</span><span class="badge">年度口径</span></div></div>
     <p>两张表都是"超额累进"：收入落在哪一档，那一档以下按对应税率算，超过部分才适用更高档。公式只有一个：<b>应纳税额 = 应纳税所得额 × 适用税率 − 速算扣除数</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>级数</th><th>经营所得：全年应纳税所得额</th><th>税率</th><th>速算扣除数</th><th>综合所得：全年应纳税所得额</th><th>税率</th><th>速算扣除数</th></tr>
       <tr><td>1</td><td>不超过 30,000 元</td><td>5%</td><td>0</td><td>不超过 36,000 元</td><td>3%</td><td>0</td></tr>
       <tr><td>2</td><td>超过 30,000 至 90,000 元</td><td>10%</td><td>1,500</td><td>超过 36,000 至 144,000 元</td><td>10%</td><td>2,520</td></tr>
@@ -1031,7 +1106,7 @@
       <tr><td>5</td><td>超过 500,000 元</td><td>35%</td><td>65,500</td><td>超过 420,000 至 660,000 元</td><td>30%</td><td>52,920</td></tr>
       <tr><td>6</td><td>—</td><td>—</td><td>—</td><td>超过 660,000 至 960,000 元</td><td>35%</td><td>85,920</td></tr>
       <tr><td>7</td><td>—</td><td>—</td><td>—</td><td>超过 960,000 元</td><td>45%</td><td>181,920</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="cap">经营所得表见国家税务总局福建省税务局"个税税率表"（2018-11-17 发布，税率表二）；综合所得各级距与速算扣除数见国家税务总局对《个人所得税扣缴申报管理办法（试行）》（国家税务总局公告 2018 年第 61 号）的解读所附《个人所得税预扣率表一》（2018-12-22），综合所得年度汇算清缴适用同一套级距与速算扣除数。本次检索到的 2018 年发布口径即为当前执行口径（检索日 2026-10-29）；如遇调整以最新文件为准。</div>
     <p>举个能照着验的算：个体户全年应纳税所得额 8 万元 → 落在第二档 → 80,000 × 10% − 1,500 = <b>6,500 元</b>。如果是 60 万元的年份，600,000 × 35% − 65,500 = <b>144,500 元</b>。</p>
   </div>
@@ -1049,7 +1124,7 @@
     <p><b>两处以上经营所得：</b>要合并。税务总局新媒体给出的官方示例：纳税人张某同时经营个体工商户 A 和 B，年应纳税所得额分别为 80 万元和 150 万元，办理年度汇总纳税申报时<b>应合并计算年应纳税所得额</b>（合计 230 万元），可享受减半征收的应纳税所得额为 200 万元，并重新计算减免税额，多退少补。</p>
     <p><b>两处以上综合所得：</b>平时由两处扣缴义务人分别预扣预缴，次年 3 月 1 日—6 月 30 日办理综合所得汇算清缴时合并计算，预缴多了一般退、少了一般补。国家税务总局令第 57 号《个人所得税综合所得汇算清缴管理办法》（2025 年 2 月 26 日公布施行）规定，汇算期结束后仍未申报或未足额补税的，将被依法追缴税款、加收滞纳金，并在纳税记录中标注。</p>
     <p><b>专项附加扣除标准</b>（国发〔2018〕41 号，2023 年起三项标准提高，见国发〔2023〕13 号）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>现行标准</th></tr>
       <tr><td>子女教育</td><td>每个子女每月 2,000 元（2023 年起由 1,000 元提高）</td></tr>
       <tr><td>3 岁以下婴幼儿照护</td><td>每个婴幼儿每月 2,000 元（2023 年起由 1,000 元提高）</td></tr>
@@ -1058,7 +1133,7 @@
       <tr><td>住房租金</td><td>按城市分档：每月 1,500 元 / 1,100 元 / 800 元</td></tr>
       <tr><td>继续教育</td><td>学历（学位）继续教育每月 400 元、最长 48 个月；职业资格取证当年 3,600 元</td></tr>
       <tr><td>大病医疗</td><td>医保报销后个人负担累计超过 15,000 元的部分，汇算时在 80,000 元限额内据实扣除</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>个体户老板能用上吗？能。</b>前提是当年没有综合所得（没在别处领工资），汇算清缴时按《实施条例》第十五条第二款一并减除 6 万元费用、专项扣除和专项附加扣除，在个人所得税 APP 里填报扣除信息。另有<b>个人养老金</b>：按每年 12,000 元限额，在综合所得或经营所得中据实扣除（国家税务总局办公厅政策解读）。<b>记住一条纪律：基本减除费用和专项附加扣除一个纳税年度只能扣一次，两处收入、两套身份都不能重复扣。</b></p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>2026 年 7 月 10 日国家税务总局曝光的网络主播许静婉案，手段正是"通过私人账户收款隐匿收入、转换收入性质"，少缴个人所得税、增值税等税费 313.45 万元，最终被追缴税费款、加收滞纳金并处罚款合计 631.96 万元。把劳务报酬"包装"成经营所得、把收入拆到几处，都属于被点名的典型手法。</blockquote>
   </div>
@@ -1169,7 +1244,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📝</span><h3>八条要素：把《民法典》的清单翻译成你的合同</h3><div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">《民法典》第470条</span><span class="badge">适合：所有接单场景</span></div></div>
     <p>《中华人民共和国民法典》（2020年5月28日第十三届全国人民代表大会第三次会议通过，2021年1月1日起施行）第四百七十条规定，合同内容由当事人约定，"一般包括"以下条款：<b>当事人的姓名或者名称和住所；标的；数量；质量；价款或者报酬；履行期限、履行地点和履行方式；违约责任；争议解决的方法</b>。同条第二款还说了一句对一人公司特别有用的话——<b>"当事人可以参照各类合同的示范文本订立合同。"</b>这句话给了你用模板的法律依据，但"参照"不等于"照抄"，下面这张表把这八条逐条落到你的场景里。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th style="width:16%">八条要素</th><th style="width:42%">落到你的合同上要写什么</th><th>一人公司最常见的坑</th></tr>
       <tr><td><b>1 主体</b></td><td>甲乙双方全称、统一社会信用代码/身份证号、住所、联系人、指定收款账户（户名+账号+开户行）。</td><td>只写"张总""李经理"，对方换人不认账；没写指定收款账户，对方说"付给了你合伙人"。</td></tr>
       <tr><td><b>2 标的</b></td><td>一句话说清"我到底交付什么"：是做一个网站、出十张图，还是每月维护；附《交付物清单》作为附件。</td><td>写"提供技术开发服务"，范围含糊，最后变成无限改。</td></tr>
@@ -1179,7 +1254,7 @@
       <tr><td><b>6 知识产权</b></td><td>工作成果的归属：代码著作权、设计源文件、字体与素材授权；客户提供的素材归客户；你复用的自有组件/框架归你。</td><td>不写=默认扯皮。客户以为"付了钱全归我"，你以为"我的通用模块还能复用"。</td></tr>
       <tr><td><b>7 保密</b></td><td>保密范围、期限（一般2—5年）、例外情形（公开信息、法定披露）。</td><td>口头答应"放心我不说"，出了事没有任何依据。</td></tr>
       <tr><td><b>8 违约与争议</b></td><td>逾期付款/逾期交付的违约金比例、解约条件、争议解决方式（被告住所地/合同履行地法院，或仲裁）。</td><td>违约金写"按日千分之五"被认定过高；争议条款空着，出事才知道要去对方城市起诉。</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>违约责任的底线规则在民法典第五百七十七条："当事人一方不履行合同义务或者履行合同义务不符合约定的，应当承担继续履行、采取补救措施或者赔偿损失等违约责任。"第五百八十四条进一步明确，赔偿额"应当相当于因违约所造成的损失，包括合同履行后可以获得的利益；但是不得超过违约一方订立合同时预见到或者应当预见到的因违约可能造成的损失"——<b>所以违约金不是越高越好</b>，写一个对方能接受、你也举得出证的比例更实在。</p>
     <blockquote class="xq">💬 <span class="who">实务建议：</span>把"交付物清单""报价明细""验收标准"做成合同附件，正文只留一条"详见附件一"。改需求时只改附件并双方确认，比每次重签一版合同省事得多，也更能证明"当初约定了什么"。</blockquote>
   </div>
@@ -1226,13 +1301,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">💳</span><h3>四种收款通道：合规性与凭证效力对比</h3><div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">适合：月收款 20 万以下</span><span class="badge">含个体户/个独</span></div></div>
     <p>先看一张对比表。<b>结论前置：对公账户是默认选项，微信/支付宝商户号是必要补充，个人卡只能是过渡，第三方代收要看平台是否给你开票。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th style="width:15%">收款通道</th><th style="width:20%">合规性</th><th style="width:24%">凭证效力</th><th>主要风险与注意点</th></tr>
       <tr><td><b>对公账户</b><br>（单位银行结算账户）</td><td>最规范。经营收入走对公户，收入、成本、税一目了然；注销时也要办理银行结算账户销户。</td><td>最强。银行流水+回单是最硬的入账凭证，也是应对检查时最容易被认可的材料。</td><td>开户与维护有时间成本；注意别和对私转账混着用，否则等于白分。</td></tr>
       <tr><td><b>个人卡</b>（本人银行卡/微信支付宝个人码）</td><td>短期、小额、偶发可以；<b>长期把经营款收进个人卡不合规</b>，收入性质说不清。</td><td>弱。个人流水无法自动区分"经营收入"和"生活费"，举证时要靠你自己整理的台账。</td><td>见下一张卡片：隐匿收入=偷税，且追征不受期限限制。</td></tr>
       <tr><td><b>微信/支付宝商户号</b>（特约商户收款码）</td><td>合规路径。《非银行支付机构监督管理条例》（国务院令第768号，2024年5月1日起施行）规定，特约商户是与非银行支付机构签约、由机构按约完成资金结算的经营主体；机构应<b>自行完成</b>商户尽职调查、协议签订、持续风险监测，<b>不得为未依法设立或非法经营的商户提供服务</b>。</td><td>中等偏强。商户号后台有交易明细，可导出结算单；建议每月导出存档，与银行到账金额核对。</td><td>必须用<b>营业执照</b>（或个体工商户登记）申请商户号，不能用个人码收经营款；支付账户应实名开立，<b>不得非法买卖、出租、出借支付账户</b>。</td></tr>
       <tr><td><b>第三方代收</b><br>（平台/中介代收后结算给你）</td><td>取决于平台资质与结算方式。款项最终要结算到你名下，你要能说清每笔钱的性质。</td><td>中等。凭平台结算单、提现记录入账；平台是否开票、开什么票，要在合作前问清。</td><td>手续费要单独记账；平台跑路或冻结结算款的风险要有预案；别用来历不明的"代收"服务。</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>条例还有一条常被忽略：<b>支付账户应当以用户真实意愿开立、以实名开立</b>，支付机构要防止匿名、假名账户，开展异常账户监测，防范账户被用于违法犯罪。用别人的商户码"借道"收款，既违反这一条，也让你自己的账对不上。</p>
     <p>实操排序：<b>有执照的，先开对公户，再申请微信/支付宝商户号绑对公结算；偶尔客户转你微信零钱，当天手动记一笔并定期归集</b>。分户不是为了好看，是为了月底你能在半小时内说清"这个月到底收了多少钱"。</p>
     <blockquote class="xq">💬 <span class="who">政策口径：</span>《非银行支付机构监督管理条例》第四十一条规定，为非法从事非银行支付业务的单位或者个人提供支付业务渠道的，没收违法所得，无违法所得或不足50万元的处50万元以上200万元以下罚款——借码收款的对方也跑不掉。</blockquote>
@@ -1281,13 +1356,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🌐</span><h3>先看一张对比表：四条通道各自的脾气</h3><div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">适合：有境外客户或境外平台收入</span></div></div>
     <p>四条通道不是一回事：<b>Stripe</b> 是"境外主体 + 境外银行卡"的收单网关；<b>PayPal</b> 是境外钱包 + 收单，买家覆盖最广但争议最多；<b>万里汇</b> 和 <b>PingPong</b> 是国内持牌支付机构的跨境账户，收的是平台货款和 B2B 款，走的是外汇局备案通道。选哪条，取决于你的收入形态（平台货款 / 客户直付 / 订阅制）和你能提供的主体材料。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>通道</th><th>准入主体（2026-10-29 官网口径）</th><th>主要费率</th><th>结算周期</th><th>特点与注意</th></tr>
       <tr><td><b>Stripe</b></td><td>境外主体（香港、美国、新加坡、日本、英国、欧盟等 40+ 国家/地区）。<b>中国大陆不在其服务地区列表中</b>，官网页脚明示"产品和服务仅供信息参考，并不在中国大陆提供"。</td><td>香港区：国内银行卡 3.4% + HK$2.35/笔；美元结算 3.4% + US$0.30/笔，国际卡加收 0.5%，需货币兑换加收 2%；数字钱包（支付宝/微信）2.2% + HK$2.00；无设置费与月费。</td><td>滚动方式每周或每月提现；标准提现免费，即时提现收 1%（最低 HK$5）</td><td>最适合订阅制、SaaS、独立站；对大陆个人而言门槛是要有一个境外主体和境外银行账户</td></tr>
       <tr><td><b>PayPal</b></td><td>境外商业账户；中国大陆站点（paypal.cn）仅提供消费者钱包入口。运营主体为 PayPal Pte. Ltd.（新加坡金管局《2019 年支付服务法案》大型支付机构）。</td><td>美国商家区：卡处理 2.89% 起 + $0.29/笔；PayPal/Venmo 按钮 3.49% + $0.49/笔；Pay Later 4.99% + $0.49/笔。<b>跨境交易附加费、货币兑换费、提现费、争议处理费，官网该页未列明——暂无公开数据。</b></td><td>视买家所在地与提现方式而定，官网该页未列明</td><td>买家覆盖面最广，但争议（chargeback）与账户限制风险最高；小额个人开发者常用它收海外客户直付款</td></tr>
       <tr><td><b>万里汇</b><br>（WorldFirst）</td><td>跨境电商卖家、外贸 B2B、AI/数娱出海、广告营销、国际物流、海外主体；官网展示过"郑州跨境电商个人卖家"案例，表明接受个人身份。</td><td><b>官网未公示具体费率——暂无公开数据</b>。检索到的费率页为错误页，仅留官方联系方式（400-976-6666、mscn@service.worldfirst.com）。</td><td>官网称"秒级清算到账""汇损少、到账快"，未给具体时效</td><td>直连 130+ 电商平台；支持 40+ 币种收款、100+ 币种付款；适合有平台店铺的人</td></tr>
       <tr><td><b>PingPong</b></td><td>跨境电商平台商家、独立站/DTC、支付网关与开发者平台、外贸工厂、数娱出海，以及个人卖家。</td><td><b>官网未公示具体费率——暂无公开数据。</b></td><td>官网提"行业 T+0 提现标准"，未列当前具体时效</td><td>称直连 240+ 主流平台、覆盖 200+ 国家和地区；称 2017 年获欧洲支付牌照；适合多平台店铺与开发者收款</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>一句话选型：</b>收海外客户直付款（尤其是个人开发者接的定制单）→ PayPal 最通用，Stripe 适合能搭境外主体的人；收亚马逊、Shopee 等平台货款 → 万里汇或 PingPong。费率是变量，稳定性与提现成功率才是常量。</p>
   </div>
 
@@ -1435,13 +1510,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔓</span><h3>开源许可证怎么选：宽松派与传染派</h3><div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">适合：要开源自己的项目，或大量用开源组件</span></div></div>
     <p>开源许可证由 OSI（Open Source Initiative，开放源代码促进会）审核发布，其官网维护着一份"OSI 批准的许可证"清单并按用途分类。选许可证，本质是回答一个问题：<b>别人能用你的代码做什么，以及他们改过之后要不要把改动也公开。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类型</th><th>代表许可证</th><th>核心规则</th><th>适合谁</th></tr>
       <tr><td><b>宽松派<br>（permissive）</b></td><td>MIT、Apache-2.0、BSD-2-Clause、BSD-3-Clause、ISC</td><td>保留版权声明与许可声明即可使用、修改、分发，可闭源商用；<b>不要求公开你的修改</b>。Apache-2.0 另含明确的专利授权条款。</td><td>希望项目被尽可能多的人用、用于商业闭源产品、库与工具类项目</td></tr>
       <tr><td><b>强传染派<br>（copyleft）</b></td><td>GPL-3.0、GPL-2.0</td><td>分发与修改后须同样以 GPL 授权，须向接收者提供源代码；不得附加限制接收者权利的条件。</td><td>希望所有衍生作品保持开源、不接受被闭源整合的项目</td></tr>
       <tr><td><b>网络版传染</b></td><td>AGPL-3.0</td><td>在 GPL 基础上补充：<b>通过网络提供服务</b>的用户也应能获得源代码。</td><td>SaaS、Web 服务类项目；注意：把 AGPL 组件并进闭源 SaaS 是高风险动作</td></tr>
       <tr><td><b>弱传染</b></td><td>LGPL-3.0 / LGPL-2.1、MPL-2.0</td><td>LGPL 主要约束"库本身"的修改部分；MPL-2.0 为文件级 copyleft，修改的文件需开源，可与其他代码组合成大作品。</td><td>想让闭源软件链接你的库；或做 SDK、中型项目</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>给独立开发者的三条实操建议：</b></p>
     <ul>
       <li><b>自己开源：</b>想要最多人用、最多星标、最容易被商业采用 → MIT 或 Apache-2.0。担心专利纠纷 → Apache-2.0（它有显式专利授权与终止条款）。</li>
@@ -1473,14 +1548,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗓️</span><h3>按季度自查清单：五个面，每季各花一小时</h3><div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">适合：所有一人公司</span></div></div>
     <p>不用做得漂亮，做得<b>能复现</b>就行。每季度最后一天，对着这张表过一遍，把结论和日期记在一个文件里。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>这季度要确认的事</th><th>不合格的信号</th></tr>
       <tr><td><b>申报</b></td><td>增值税/附加税费、个人所得税经营所得预缴、有雇工的还有工资薪金个税，是否都按期申报？季末收入与开票金额能否对上？年报是否按期报（个体户/公司都要）？</td><td>有收入但当期零申报；申报收入与银行流水差一截；逾期未报被提醒</td></tr>
       <tr><td><b>凭证</b></td><td>本季度收入是否都有合同/订单+交付记录+发票？成本费用票据是否齐（云服务器、域名、外包、差旅）？银行流水是否导出归档？</td><td>只有转账记录没有合同；只有收据没有发票；凭证存在个人微信里</td></tr>
       <tr><td><b>合同</b></td><td>新签合同是否含第 15 章的八条？知识产权归属是否写清（第 19 章）？第三方组件清单是否披露？收款方式与主体是否一致？</td><td>用微信文字约定代替合同；交付成果归属空白；客户替你"随便用素材"</td></tr>
       <tr><td><b>主体</b></td><td>执照、许可证、备案是否在有效期？登记地址、联系人、经营范围是否与实际一致？是否被列入经营异常名录或税务非正常？</td><td>地址失联；联系不上；执照放任不管</td></tr>
       <tr><td><b>账户</b></td><td>经营收入是否进对公/经营账户而非个人卡？公私是否分离（第 6 章）？跨境收款通道是否稳定、结汇是否合规（第 17、18 章）？提现路径是否频繁更换？</td><td>经营款长期躺在个人卡；用个人卡收客户对公款；结汇材料凑不齐</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>为什么"私户收款"要单列：</b>2026 年 7 月 10 日国家税务总局集中曝光的网红网店涉税违法案件中，多位网络主播因"通过私人账户收款隐匿收入、转换收入性质"被查——其中一例 2021 至 2023 年少缴个人所得税、增值税等税费 313.45 万元，最终被追缴税费款、加收滞纳金并处罚款合计 631.96 万元。同批曝光的还有一例个体工商户，2023 至 2024 年通过私人账户收款、未依法办理税务信息确认及纳税申报，少缴税费 544.72 万元，<b>且该店铺已于 2024 年申请注销</b>。</p>
   </div>
 
@@ -1605,10 +1680,47 @@ var KEY='一人公司财务与合规手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -1627,7 +1739,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

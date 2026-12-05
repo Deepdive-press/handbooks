@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -283,6 +348,15 @@
 <meta name="twitter:image" content="https://deepdive-press.github.io/handbooks/covers/%E9%93%B6%E5%8F%91%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C.webp?v=1795344400">
 <meta name="description" content="28 章深度拆解：把老龄化变成一门可执行的生意。银发人群分层画像、助餐/居家养老/旅居康养/适老化改造/辅具/智慧养老/老年文娱七大服务机会，到获客信任、AI 杠杆与 90 天启动——每个环节拆到成本、门槛与合规。四大板块：市场与人群、产品与服务机会、获客与经营、深耕与防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《银发生意手册》 · 28 章深度版 · 2026-11","alternateName":"银发生意手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E9%93%B6%E5%8F%91%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E9%93%B6%E5%8F%91%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：把老龄化变成一门可执行的生意。银发人群分层画像、助餐/居家养老/旅居康养/适老化改造/辅具/智慧养老/老年文娱七大服务机会，到获客信任、AI 杠杆与 90 天启动——每个环节拆到成本、门槛与合规。四大板块：市场与人群、产品与服务机会、获客与经营、深耕与防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI电商运营手册.html">《AI 电商运营手册》</a> · <a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="AI流量手册.html">《AI 流量手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分市场与人群回答「市场有多大、谁在买」：银发经济全景与规模口径、人群分层画像、需求与消费结构地图、政策与补贴、数字鸿沟与适老化、子女代际消费逻辑、合规红线总览；第二部分产品与服务机会是全书核心：逐个拆解社区助餐、居家上门服务、旅居康养、适老化改造、辅具器械、智慧养老监测、老年文娱教育七大机会的门槛/成本/定价；第三部分获客与经营是落地手艺：线下场景、短视频与私域内容获客、信任体系、定价与会员制、成本账本、AI 杠杆与团队；第四部分深耕与防线回答「怎么活得久」：案例拆解、县域下沉、长护险与支付、事故风控、品牌复购、复制扩张与 90 天启动计划。所有政策与补贴以 2026-11-21 检索口径为准，动手前请核对当地当期文件。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E9%93%B6%E5%8F%91%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>9.1 MB</i></a><a class="dl" href="%E9%93%B6%E5%8F%91%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>9.1 MB</i></a><a class="dl" href="%E9%93%B6%E5%8F%91%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>400 KB</i></a><a class="dl" href="%E9%93%B6%E5%8F%91%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>64 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E9%93%B6%E5%8F%91_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.9 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分市场与人群回答「市场有多大、谁在买」：银发经济全景与规模口径、人群分层画像、需求与消费结构地图、政策与补贴、数字鸿沟与适老化、子女代际消费逻辑、合规红线总览；第二部分产品与服务机会是全书核心：逐个拆解社区助餐、居家上门服务、旅居康养、适老化改造、辅具器械、智慧养老监测、老年文娱教育七大机会的门槛/成本/定价；第三部分获客与经营是落地手艺：线下场景、短视频与私域内容获客、信任体系、定价与会员制、成本账本、AI 杠杆与团队；第四部分深耕与防线回答「怎么活得久」：案例拆解、县域下沉、长护险与支付、事故风控、品牌复购、复制扩张与 90 天启动计划。所有政策与补贴以 2026-11-21 检索口径为准，动手前请核对当地当期文件。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 市场 → 服务 → 经营 → 防线</div></div>
@@ -410,13 +485,13 @@
       <div class="cap">图注：银发经济规模与占比为《银发经济蓝皮书（2024）》测算口径（中国经济网2024-12-10）；老年用品市场2023年5万亿元为工信部消费品工业司司长何亚琼在国务院政策例行吹风会披露（中新网2024-01-22）· 检索日期 2026-11-21</div>
     </div>
     <p>三套口径放在一起看，才不会被「万亿叙事」带偏：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>口径</th><th>数字</th><th>时点</th><th>来源</th></tr>
       <tr><td>人口底盘：60 岁及以上</td><td>32338 万人，占 23.0%</td><td>2025 年末</td><td>国家统计局 2025 年统计公报</td></tr>
       <tr><td>消费与产业总规模：银发经济</td><td>约 7 万亿元（GDP 约 6%）→ 2035 年约 30 万亿元（约 10%）</td><td>蓝皮书 2024 年版</td><td>《银发经济蓝皮书》测算（中国经济网报道）</td></tr>
       <tr><td>细分产业：老年用品</td><td>约 5 万亿元</td><td>2023 年</td><td>工信部（国务院政策例行吹风会）</td></tr>
       <tr><td>制度性支付：长期护理保险</td><td>49 个试点城市，试点已开展 9 年</td><td>2025 年 11 月报道口径</td><td>国家医保局转《人民日报》</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">机构判断：</span>蓝皮书写道：「进入『长寿时代』后，银发经济在 GDP 中的占比还将进一步增加……银发经济正成为中国构建新发展格局、推动高质量发展的重要引擎」，养老服务业、老年用品消费、老年金融、健康文旅等产业「呈现爆发式增长态势」（中国经济网，2024-12-10）。同时也要记住它的另一句话：中国预计 2030 年前后进入 65 岁以上占比超 20% 的超级老龄化社会——坡很长，但陡峭段还没到，现在进场赚的是「爬坡钱」，别指望一年翻倍。</blockquote>
   </div>
 
@@ -547,7 +622,7 @@
       <div class="cap">图注：自理、慢病、锻炼、独居、高龄数据出自《第五次中国城乡老年人生活状况抽样调查基本数据公报》（2024-10）；失能失智超4500万出自国家医保局转《人民日报》（2025-11-20）；旅居数据出自经济日报（2026-04-09）· 检索日期 2026-11-21</div>
     </div>
     <p>六层人群的画像、谁付钱、对应机会汇总成一张表，这是本章的核心工具：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>分层</th><th>典型画像</th><th>核心需求</th><th>支付能力与决策人</th><th>对应机会（章节）</th></tr>
       <tr><td><b>① 活力老人</b></td><td>60 岁上下刚退休，自评健康好，38.3% 经常锻炼</td><td>文娱、旅游、老年教育、社交</td><td>退休金自付，<b>自己决策</b></td><td>文娱教育（14）、旅居（10）</td></tr>
       <tr><td><b>② 慢病自理</b></td><td>80% 自报慢病，高血压 41.6%、腰椎病 23.1%</td><td>健康监测、体检筛查、慢病管理、助餐</td><td>自付为主，子女开始补贴</td><td>智慧养老（13）、健康养生</td></tr>
@@ -555,7 +630,7 @@
       <tr><td><b>④ 全照护</b></td><td>4.5% 不能自理；全国失能失智超 4500 万</td><td>24 小时照护、护理床、上门护理</td><td>长护险 + 子女 + 积蓄，<b>子女主导</b></td><td>长护险定点（24）、机构（10）</td></tr>
       <tr><td><b>⑤ 旅居候鸟</b></td><td>南下过冬、北上避暑，一次住数月</td><td>长住民宿、异地医疗保障、熟人社群</td><td>有钱有闲，<b>自己决策</b>，但子女关心安全</td><td>旅居康养（10）</td></tr>
       <tr><td><b>⑥ 高龄独居</b></td><td>80 岁以上、丧偶率高、独居占 14.2%</td><td>安全监护、巡视探访、助餐助急</td><td>子女远程买单 + 政府探访关爱项目</td><td>智慧监护（13）、探访关爱（9）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">机构调查：</span>中国老龄协会 2026 年 3 月发布的银发消费专项调查（6117 个样本）发现：绝大部分领域的需求比例明显高于消费比例，其中社区日托的需求和消费相差超过 6 倍，助医、助急、助乐、助浴、助行的需求和消费相差超过 2 倍。翻译成生意语言：<b>缺口最大的是半照护层的服务，而不是活力层的商品</b>——「有需求没消费」的地方，才是新进入者的空间。</blockquote>
   </div>
 
@@ -662,13 +737,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗣️</span><h3>两套获客语言与信任建立：对老人讲安心，对子女讲可控</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：已定场景者</span></div></div>
     <p>同一家店、同一个服务，要准备两套话术，因为两个人关心的根本不是一件事：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>对老人说（使用者语言）</th><th>对子女说（付费人语言）</th></tr>
       <tr><td>核心诉求</td><td>方便、不折腾、有人陪、不给我添麻烦</td><td>安全、专业、可追踪、出事有人负责</td></tr>
       <tr><td>信任来源</td><td>熟人口碑、社区关系、看得见的门店、熟面孔</td><td>资质证照、合同条款、保险、过程记录、第三方评价</td></tr>
       <tr><td>沟通要点</td><td>大字、慢语、重复确认，先聊天再谈单</td><td>响应快、报价清楚、主动汇报，文书齐全</td></tr>
       <tr><td>禁忌</td><td>不用专业名词轰炸、不催单逼单</td><td>不贩卖焦虑、不夸大风险、不承诺医疗效果</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>代际信任的建立动作</b>，可以具体到四件事：①每次上门服务后给子女发过程照片或短视频，让「孝心」看得见；②给老人配一张写着子女电话的联络卡，出事先联系谁写明白；③价格表贴在门店里、报价进合同，让两边都不猜；④鼓励老人在社区里说话——老人信老人，一句「他家小张每周都来」顶你一百句广告。反过来，<b>信任的崩塌也是代际传导的</b>：一次误报、一次多收费，子女会在家长群里说，你在老人们打牌的桌上就凉了。</p>
     <p><b>子女渠道的获客打法</b>按成本从低到高排：一是节点借势，重阳、春节的「孝心礼」内容与货架（政策鼓励的动作）；二是本地生活与电商平台的「送爸妈」类目词，把详情页写成「给子女看的说明书」；三是与保险公司、体检机构、社区物业互换客群，把服务包挂进别人送给客户的权益里；四是老带新双向激励——老人介绍邻居、子女介绍同事，两边都要给好处。所有渠道共同的红线：不买「老年人个人信息」名单、不冒充子女关系呼叫老人、不在落地页恐吓（「不装扶手会摔死」这类文案等于自首）。</p>
     <p>最后提醒支付方式：子女代付的生意一定要支持「子女远程下单、老人本地体验」，收据同时发给两个人。中国老龄协会调查显示银发群体中 55.9% 仍主要使用现金支付——老人付现金、子女扫码补差或月结的混合收银，是线下门店的标配解法。</p>
@@ -713,7 +788,7 @@
       <div class="cap">图注：出自中国老龄协会《银发消费的现状与趋势——基于银发消费专项调查的数据分析》（2026-03）；对比基准为2024年全国居民平均水平 · 检索日期 2026-11-21</div>
     </div>
     <p>把常用细目的绝对金额摆出来，定价就有锚了（均为公报与调查口径）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>消费细目</th><th>数字口径</th><th>来源</th></tr>
       <tr><td>年人均日常生活支出</td><td>11151.0 元（城镇 14908.5 / 农村 6733.9）</td><td>第五次城乡老年人生活状况抽样调查公报（2021 年数据）</td></tr>
       <tr><td>家庭月均食品支出</td><td>884.6 元（城镇 1695.0 / 农村 748.8）</td><td>同上</td></tr>
@@ -721,7 +796,7 @@
       <tr><td>住院个人支付</td><td>平均 9620.0 元（2020 年住院者口径）</td><td>同上</td></tr>
       <tr><td>买过家政清洁等居家服务</td><td>仅 27.84%；买过老年饭桌等餐饮服务仅 20.59%</td><td>中消协《2022年养老消费调查项目研究报告》</td></tr>
       <tr><td>对居家/机构养老服务满意度</td><td>非常满意仅 12%；收费合理性遭质疑的比重超 40%</td><td>同上</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">调查原文：</span>中消协在报告里指出，居家与机构养老被质疑的共同点是「收费合理性及价格透明度的问题」，「居家养老服务价格模糊、机构养老随意增加或调整收费等现象受到较大关注」。给新手的启示先于一切打法：<b>把价格表贴出来，你就赢了一半</b>——银发市场里透明本身就是竞争力。</blockquote>
   </div>
 
@@ -777,12 +852,12 @@
       <div class="cap">图注：需求梯队与缺口幅度出自中国老龄协会银发消费专项调查（2026-03）；适老化改造补贴比例参考济宁市2025年实施细则（30%，地方差异大）· 检索日期 2026-11-21</div>
     </div>
     <p>矩阵读法与三步操作：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>步骤</th><th>动作</th><th>判断依据</th></tr>
       <tr><td>① 圈城市</td><td>查本地老龄人口占比、长护险是否试点、有无助餐/改造补贴</td><td>需求的地基在人口，支付的地基在政策</td></tr>
       <tr><td>② 圈象限</td><td>对照上图标出本地的「主战场/政策加持区」选项</td><td>缺口=调查里「需求比例高于消费比例」的部分</td></tr>
       <tr><td>③ 圈资源</td><td>拿自己手里的门店、手艺、社区关系去配对，取交集</td><td>轻资产先行：陪同类、培训类、改造类优于重床位</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一个提醒压轴：该调查未采用严格的概率抽样，报告自己声明「数据与发现主要反映所调查地区 50 周岁及以上备老和银发群体的总体消费特征」——用它定方向足够，用它定本地的价格与订单量不够，动手前照第 02 章的方法做一次你所在街道的小样本访谈，把别人的数据变成自己的数据。</p>
     <blockquote class="xq">💬 <span class="who">机构判断：</span>专项报告的原话值得贴在案头：「推动银发消费结构升级，重点是提升服务消费总额及其占比，特别要进一步挖掘旅游度假、健康养生、文体娱乐等热门领域的潜在需求，实现银发消费『量』和『质』的同步提升。」方向已被官方点名——剩下的拼的是谁的服务先做透明、先做到家门口。</blockquote>
   </div>
@@ -839,13 +914,13 @@
       <div class="cap">图注：普及率口径为CNNIC第56次报告（网经社转载，2025-07-21）；评测口径为中消协《适老化APP消费监督评测项目研究报告》（2022-12-08，104款APP），「无适老版本」指既无专用版本也无内嵌适老界面 · 检索日期 2026-11-21</div>
     </div>
     <p>评测数据把断层说得更直白（中消协2022年12月发布，覆盖104款常用APP）：可操作性达标率92.6%——「点得动」基本解决了；但便于老年人理解的达标率只有66.6%——「看得懂、敢操作」还差一大截；40.3%的APP连专用版本或内嵌适老界面都没有。老年消费者最常见的困扰是字体小、广告多、弹窗不易关闭；即便如此，76.2%的受访者对适老化现状整体满意，近半数人迫切需要真正的「老年人专用APP」。结论很清晰：<b>会点按钮的老人已经很多，能顺畅走完流程的老人还很少——你的生意就该长在这段落差上。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>口径</th><th>数字</th><th>时点</th><th>来源</th></tr>
       <tr><td>银发网民规模</td><td>1.61亿人，普及率52.0%</td><td>2025年6月</td><td>CNNIC第56次报告</td></tr>
       <tr><td>全体网民对照</td><td>11.23亿人，普及率79.7%</td><td>2025年6月</td><td>CNNIC第56次报告</td></tr>
       <tr><td>三年增量</td><td>老年网民由1.19亿增至1.61亿</td><td>2022→2025</td><td>中新网（2022-12-08）/CNNIC</td></tr>
       <tr><td>APP评测</td><td>可操作92.6%达标，易理解仅66.6%</td><td>2022年12月</td><td>中消协评测报告</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">机构判断：</span>中消协报告结论之一是「可操作性适老程度较高，便于老年人理解方面提升空间较大」，并建议APP「方便操作、功能实用，增加使用引导与辅助措施」（中国新闻网，2022-12-08）。翻译成生意语言：老年用户不需要更多炫功能，需要的是每一步都被照顾到。</blockquote>
   </div>
 
@@ -876,12 +951,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>政策红包顺手接住：适老化改造补贴的入口</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：社区创业者</span></div></div>
     <p>「数字适老化」之外，更大的承接机会是居家适老化改造（扶手、防滑、沐浴椅、护理床等），2024年起多地已把它接入消费补贴通道。以北京为例：《北京市促进居家适老化改造产品消费工作方案》（京民老龄发〔2024〕88号，2024年10月印发）规定，对户籍老年人家庭购置目录内产品给予补贴——<b>60-79周岁补贴60%、80周岁及以上补贴80%、经济困难家庭据实补贴，上限均为每户5000元</b>，通过「北京养老服务网小程序」上传身份证、承诺书、房产证明申领，子女可代办，购置后凭发票与支付凭证核销。青岛的做法不同：按对象定额，《青岛市养老服务补贴实施办法》（青民〔2024〕6号）给予特困、低保中失能老人家庭<b>每户3000元</b>、独居空巢高龄等家庭<b>每户2000元</b>的一次性改造补贴，由经认定的服务组织施工、第三方验收后拨付。两种模式意味着两种生意角色：在补贴目录内卖产品，或成为政府认定的改造服务组织——工程与清单细节见第11章，申请流程逻辑见第6章。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>地区</th><th>补贴对象</th><th>标准</th><th>方式</th><th>文件</th></tr>
       <tr><td>北京</td><td>京籍60岁+老人家庭</td><td>60-79岁补60%，80岁+补80%，上限5000元/户</td><td>小程序申领、凭票核销</td><td>京民老龄发〔2024〕88号</td></tr>
       <tr><td>青岛</td><td>特困/低保失能家庭</td><td>一次性3000元/户</td><td>认定组织施工、第三方验收</td><td>青民〔2024〕6号</td></tr>
       <tr><td>青岛</td><td>独居空巢留守失能、重残、80岁+家庭</td><td>一次性2000元/户</td><td>同上</td><td>青民〔2024〕6号</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>提醒：</b>补贴比例与上限各地差异大、年年调整，2025年起不少城市把适老化改造纳入消费品以旧换新通道，申请前务必以当地民政部门当期文件为准（检索日期2026-11-21）。凡是要求老人「先垫付、事后返还补贴」的话术都要警惕——正规渠道是签约付款时直接扣减。</p>
   </div>
 
@@ -928,14 +1003,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>补贴分类学：五类钱，条件各不同</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备开店的经营者</span></div></div>
     <p>直接补贴大致分五类。注意：所有金额都是「地方案例如实引用」，你的城市大概率不同——表格的用法是记住<b>补贴的类型与逻辑</b>，再回去查本地办法：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类型</th><th>地方案例</th><th>金额（案例口径）</th><th>关键门槛</th></tr>
       <tr><td>建设补贴（床位）</td><td>青岛</td><td>新建12000元/床、改造/租赁6000元/床，护理型上浮20%，分2年拨付</td><td>备案+消防合格；新建须100床以上；按入住率10%/20%/30%分三档拨付30%/30%/40%</td></tr>
       <tr><td>运营补贴（床位）</td><td>青岛</td><td>自理及长护险失能老人300元/人·月，其他失能失智400元/人·月</td><td>备案、消防合格、当月入住满15天；失能等级经第三方评估</td></tr>
       <tr><td>等级奖励</td><td>青岛</td><td>三星10万、四星15万、五星20万、五星+40万，管理期3年</td><td>市级以上等级评定；按40%/30%/30%逐年拨付</td></tr>
       <tr><td>助餐运营补贴</td><td>青岛 / 吉林</td><td>青岛按日均助餐30-39/40-49/50+人次，每年2万/3万/5万；吉林社区食堂≤2万/年、农村≤1万/年，连补3年</td><td>接入统一结算与监管平台；满意度低于80%不予拨付</td></tr>
       <tr><td>适老化改造补贴</td><td>北京 / 青岛</td><td>北京按60%-80%比例、上限5000元/户；青岛3000元/户、2000元/户定额</td><td>北京限目录内产品；青岛须认定组织施工+第三方验收</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>除直接补贴外，还有一条「制度性支付方」要单独认识：长期护理保险。国家医保局、财政部《关于扩大长期护理保险制度试点的指导意见》（医保发〔2020〕37号）明确，失能状态持续6个月以上、经评估认定的参保老人可享受待遇，「基金支付水平总体控制在70%左右」——这意味着失能照护服务的相当一部分收入由基金支付，而非老人自掏腰包。长护险的参保规模、待遇结构与人员资质要求，详见第24章。</p>
     <ul>
       <li><b>建设补贴是「分期的」：</b>青岛把一次性补贴拆成三档、挂入住率——别按到账第一年算现金流。</li>
@@ -1057,12 +1132,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚫</span><h3>预付费与会员制：三条硬杠杠，碰线即爆雷</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：想做会员制的老板</span></div></div>
     <p>养老机构「会员卡」「押金」爆雷是过去十年养老行业的最大伤口，监管因此下了死手。民政部等七部门《关于加强养老机构预收费监管的指导意见》（民发〔2024〕19号，2024年10月1日起施行，有效期5年）把预收费拆成养老服务费、押金、会员费三类，划出三条硬杠杠：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>红线</th><th>规定</th><th>原话口径</th></tr>
       <tr><td>预收周期</td><td>养老服务费最长不超过12个月</td><td>「养老服务费预收的周期最长不得超过12个月」</td></tr>
       <tr><td>押金上限</td><td>不超过月床位费的12倍</td><td>「对单个老年人收取的押金最多不得超过该老年人月床位费的12倍」</td></tr>
       <tr><td>资金存管</td><td>押金、会员费必须银行第三方存管+风险保证金</td><td>保证金「留存比例不得低于该账户近三年会员费总额10%……且不得低于该账户当前余额20%」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>还有两条容易被忽视的禁令：<b>尚未建成或公办、公建民营的机构不得收取会员费</b>；会员费不得用于高风险投资，不得投资、捐赠给法定代表人或实际控制人名下的其他企业——这条专门封死了「用新会员的钱盖楼」的资金池玩法。2025年底，民政部与金融监管总局进一步印发存管工作指引，要求押金、会员费原则上通过存管银行收取（据公开报道，检索日期2026-11-21）。给生意人的合规替代：按月后付、单次票、课时包限12个月内消耗、大额押金走存管账户并给老人出具凭证。预付费与会员制的定价设计与合规替代方案，第18章有完整拆解。</p>
     <blockquote class="xq">💬 <span class="who">监管逻辑：</span>19号文的目标是「2025年底前建立健全跨部门预收费监管工作机制」，民政管排查、公安打击涉养老诈骗和非法集资。记住一句话：老人预交的钱在监管眼里不是你的钱，是「信用保证金」——账目不清、挪用一查一个准。</blockquote>
   </div>
@@ -1070,13 +1145,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📢</span><h3>广告与宣传禁区：疗效承诺就是罚款通知单</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：自己做宣传的人</span></div></div>
     <p>2025年10月29日，市场监管总局公布七起老年人药品、保健品虚假宣传典型案例，四个案子的手法与罚款把「禁区」画得清清楚楚：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>案例</th><th>手法</th><th>违法点</th><th>罚款</th></tr>
       <tr><td>苏州某网络科技公司</td><td>自建网站私域直播推介「不老酒」等产品</td><td>普通食品/保健食品宣称疾病治疗功效</td><td>25万元</td></tr>
       <tr><td>滁州某医药咨询公司</td><td>短视频健康讲座引流微信群，冒充消费者发好评</td><td>药品宣称「永葆青春、延长寿命」</td><td>20万元</td></tr>
       <tr><td>冠县某生活便利超市</td><td>「1元购10枚鸡蛋」引流老人到场宣讲</td><td>普通食品宣称降血糖、抗肿瘤</td><td>6万元</td></tr>
       <tr><td>四川某健康管理机构</td><td>组织免费体验、播放宣传视频</td><td>保健食品宣称治疗糖尿病、癌症</td><td>1.6万元</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>处罚依据集中在《反不正当竞争法》第八条（虚假或引人误解的商业宣传）与第二十条、《广告法》第二十八条（虚假广告）与第五十五条、《消费者权益保护法》第二十九条与第五十六条——单案罚款1.6万至25万元不等，并责令停止违法行为。对银发创业者，把话术黑名单贴在墙上：<b>「治疗/治愈/根治任何疾病」「延长寿命」「降三高抗癌」「政府补贴免费领」「稳赚保本」「名额限量逼单」</b>——这些词一出口，性质就从营销变成违法。你的服务再好，宣传口径只能是「帮老人做什么、怎么做、效果如何记录」，涉健康内容一律用公开科普口径并注明「非医疗建议」。</p>
   </div>
 
@@ -1100,12 +1175,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🍲</span><h3>补贴规则：五个「一点」背后，各地钱袋子差很多</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>2023年10月，民政部等11部门印发《积极发展老年助餐服务行动方案》（民发〔2023〕58号），确立的筹资机制被各地文件原样引用：<b>「个人出一点、企业让一点、政府补一点、集体添一点、社会捐一点」</b>。翻译成账本语言：老人的餐费（个人）、你的让利（企业）、财政的补贴（政府）、村集体的场地（集体）、慈善捐赠（社会）五股钱合流，食堂才转得动——指望其中任何一股独扛，账都会崩。补贴分「补人」和「补店」两类，各地差异极大：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>地区</th><th>补人（就餐补贴）</th><th>补店（建设/运营）</th><th>其他</th></tr>
       <tr><td>北京</td><td>基本养老服务对象每人每天5元，付餐费时自动扣减</td><td>助餐点每人每天3元运营补贴（以各区细则为准）</td><td>有城区按单计每单3元运营补贴，单笔满10元才计入（健康时报报道口径）</td></tr>
       <tr><td>青岛</td><td>65岁+每人每顿午餐3元（市级，节假日除外，起付线1元）</td><td>按日均助餐人次每年2万/3万/5万</td><td>送餐补贴城市2-4元、农村2-6元；满意度低于80%不予拨付</td></tr>
       <tr><td>吉林</td><td>重点保困难群体，标准各地自定</td><td>社区老年食堂≤2万/年、农村≤1万/年，连补3年</td><td>建设补助1000元/㎡（单个≤50万）；水电气热按居民价</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>机构端年度运营补贴档位对比（万元/年）</h4>
       <svg viewBox="0 0 800 345" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="柱状图：吉林农村老年食堂每年最高1万元，吉林社区老年食堂每年最高2万元，青岛日均助餐30-39人次档每年2万元，40-49人次档每年3万元，50人次以上档每年5万元">
         <line x1="60" y1="290" x2="760" y2="290" stroke="#e7e3d8" stroke-width="1"/>
@@ -1146,13 +1221,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧮</span><h3>单店账本与失败共性：亏在哪三块，死在哪四步</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：准备开店的人</span></div></div>
     <p>成本结构没有秘密，大连金宁社区老年食堂负责人于艳超的原话就是公式：「<b>老年食堂的开销主要由人工、房租、原料三大块组成，而收入则由卖的份数决定。</b>」（新华社，2024-10-12）他店里四五名员工服务160-170人次午餐、日营业额约2300元、略有盈余——这是「份数够」的样子。份数不够的样子，看这些真实案例：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>案例</th><th>投入/成本</th><th>营收</th><th>结果</th></tr>
       <tr><td>大连金宁社区食堂</td><td>人工+房租+原料三大块，4-5名员工</td><td>日营业额约2300元（160-170人次）</td><td>略有盈余；加送餐后暂难盈利</td></tr>
       <tr><td>北京通州某食堂</td><td>月支出2万+（房租3500、水电2000、3人工资1.2万）</td><td>日营收不足2000元</td><td>月亏3000余元，不到半年关门</td></tr>
       <tr><td>北京海淀某食堂</td><td>初始投资145万元</td><td>—</td><td>月亏3万-4万元</td></tr>
       <tr><td>浙江某食堂</td><td>—</td><td>日客流约百人，非老年客源约三成</td><td>月亏1万-2万元</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>宏观口径更冷：半月谈2024年3月调查发现，中部某省一街道建成的9家社区食堂6家因亏损停业，该省老年食堂亏损面达61.77%；江苏苏州建成助餐点2059个、实际运营仅913家、其中一半亏损；北京国家统计局北京调查总队调研40家老年餐桌，55%表示餐费价格难以与成本同步（2025年9月人民日报健康客户端复核报道）。</p>
     <div class="hbar-row"><span>某省老年食堂亏损面（半月谈）</span><div class="hbar-track"><div class="hbar-fill" style="width:62%"></div></div><span class="hbar-val">61.77%</span></div>
     <div class="hbar-row"><span>苏州运营中助餐点亏损占比</span><div class="hbar-track"><div class="hbar-fill" style="width:50%"></div></div><span class="hbar-val">约50%</span></div>
@@ -1237,14 +1312,14 @@
       <div class="cap">图注：价格为公开报道/文件口径 · 淋浴擦浴200–300元、盆浴400元以上（经济观察报2023-06）；陪诊半天100–400元（人民日报海外版2023-05）；苏州长护险40元/小时、重度每月18次（苏州市医保局）；助洁为行情综述 · 检索日期2026-11-21</div>
     </div>
     <p>五类服务的落地参数汇总如下（定价均为公开口径区间，动手前先在本地核价）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>服务</th><th>定价口径（公开来源）</th><th>典型频次</th><th>人员配置</th><th>钱从哪来</th></tr>
       <tr><td><b>助洁</b>（生活照料）</td><td>一线城市 40–60 元/小时（媒体行情综述）</td><td>每周 1–3 次</td><td>1 人</td><td>自费为主，部分政府购买服务</td></tr>
       <tr><td><b>助浴</b></td><td>淋浴/擦浴 200–300 元/次；盆浴/泡浴 400 元以上/次（经济观察报，2023-06）</td><td>失能老人每周至每两周 1 次</td><td>2–3 人</td><td>自费为主</td></tr>
       <tr><td><b>助医陪诊</b></td><td>半天（4 小时）100–400 元，全天（8 小时）500–900 元（人民日报海外版，2023-05）</td><td>按就诊需要，散单为主</td><td>1 人</td><td>自费；上海自 2026-07 起支持各区将困难老人陪诊纳入补贴</td></tr>
       <tr><td><b>长护险居家护理</b></td><td>苏州：普通护理员 40 元/小时，基金付 37.5 元（苏州市医保局）</td><td>重度每月 18 次 × 2 小时</td><td>长护险定点机构护理员</td><td>长护险基金 + 个人 2.5 元/小时</td></tr>
       <tr><td><b>助行与陪伴聊天</b></td><td>多与助洁/陪诊打包出售，单独定价<b>暂无统一公开数据</b></td><td>每周 1 次起</td><td>1 人</td><td>自费、政府探访关爱项目</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>经济观察报对助浴团队的跟拍写道：洗澡前「包括测量血压、血氧、血糖，并与历史记录进行对比的评估工作必不可少」，水温要根据血压来定；团队「根据老人的性别来决定主洗、副洗以及后勤的职能」。一次上门助浴是标准的三人作业，不是一个人拎个桶就上门——这是新手最容易低估的地方。</blockquote>
   </div>
 
@@ -1262,12 +1337,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>平台接单、自建团队还是加盟</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：还在选型的创业者</span></div></div>
     <p>三条路径没有绝对优劣，取决于你手里有什么：有没有本地客户资源、能不能管住服务品质、资金能撑几个月。行业结构上，截至 2024 年 10 月，注册资本 500 万元以下的陪诊服务企业占比超过 90%，说明这门生意目前高度分散、本地化极强，巨头尚未垄断。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>钱与权</th><th>优势</th><th>代价</th><th>适合谁</th></tr>
       <tr><td><b>平台接单</b>（美团、58 等家政/养老类目）</td><td>保证金 + 订单抽成，定价受平台比价约束</td><td>冷启动快，不用自己找客</td><td>利润薄、客户资产归平台，差评一票否决</td><td>单人师傅、验证期团队</td></tr>
       <tr><td><b>自建团队</b></td><td>自己发工资、自己定价，前期人力与获客投入大</td><td>定价权、客户资料、复购口碑都握在手里</td><td>回本慢，空单期照发工资</td><td>本地有社区/医院资源的创业者</td></tr>
       <tr><td><b>加盟品牌</b></td><td>加盟费 + 管理费 + 统一耗材采购（具体费率行业暂无统一公开数据，签约前逐项核）</td><td>拿现成 SOP、培训与品牌背书</td><td>服务质量依赖总部管控，退出条款要看细</td><td>想少踩坑、缺行业经验的新手</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>实操建议是「平台起步、私域沉淀」：先用平台单把流程与人员练熟，同时每单引导客户加微信、进社区群（获客打法详见第 15、16 章），把复购和转介绍从平台搬回自己手里。加盟则要警惕「收加盟费、不管交付」的套路，签前先查品牌方涉诉记录与在营门店实况。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>中新网（转工人日报）报道里的从业十年助浴师陈世军，已服务超过 500 个失能老人家庭、团队超过 120 人——这门生意的规模上限，本质上是被「能管多少名合规护理员」决定的，而不是被广告预算决定的。</blockquote>
   </div>
@@ -1324,12 +1399,12 @@
       <div class="cap">图注：入住率与盈亏平衡线来自《中国城市报》2025-10-13（引民政部数据）；护理型床位占比来自《2024年度国家老龄事业发展公报》 · 检索日期 2026-11-21</div>
     </div>
     <p>钱的口径同样要冷静：民营养老机构月收费约 4000–8000 元；广州某养老院人工成本占营收的比例从 15 年前的约 24% 升到 52%——<b>护理员工资涨得比床位费快</b>，是机构亏损的第一原因。重资产自建拿地的模式从拿地到盈利常要十年以上，社会资本更现实的是三条轻资产路径：租赁存量物业改造、输出运营接管公办/开发商床位、做社区嵌入式小机构（几十张床起步）。三类模式的账本差异见下表：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模式</th><th>前期投入</th><th>回本逻辑（公开口径区间）</th><th>风险点</th></tr>
       <tr><td><b>重资产自建</b>（拿地新建）</td><td>土地+建安，亿元级</td><td>重资产养老社区从拿地到盈利普遍需 10 年以上（ZAKER 等行业报道综述）</td><td>入住率爬坡慢，利息先压死人</td></tr>
       <tr><td><b>租赁物业改造</b></td><td>装修+设备，数十万至数百万元级</td><td>盈亏平衡靠入住率爬到 80% 左右；行业平均回本周期约 8–10 年（行业报告综述）</td><td>租约稳定性、消防改造合规</td></tr>
       <tr><td><b>轻资产运营</b>（委托管理/嵌入式）</td><td>团队与系统，百万元以内可起步</td><td>按床位收管理费/服务费，盈亏平衡点低</td><td>依赖委托方信誉与品牌溢价</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线口径：</span>《中国城市报》写道：「业内通常认为，养老院需要达到 80% 的入住率才能够实现盈亏平衡。而民政部数据显示，2024 年全国养老机构平均入住率不足 50%」。看任何一份「康养项目招商手册」时，先问一句：你们现在住满了几成？</blockquote>
   </div>
 
@@ -1376,14 +1451,14 @@
       <div class="cap">图注：2016 年至 2023 年初苏州累计近 2 万户、成交 4190 万元（财政 3376 万 + 自费 721 万） · 《苏州日报》数据，转引自人民网金台论策（2025-03-26） · 检索日期 2026-11-21</div>
     </div>
     <p>市场总盘子按住建部相关数据测算，居家环境适老化改造市场规模约 3 万亿元（金台论策口径）；但现实是「大市场、小企业」，四川在线 2025 年 9 月的报道直白地写：部分企业「陷入『做一单亏一单』的困境」。两条线的账本对比：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>政府买单线（补贴单）</th><th>家庭自费线（市场单）</th></tr>
       <tr><td><b>钱从哪来</b></td><td>财政资金/彩票公益金，地方标准各异。如北京 2024 年方案：60–79 周岁补贴 60%、80 周岁及以上补贴 80%，上限均为每户 5000 元，一户一补（京民老龄发〔2024〕88号，当期有时限）</td><td>子女代际支付为主；苏州口径自费仅占约 2 成</td></tr>
       <tr><td><b>典型客单</b></td><td>贴着补贴上限走，约 5000 元/户</td><td>卫生间全套改造 2.3 万–2.5 万元（4㎡，四川在线企业报价）；局部改造数千至上万元</td></tr>
       <tr><td><b>需求主体</b></td><td>特殊困难、失能、高龄老人，按名单上门</td><td>有跌倒史或出院回家的老人，子女下单</td></tr>
       <tr><td><b>交付内容</b></td><td>按推荐清单：防滑、扶手、如厕洗澡辅助等基础项</td><td>评估+设计+施工+智能监测打包</td></tr>
       <tr><td><b>机会点</b></td><td>跑量、建立政府信任、拿到入户入口</td><td>利润所在，但获客难、认知度低</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>人民网金台论策点名的堵点包括：镇江 74.63%、泰兴 80.61% 的受访老年人<b>从未听说过居家适老化改造</b>——这个市场不是「没有需求」，是「需求还不知道自己是需求」。获客成本要按教育市场的预算来做，打法见第 15、16 章。</blockquote>
   </div>
 
@@ -1447,14 +1522,14 @@
       <div class="cap">图注：矩阵依据公开报道归纳——护理床短期需求与「租赁后消毒修整再利用」（人民网金台论策引述）；电动轮椅线上均价口径见 21财经/AgeClub（2025-08） · 检索日期 2026-11-21</div>
     </div>
     <p>五大品类的口径速查（价格均为公开报道区间，动手前逐一核价）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>价格口径（公开来源）</th><th>专业门槛</th><th>资质要点</th></tr>
       <tr><td><b>轮椅/助行器</b></td><td>2023 年中国电动轮椅市场均价增至近 4000 元/辆；2024 年一季度线上（京东+天猫+淘宝）销量近 60 万件、销售额约 4.5 亿元、同比增超 35%（21财经/AgeClub，2025-08）</td><td>试坐试驾、尺寸适配</td><td>进货前查医疗器械注册证与分类，属性可能因款式而异</td></tr>
       <tr><td><b>护理床/防褥疮垫</b></td><td>需求常为短期（术后康复、临终关怀），租赁是最优解（金台论策引述）</td><td>安装、体位垫配置</td><td>同上，按注册证分类定</td></tr>
       <tr><td><b>助听器</b></td><td>市场价从两三百元到数千上万元不等，高端机型普遍万元以上（媒体综述口径）</td><td>极高：听力测试、验配调试、持续售后</td><td>属医疗器械经营范畴，按产品分类履行备案/许可</td></tr>
       <tr><td><b>假肢矫形器</b></td><td>定制化报价，<b>暂无统一公开均价</b>（定制需求差异大）</td><td>极高：残肢评估、取模、装配训练</td><td>对接残联定点装配机构，门店做转介</td></tr>
       <tr><td><b>认知陪伴/监测类</b></td><td>上海 2024 版租赁产品目录已纳入情感陪伴型机器人等新品类（上海民政推广口径）</td><td>中：选品+使用培训</td><td>涉及监测功能时查产品资质</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>21财经/AgeClub 报道的标题就是趋势——「均价 4000 元，撕掉弱势标签，低龄老人为『科技感轮椅』买单」：2024 年智能辅助手动轮椅销量占比 35%、销售额占比 45%，预测 2025 年升至 40%、50%。低龄老人买轮椅买的是出行科技感，不是「病人感」——选品逻辑要跟着变。</blockquote>
   </div>
 
@@ -1487,13 +1562,13 @@
     <div class="card-head"><span class="icon">📡</span><h3>产品形态清单：四类硬件，先卖看得见的需求</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础起步</span></div></div>
     <p>新手最容易犯的错是一上来卖「全屋智慧养老」。实际成交里，老人和子女能立刻理解、当场决定购买的只有四类：<b>跌倒监测、定位手环、紧急呼叫、用药提醒</b>。跌倒监测有三条技术路线：毫米波雷达非接触、不装摄像头、隐私压力最小；智能床垫只覆盖「床」这一个点，离床和呼吸监测见长；摄像头信息最全但最招老人反感，卧室基本装不下去。定位手环解决的是失智老人走失焦虑，多模定位加电子围栏是标配；紧急呼叫（一键呼叫器/一键通）是政府为老项目里最常采购的品类；智能药盒负责用药提醒，几十到两百元就能起步。</p>
     <p>价格上，按检索日 2026-11-21 的电商在售口径：60G 毫米波跌倒报警器约 200–400 元；4G 老人定位电话手表批发价约 94 元起、零售主流在 100–800 元，带通话和监测的旗舰款可到数千元。单卖硬件毛利有限，钱在后面的服务月费里。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>产品形态</th><th>参考单价（电商在售口径）</th><th>持续收费点</th><th>最佳场景</th><th>主要坑</th></tr>
       <tr><td><b>毫米波跌倒雷达</b></td><td>约 200–400 元</td><td>平台告警月费</td><td>卫生间、卧室，独居老人</td><td>误报多、需要调敏感度</td></tr>
       <tr><td><b>定位手环/手表</b></td><td>约 100–800 元</td><td>流量月租约 5–10 元/月</td><td>失智、易走失老人</td><td>老人嫌充电麻烦、防摘设计贵</td></tr>
       <tr><td><b>紧急呼叫器</b></td><td>约 100–300 元</td><td>7×24 应答服务月费</td><td>高龄独居、术后恢复期</td><td>没接人工应答就是摆设</td></tr>
       <tr><td><b>智能药盒</b></td><td>约 50–200 元</td><td>用药提醒订阅</td><td>慢病多药老人</td><td>只提醒不核对，漏服照旧</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线口径：</span>上海徐汇区的做法是「一人一策」——为独居困难老人安装烟感、燃气、一键呼叫、健康监测等智能设备，设备数据接入服务平台，「实时监测老人家中火灾、燃气泄漏、意外跌倒等紧急情况，及时通知紧急联系人、居委会、服务平台保障人员」。（新民晚报报道，见来源2）</blockquote>
   </div>
 
@@ -1569,14 +1644,14 @@
     <div class="card-head"><span class="icon">🎭</span><h3>机会清单：一座难求，就是你最便宜的获客证据</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础起步</span></div></div>
     <p>先看供需缺口：据中国老年大学协会统计，截至 2023 年 4 月全国各类老年大学（学校）已达 <b>7.6 万所、注册学员超过 2000 万</b>，年均增速 4.7%——但学员仅约占 60 岁及以上老年人口的 5%，公开报道普遍认为现有供给只能满足约 8% 老年人的入学需求。公办性质的老年大学收费低（新华网口径：收费没有全国统一标准，一门课多在几百元左右），所以「网络报名几分钟内名额全部被抢空」；报不上名的人，就是市场化机构的第一批客户。</p>
     <p>五个可切入的机会：<b>① 与公办校合作或自办兴趣班</b>（合唱、舞蹈、旗袍走秀、摄影、书法、智能手机课——智能手机课还能顺手导流智慧养老，衔接第 13 章）；<b>② 合唱团/舞蹈队</b>——收队费、组织演出比赛、接商演与冠名，队长就是天然的组织者；<b>③ 旅拍</b>——景区与影楼当期报价为准，暂无全国公开统计；<b>④ 老年游学</b>——「康养学游」融合学习、休闲与养老的新业态已在宁夏、上海、黑龙江等地老年大学上线（新华网报道口径）；<b>⑤ 老年内容</b>——线上课与短视频获客，衔接第 16 章。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>机会</th><th>客单价口径（检索日 2026-11-21）</th><th>启动门槛</th><th>核心能力</th><th>主要风险</th></tr>
       <tr><td><b>市场化兴趣班</b></td><td>媒体口径示例：10 节课约 1299 元、16 人小班</td><td>低（租场地+老师）</td><td>课程设计、社群</td><td>退费纠纷、师资流动性</td></tr>
       <tr><td><b>合唱团/舞蹈队</b></td><td>队费数十至数百元/月，暂无公开统计</td><td>极低</td><td>组织力、活动策划</td><td>商演合规、活动安全</td></tr>
       <tr><td><b>旅拍</b></td><td>数百至数千元，按当地报价为准</td><td>中</td><td>摄影、妆造</td><td>一次性消费、复购难</td></tr>
       <tr><td><b>老年游学/旅游</b></td><td>按线路定价；专列为主力客群（见下）</td><td>高（旅行社资质）</td><td>资源整合、安全风控</td><td>资质红线、低价游红线</td></tr>
       <tr><td><b>线上内容/课程</b></td><td>按平台与课程定价</td><td>低</td><td>内容生产</td><td>流量成本、同质化</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线口径：</span>「老年大学收费没有国家统一标准，一门课多在几百元左右」「一些学校的线下报名通道排起长龙，网络报名几分钟内名额全部被抢空」「常常『一座难求』」——新华社《透视老年大学报名火热》（2022-11-07，见来源④）。</blockquote>
   </div>
 
@@ -1644,14 +1719,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>线下流量入口地图：五个场景，各有各的用法</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础起步</span></div></div>
     <p><b>社区</b>是第一入口：民政部口径，全国已有 <b>8.2 万家老年助餐点，每天为 400 万余人次老年人提供助餐服务</b>——人流稳定、老人吃饭时愿意聊天，是自然接触密度最高的室内场景。住建部等六部门 2020 年印发的《关于推动物业服务企业发展居家社区养老服务的意见》（建房〔2020〕92 号）明确鼓励物业「开办社区课堂」「开办小区老年餐桌」「设置老年人康复辅助器具配置、租赁站点」，并与居民委员会、业主委员会「加强沟通合作，共同健全社区动员和参与机制」——这些条款就是服务商进场的政策接口。<b>菜场</b>胜在每天必经，适合体验型产品（辅具试用、适老改造展示）；<b>公园</b>晨练队是口碑传播高地，适合发体验名额、组织健步走；<b>医院周边</b>对应陪诊刚需——媒体口径陪诊服务费约 <b>4 小时 200–300 元</b>，2014 年以来累计注册陪诊相关企业 1000 多家；<b>老年大学</b>则按第 14 章口径以公益合作切入。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>入口</th><th>最佳时段</th><th>适合业态</th><th>成本口径（检索日 2026-11-21）</th><th>合规要点</th></tr>
       <tr><td><b>社区助餐点/课堂</b></td><td>午晚饭前后 1 小时</td><td>助浴、家政、智慧监测、辅具</td><td>场地常由街道/物业提供，按合作协议为准</td><td>先经居委会同意，不私设摊位</td></tr>
       <tr><td><b>菜场</b></td><td>7:00–10:00</td><td>辅具试用、改造展示、体验卡</td><td>摊位费按市场方报价，暂无全国公开统计</td><td>不围堵强塞、不拦截交易</td></tr>
       <tr><td><b>公园晨练区</b></td><td>6:30–8:30</td><td>健步走、合唱队、体验课</td><td>公共空间活动需报批（见合规卡）</td><td>不入队硬拉人、不贬低同行</td></tr>
       <tr><td><b>医院周边</b></td><td>工作日全天</td><td>陪诊、代取报告、术后照护转介</td><td>陪诊 4 小时 200–300 元（媒体口径）</td><td>绝不倒卖号源、不做医疗承诺</td></tr>
       <tr><td><b>老年大学</b></td><td>开课日</td><td>公益课共建、社团赞助</td><td>公益合作为主，收费项目独立署名</td><td>不冒用校方名义招生（衔接第 14 章）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「我遇到的超过 70% 的患者都需要代签字服务，签的多数是术前麻醉同意书」——一位陪诊师对媒体的自述；报道同时提醒，判例已确认陪诊人员负有高标准的「善良管理人注意义务」，网上下载的免责协议模板「无法涵盖不同种类的风险情况」。（工人日报报道，新华网转载 2025-11-14，见来源③）</blockquote>
   </div>
 
@@ -1749,14 +1824,14 @@
     <p><b>老年线（老人刷、老人买）：</b>① 生活妙招与本地生活（菜市场怎么挑、公交卡怎么办）；② 安全科普（防跌倒居家改造、防诈骗——用公开科普口径并注明「非医疗建议」）；③ 才艺与展示（合唱、旗袍、书法，衔接第 14 章社群，把线下活动拍成内容）；④ 慢节奏陪伴型口播——语速慢、字大、每条只讲一件事。<b>子女线（子女刷、子女下单）：</b>① 「替你照顾爸妈」的过程记录（上门服务实拍、助浴前的安全准备，衔接第 9 章）；② 孝心装备清单（监测设备、适老改造，衔接第 11/13 章）；③ 代际沟通（怎么劝爸妈别囤保健品、怎么和固执的父母说话）；④ 反诈科普转发给爸妈。两条线的账号可以分开做：老人线的账号用老人出镜更可信，子女线的账号由从业者出镜讲专业。</p>
     <p>分发与承接的分工：短视频平台负责<b>被看见</b>，私域负责<b>被相信</b>——评论区引导进粉丝群，直播间引导加企业微信，线下活动（第 15 章）扫码进群，三条路汇到同一个社群池。私域运营的最低配置：一个企业微信 + 一周两次固定栏目（周中发科普、周末发活动），家庭群场景由子女主动转发——子女把内容转进家族群，就是免费的信任背书。</p>
     <p>私域内容的排期给一个可照抄的模板：周一发「上周服务实录」（照片+两行说明，证明你在真实服务）；周三发科普或安全提醒（注明非医疗建议）；周五发周末活动预告与名额（报名制）；老人成交后当天在群内只发「服务已安排」等中性信息，绝不晒单、绝不发布「某某阿姨买了三份」之类的成交炫耀——前者是信任经营，后者就是监管案例里「水军话术」的近亲。子女微信一对一的重点是<b>月度小结</b>：给付费订阅的子女每月推一条父母服务摘要，这是续费率最稳的一根柱子（订阅逻辑衔接第 13 章）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>老年线（老人刷、老人买）</th><th>子女线（子女刷、子女下单）</th></tr>
       <tr><td><b>核心选题</b></td><td>生活妙招、安全科普、才艺展示、慢节奏陪伴口播</td><td>替你照顾爸妈的过程记录、孝心装备清单、代际沟通、反诈科普</td></tr>
       <tr><td><b>出镜策略</b></td><td>老人出镜更可信，语速慢、字大</td><td>从业者出镜讲专业，突出资质与实拍</td></tr>
       <tr><td><b>付费商品</b></td><td>低客单高频：服务体验卡、课程、辅具耗材</td><td>高客单：监测设备、改造工程、陪诊套餐（衔接第 13/15 章）</td></tr>
       <tr><td><b>私域形态</b></td><td>粉丝群+线下活动群（衔接第 14 章）</td><td>子女微信一对一+家庭群转发（衔接第 3 章代际消费逻辑）</td></tr>
       <tr><td><b>最大风险</b></td><td>健康内容越界、诱导刷单（见合规卡）</td><td>贩卖焦虑式「恐吓营销」，同样违法链条</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>银发人群互联网使用增长指标（QuestMobile 口径）</h4>
       <div class="hbar-row"><span>月人均使用时长同比</span><div class="hbar-track"><div class="hbar-fill" style="width:11.1%"></div></div><span class="hbar-val">+11.1%</span></div>
@@ -1826,12 +1901,12 @@
       <li><b>体验官制：</b>每季度公开招募 5–10 位老客户做「体验官」，新服务免费先体验，条件只有一个：在社群里公开说出真实感受，好评差评都发。敢公开收差评的商家，本身就是稀缺品。</li>
       <li><b>先攻下 20 位意见领袖：</b>楼组长、业委会成员、社区医生、老年大学班长、广场舞领队。他们点头一次，胜过你扫楼一个月。做法是提供最标准的一次服务并说明缘由，赢得身份认同，而不是承诺回报式拉人头。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>机制</th><th>怎么做</th><th>成本参考</th><th>见效周期</th><th>注意</th></tr>
       <tr><td><b>老带新</b></td><td>双方各赠 1 次同类服务</td><td>约等于服务工时成本</td><td>1–2 个月</td><td>奖励规则书面化，防刷单</td></tr>
       <tr><td><b>体验官</b></td><td>每季度公开招募 5–10 人</td><td>5–10 人次服务成本</td><td>1 个季度</td><td>允许差评并公示，不删帖</td></tr>
       <tr><td><b>意见领袖</b></td><td>免费体验＋身份感</td><td>20 人左右的服务成本</td><td>3 个月起</td><td>不搞拉人头返利</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>成本栏只给量级、不给虚数：它取决于你的服务单价与工时，用第 19 章的成本账本填进去即可。口碑投入的回报不看单次转化，看「新客中由老客介绍的比例」——建议从第一个月起就统计，做到 30% 以上再考虑加大广告投放。</p>
   </div>
 
@@ -1915,13 +1990,13 @@
       <li><b>发卡红线：</b>商务部《单用途商业预付卡管理办法（试行）》（商务部令 2012 年第 9 号）第十八条：单张记名卡限额不得超过 5000 元、不记名卡不得超过 1000 元；记名卡不得设有效期，不记名卡有效期不得少于 3 年。</li>
     </ul>
     <p>红线之下，会员制有四个合规替代姿势，按资金风险从低到高排列：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模式</th><th>怎么收</th><th>资金性质</th><th>红线提示</th></tr>
       <tr><td><b>月订阅</b></td><td>当月收当月服务费，自动续费须在扣款前显著提醒</td><td>基本无沉淀</td><td>条例第十条：自动续费须提前显著提示</td></tr>
       <tr><td><b>按次卡</b></td><td>卖「次数包」而非储值，约定有效期与退法</td><td>小额预收</td><td>书面合同＋退还方式（条例第 22 条）</td></tr>
       <tr><td><b>政府支付对接</b></td><td>长护险、民政补贴直接结算到机构</td><td>第三方支付</td><td>仅限目录内服务，地方政策各异</td></tr>
       <tr><td><b>会员费（机构）</b></td><td>预收费进入存管账户</td><td>受强监管</td><td>民发〔2024〕19 号全套约束</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">文件原文：</span>民发〔2024〕19 号在「退费要求」中写明：老年人尚未入住提出解除服务协议的，养老机构「应当及时退还预收费用」；已入住的，扣除已消费金额后「原则上按原渠道一次性退还剩余费用」。把这句话写进你的会员章程，比任何营销话术都更能赢得子女。（来源：民政部网站，2024-04-23）</blockquote>
   </div>
 
@@ -2004,12 +2079,12 @@
       <li><b>机构测算示例（演示值）：</b>假设 1 名护理员照护 4 位失能老人，月用工成本 8000 元摊到每位老人就是 2000 元/月——机构月费低于这个数直接亏，这是护理型床位的定价地板。</li>
       <li><b>压人力占比的三条正路：</b>共享用工（高峰时段兼职）、工具替代（第 20 章的 AI 排班与回访）、流程标准化（服务 SOP 缩短培训周期）。不提倡压工资——低位数 3083 元已经是招聘的下限，再低留不住人。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>业态</th><th>关键假设（演示值）</th><th>单人月产出</th><th>单人月用工成本</th><th>产出/成本</th></tr>
       <tr><td>上门助洁</td><td>120 元/单 × 5 单/天 × 22 天</td><td>约 13200 元</td><td>约 8000 元</td><td>1.6（偏薄）</td></tr>
       <tr><td>上门助浴</td><td>300 元/单 × 2 单/天 × 22 天</td><td>约 13200 元</td><td>约 8000 元（双人组摊薄后更优）</td><td>1.6（需提价或加单）</td></tr>
       <tr><td>机构护理</td><td>1 名护理员照护 4 位失能老人</td><td>摊到每位老人 2000 元/月</td><td>8000 元/人</td><td>是定价地板</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线口径：</span>国家医保局数据显示，长期护理保险 49 个试点地区覆盖约 1.9 亿人、累计支出超 850 亿元，目录内 36 项服务由基金支付。接上这类第三方支付方，等于把「老人付不起、机构不赚钱」的死结剪开——但接入条件各地差异极大，务必以当地当期文件为准。（来源：国家医保局，2025-09-25）</blockquote>
   </div>
 
@@ -2032,7 +2107,7 @@
     <div class="card-head"><span class="icon">⚖️</span><h3>盈亏平衡与回本周期：两个口径算清，再决定开不开</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：开业前</span></div></div>
     <p>新手最容易犯的错，是把「回本」算成一笔糊涂账。两个口径必须分开：<b>月盈亏平衡点</b> ＝ 月固定成本 ÷ 毛利率（决定你每月要做多少营业额）；<b>回本周期</b> ＝ 初始投资 ÷ 月净现金流（决定这笔钱值不值得投）。两个口径都要做「含补贴」和「不含补贴」两版——不含补贴那版才是这门生意真实的生命力。</p>
     <p>下面这张模板可以直接抄进 Excel，把演示值换成你的当地数字（所有示例仅为格式演示，不代表任何地区的真实水平）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>科目</th><th>类型</th><th>填写示例（演示值）</th><th>口径说明</th></tr>
       <tr><td>房租</td><td>月固定</td><td>＿＿＿ 元/月</td><td>押金另计入初始投资</td></tr>
       <tr><td>人力</td><td>月固定</td><td>人数 × 当地工资 × 1.3</td><td>工资监测数据当基准尺</td></tr>
@@ -2044,7 +2119,7 @@
       <tr><td>单次服务收入 / 变动成本</td><td>单价</td><td>＿＿ / ＿＿ 元</td><td>毛利率 = 1 − 变动成本 ÷ 收入</td></tr>
       <tr><td>月净现金流</td><td>结果</td><td>营业额 × 毛利率 − 固定成本</td><td>含补贴 / 不含补贴各算一版</td></tr>
       <tr><td><b>回本周期</b></td><td>结果</td><td><b>初始投资 ÷ 月净现金流</b></td><td>超过 24 个月要重做方案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>用这张表你会发现：银发生意的回本杠杆只有三个——客单价、服务人次、人力配比，全部指向「单位时间产出」。这正是下一章的主题：把 AI 用在内容、客服、排班与档案上，等于直接压低这张表里最大的成本科目。</p>
   </div>
 
@@ -2133,13 +2208,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>工具成本与选型：先算月成本，再决定买什么</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：开始上工具</span></div></div>
     <p>好消息是：AI 工具的按量成本已经降到几乎可以忽略。以阿里云百炼 2026 年 11 月公示的模型调用价格为例：qwen-max 输入 2.4 元、输出 9.6 元（每百万 Token）；deepseek-v4.1-flash 实行峰谷计价，输入忙时 2 元/闲时 1 元、输出忙时 8 元/闲时 4 元（检索日期 2026-11-21，价格变动频繁，以官方定价页为准）。折算一下量级：一条 500 字的回复约 800 输出 Token，成本不到 0.01 元；小店每月一两百元的 API 开销，就能覆盖客服草稿、文案初稿与回访记录整理——对比第 19 章约 8000 元的单人月用工成本，这是全书性价比最高的一笔投入。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具类型</th><th>典型用途</th><th>成本量级（检索日期口径）</th><th>选型要点</th></tr>
       <tr><td>大模型 API</td><td>文案、客服草稿、记录整理</td><td>输入约 1–2.4 元 / 输出约 4–9.6 元每百万 Token，小店月开销常在百元级</td><td>按量计费先试后包月；老人数据不喂公开模型</td></tr>
       <tr><td>办公协同 AI</td><td>排班表、周报、群管理</td><td>多按席位订阅，以厂商当期定价为准</td><td>先解决一个最痛的表，别一次上全套</td></tr>
       <tr><td>机构级智慧平台</td><td>设备接入、档案、家属端</td><td>建设投入为主，暂无公开统一报价</td><td>新华社案例显示头部机构可实现人力成本降 15%；采购前看同类落地案例与误报率</td></tr>
       <tr><td>数字人/语音客服</td><td>电话回访、夜间值守</td><td>按通话时长或坐席计费，以厂商当期定价为准</td><td>显式声明 AI 身份＋一键转人工＋全程录音留存</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>选型三问：</b>数据去哪了（老人健康与身份信息是敏感个人信息，优先可私有化部署或明确数据处理协议的供应商）？错了会怎样（误报漏报如何兜底）？子女能不能看见（可视化记录本身就是获客素材）？</li>
       <li><b>更大的一张图：</b>本章只讲银发生意内的省人力打法；内容获客与私域的 AI 打法在第 16 章，更系统的工具库与变现路径见本系列《AI 赚钱手册》《AI 电商运营手册》。团队搭起来之后谁来管 AI、谁来管人，是第 21 章「团队与加盟」的话题。</li>
@@ -2194,14 +2269,14 @@
       <li><b>加盟：</b>公开招商页的区间大致是——上门养老、驿站类轻资产低至约 1 万元起；智慧养老驿站类品牌加盟费约 15 万～30 万元；连锁养老院类品牌使用费约 30 万～100 万元，另收保证金 10 万～30 万元、系统使用费约 5 万～15 万元/年。<b>警惕两类话术：</b>「低加盟费、高设备采购」的设备捆绑，和拿「政府补贴」当卖点招商的——补贴随政策年度调整，任何人承诺的补贴都不构成收入。</li>
       <li><b>品牌托管/连锁（以北京口径为例）：</b>《北京市社区养老服务驿站运营扶持办法》（2022 年 1 月 1 日实施）给出可参照的公开账本：城区驿站按实际签约的基本养老服务对象每人每月补贴 180 元（每家上限 300 人）；农村驿站签约少于 80 人的每家每月补 1.4 万元；二星级驿站每家每月再加 2000 元、三星级及以上加 3000 元；连锁运营每新增 1 家驿站给 5 万元一次性补贴，按运营满一、二、三年分 1 万、1 万、3 万发放；日间托养每人每天 15 元、短期全托每人每天 30 元、全托照料每人每月 1000 元。注意退出条款：驿站停止运营，未满 1 年要全额追回建设补贴，满 1 年不满 2 年追回 70%。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>自建</th><th>加盟</th><th>品牌托管/连锁</th></tr>
       <tr><td>前期投入</td><td>房租装修＋证照全自担</td><td>招商口径约1万～100万＋保证金</td><td>场地常由街道提供（公建民营常见）</td></tr>
       <tr><td>品牌与获客</td><td>白手起家，靠第17章信任体系</td><td>总部品牌背书，考核看总部能力</td><td>政府背书＋签约对象导入</td></tr>
       <tr><td>持续费用</td><td>无品牌费</td><td>系统使用费、管理费</td><td>接受星级评定与运营考核</td></tr>
       <tr><td>补贴联动</td><td>自行申请</td><td>以当地当期政策为准</td><td>基础＋星级＋连锁补贴可叠加（北京口径）</td></tr>
       <tr><td>适合谁</td><td>有行业与本地资源</td><td>餐饮服务业转型、缺照护经验</td><td>有政企对接能力者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">政策口径：</span>北京把连锁补贴拆成「满一年 1 万、满两年 1 万、满三年 3 万」分期发放——政府早想明白了：怕的就是冲着补贴进场、干一年就跑的人。你决定连锁化之前，先按这个节奏倒推自己的现金流。（来源：北京市人民政府门户网站政策解读，2021-10）</blockquote>
   </div>
 
@@ -2262,13 +2337,13 @@
     <p><b>上门助浴学「专业密度」。</b>人民日报海外版《走近助浴师》（2023-03）记录的作业流程：水温最高不超过 40℃、最低不低于 35℃，辅助用品多达 50 多件，上门一次通常 3 名助浴师协作（北京可依居家养老服务有限公司案例）；《「十四五」国家老龄事业发展和养老服务体系规划》明确支持社区助浴点、流动助浴车、入户助浴多种业态，培育专业化、连锁化助浴机构。平台公开报价口径（检索 2026-11-21）：基础擦浴约 199 元/次、淋浴约 299 元/次、完整助浴约 300～600 元/次，一线城市常见 400 元上下。这门生意单次人力重、设备投入大，获客靠医院出院、社区与长护险转介；红线是<b>只做生活照护不做医疗操作</b>，发现异常一律转介（非医疗建议）——涉医边界第 7 章与第 25 章有完整清单。</p>
     <p><b>旅居康养学「政策风口与潮汐压力」。</b>凤凰网南国智库报道（2026-10）：截至 2025 年底海南 60 岁及以上常住老年人口 192.66 万、占 18.26%，每年来琼过冬的旅居老人超 100 万人；海南出台旅居养老高质量发展措施，2026 年 7 月加入覆盖 18 个省（区、市）的旅居康养省际合作联盟，目标到 2030 年区域养老服务中心覆盖率达 80%、护理型床位占比 75%。供给端，吉林明确从 2027 年起连续三年每年安排 1 亿元专项资金（吉政办函〔2026〕37 号），并配套点状供地、医保服务站点与异地就医直接结算。要避的坑也写在监管文件里：以「候鸟式养老」「旅居康养」为噱头包装异地项目、收高额会员费，是养老领域非法集资的常见套路（国家金融监督管理总局天津监管局 2026 年 9 月风险提示口径）；预收费红线第 18 章已完整拆过，任何「交会员费换旅居资格」的设计先过那道检查。产品形态第 10 章已展开。</p>
     <p><b>适老化改造学「B2G 与 B2C 是两门生意」。</b>新华社快讯（2025-10-10）：民政部部长陆治原在国新办发布会公布，「十四五」期间我国完成特殊困难老年人家庭适老化改造 224 万户——这部分是政府补贴的兜底市场（各地对特殊困难家庭按类补贴，如上海试点对低保老人提供最高 3000 元的改造「产品包」，媒体口径）。面向普通家庭的自费改造则是另一套账：客单价低、决策周期长、施工安全责任重，获客反而要靠前两门生意——做上门服务的人顺手做入户评估，比单独投广告便宜得多。第 11 章讲产品清单，这里只提醒商业模式别混着算。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>案例</th><th>公开口径关键数字</th><th>跑通的关键</th><th>要避的坑</th></tr>
       <tr><td>社区食堂</td><td>上海305家食堂/日均实际10.1万人次；某省亏损面61.77%</td><td>公建民营＋对外开放＋集约生产</td><td>纯低价走量、客群过窄、补贴依赖</td></tr>
       <tr><td>上门助浴</td><td>辅具50多件/3人协作；完整助浴约300～600元/次</td><td>专业密度＋转介获客</td><td>越界做医疗操作、单人上门</td></tr>
       <tr><td>旅居康养</td><td>海南年旅居超100万人；吉林每年1亿专项资金×3年</td><td>随政策联盟与目的地资源走</td><td>会员费包装、潮汐压力、虚假项目</td></tr>
       <tr><td>适老化改造</td><td>「十四五」完成224万户特殊困难家庭</td><td>政府补贴盘＋上门服务顺带评估</td><td>B2G与B2C混账算、施工安全</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2356,7 +2431,7 @@
       <li><b>抓住本地的「权威节点」：</b>村两委、村医、网格员、乡镇卫生院。一单服务做完，请村医或村干部在场看一眼，胜过你在集市上摆十次摊；圩日、赶集、庙会做免费体验（量血压协助转介、防跌倒小讲座），注意只做科普不做诊疗。</li>
       <li><b>做给在外子女看：</b>县城老人的付费决策人往往在城里打工。用短视频记录服务日常（第 16 章的内容打法），定位写明县名——外出子女刷到「家门口有人管爸妈」，代付意愿远高于本地老人自付。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>城市模型</th><th>县域模型</th></tr>
       <tr><td>客群密度</td><td>高，但竞争者更多</td><td>低，往往无正规供给</td></tr>
       <tr><td>客单价</td><td>月费制数千元可行</td><td>按次几十元＋政府购买每月一两百元</td></tr>
@@ -2365,7 +2440,7 @@
       <tr><td>人力来源</td><td>家政市场招聘</td><td>本村中年妇女＋返乡人员，需从零培训</td></tr>
       <tr><td>口碑机制</td><td>小区楼栋半径</td><td>熟人社会全域半径，正负都放大</td></tr>
       <tr><td>现金流结构</td><td>预收＋月费</td><td>月结政府款＋小额现收，回款周期要预留</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>收口一句：县域生意的账本要用「低单价 × 高信任 × 低成本」来算——把第 19 章的成本账本里房租与人力两栏换成县城数字再算一遍，多数在城里算不过账的模式，在县里反而能转起来。</p>
   </div>
 
@@ -2440,13 +2515,13 @@
       <div class="hbar-row"><span>医疗护理类</span><div class="hbar-track"><div class="hbar-fill" style="width:44.4%"></div></div><span class="hbar-val">16项</span></div>
       <div class="cap">图注：生活照护类分8个类别、医疗护理类分4个类别 · 来源：国家医保局《国家长期护理保险服务项目目录（试行）》政策解读（2025-09-25）· 检索日期 2026-11-21</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>支付方</th><th>结算方式</th><th>量级参考（公开口径）</th><th>对生意模型的影响</th></tr>
       <tr><td>老人自付</td><td>按次/按月现收</td><td>完整助浴约300～600元/次；县城按次几十元</td><td>决策慢，信任是前提（第17章）</td></tr>
       <tr><td>子女代付</td><td>线上代付、月度账单</td><td>城市月费制数千元可行</td><td>内容触达在外子女（第16、23章）</td></tr>
       <tr><td>政府购买</td><td>月结、按考核付款</td><td>福州口径100～400元/人/月</td><td>客单低但稳定，投标门槛低</td></tr>
       <tr><td>长护险</td><td>目录内按协议结算</td><td>49城参保1.88亿人（2024年末）</td><td>单价受管控，规模稳定、需定点</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2513,14 +2588,14 @@
       <li><b>培训：</b>海姆立克急救法、心肺复苏已是各地护理员培训的必学必考项（如苏州 2026 年医疗护理员培训班将两项列为必考；急救动作须经专业培训后实施，本章非医疗建议）；GB 38600 要求九类突发事件应急预案<b>每年至少演练 1 次</b>并保存记录。</li>
       <li><b>设备：</b>防滑地面与扶手、呼叫器装在老人伸手可及处——那个 10% 的判决正来自呼叫器距床位太远；公共区域视频监控全覆盖并妥善保存。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>事故类型</th><th>高危场景</th><th>关键预防动作</th></tr>
       <tr><td>跌倒</td><td>夜起如厕、洗浴、湿滑地面</td><td>风险分级＋扶手防滑＋夜间巡房记录</td></tr>
       <tr><td>噎食</td><td>进餐、喂饭、吞咽障碍者进食</td><td>食物性状分级＋体位 SOP＋全员会海姆立克</td></tr>
       <tr><td>走失</td><td>认知障碍老人、外出活动</td><td>出门登记＋穿戴定位（经家属同意）＋巡查点名</td></tr>
       <tr><td>用药差错</td><td>多药同服、家属自带药品</td><td>药品清单双人核对＋服药到口到人签字</td></tr>
       <tr><td>烫伤</td><td>洗浴、热饮热食、取暖设备</td><td>先放冷水再放热水＋试温＋热源隔离</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2590,13 +2665,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔁</span><h3>复购三动作：回访、节日关怀、健康档案</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>复购不是「多打电话催续费」，是三个有固定节奏的动作。第一是<b>回访</b>：服务完成后 48 小时内一次简短回访（做得好不好、有没有不舒服），每月对失能、独居客户一次电话问候——回访记录同时是第 25 章要求的服务台账，一举两得。第二是<b>节日关怀</b>：重阳、春节送的是「一份服务」而不是「一张促销单」，比如免费理一次发、送一张助洁券；关怀动作与销售动作必须分开，混在一起就变味。第三是<b>健康档案</b>：民政行业标准 MZ/T 168-2021《养老机构老年人健康档案管理规范》给出的档案内容清单——老年人基本信息、健康评估、健康体检、机构内外就医情况、知情同意书与辅助检查记录——居家服务商可以直接借用这个结构建档；再接上国家基本公共卫生服务的底子：65 岁及以上老人每年一次免费健康管理服务，2025 年起免费体检还新增了 DR 正位胸片与糖化血红蛋白检测（各地落实口径不同）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>动作</th><th>频次</th><th>主要成本</th><th>红线提醒</th></tr>
       <tr><td>服务后回访</td><td>每单后 48 小时内</td><td>几分钟通话＋表格一行</td><td>只问体验，不借机推销</td></tr>
       <tr><td>月度问候</td><td>每月 1 次（重点客户）</td><td>电话／上门工时</td><td>记录留档，异常要转介就医</td></tr>
       <tr><td>节日关怀</td><td>重阳、春节为主</td><td>1 次服务或小礼物的成本</td><td>关怀与销售分开，不搞会销</td></tr>
       <tr><td>健康档案</td><td>建档 1 次＋每次服务更新</td><td>建档 10–15 分钟/人</td><td>本人或家属同意才采集，管好隐私</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>健康档案是复购体系里最被低估的一项：它让你的回访有内容（「上次血压偏高，这两天量了吗」），让子女在群里看到专业度，也让「下一次服务」变成档案里的待办事项而不是你的推销话术。注意边界：档案与随访是服务管理动作，非医疗建议；档案数据经老人或家属同意才能采集使用，发现异常指标只做一件事——建议就医并转介，绝不诊断、绝不开「调理方案」。</p>
     <blockquote class="xq">💬 <span class="who">标准口径：</span>MZ/T 168-2021 把知情同意书列进健康档案内容——采集老人健康信息要先拿到同意，这既是合规要求，也是和老人建立信赖感的第一步。（来源：MZ/T 168-2021 标准全文，都江堰市人民政府网站刊载）</blockquote>
   </div>
@@ -2605,14 +2680,14 @@
     <div class="card-head"><span class="icon">💰</span><h3>品牌资产的回报：小而美与规模化的取舍</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：转型期老板</span></div></div>
     <p>品牌资产对生意的直接回报，是让获客变便宜。AgeClub 总结养老机构低成本获客的打法时，把社区运营、口碑裂变、线上内容列为长期主力——它们的共同前提是品牌已经立住：社区渗透靠的是「这家店一直在这」，口碑裂变靠的是「邻居说好」，短视频获客靠的是「这个号常年真实」（第 15、16 章的打法只有架在品牌上才成立）。反过来，品牌没立住时，每一单都是新客价，广告一停客流归零。</p>
     <p>行业的稀缺性也站在品牌这边：新华社刊发的行业分析指出，我国养老服务机构连锁化率不足 10%，远低于发达国家 30% 以上的水平，「市场大、龙头弱」，纯做养老服务运营且有品牌影响力的上市公司不足 20 家——供给端高度分散，意味着任何一个社区里被记住的名字都值钱。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>小而美（单店/单社区）</th><th>规模化（多店/多社区）</th></tr>
       <tr><td>壁垒来源</td><td>老板本人＋熟客关系，护城河深但带不走</td><td>标准与系统，护城河可迁移</td></tr>
       <tr><td>投入重点</td><td>服务品质、回访与档案</td><td>总部团队、培训体系、管理半径</td></tr>
       <tr><td>获客结构</td><td>转介绍占比高、投放极少</td><td>必须建品牌，否则每店重付获客成本</td></tr>
       <tr><td>主要风险</td><td>关键人离职即崩（第 21 章流失率口径）</td><td>管理失控、现金流断裂（第 27 章展开）</td></tr>
       <tr><td>适合谁</td><td>夫妻店、社区嵌入型、首年验证期</td><td>已跑通单店模型、有 SOP 与财务模型者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>取舍的建议写在顺序里：<b>先做小而美，再做规模化。</b>单店复购率与转介绍占比没到稳定水位（建议连续两个季度统计：老客复购、新客中老客介绍的比例），说明品牌资产还没攒够，此时扩张等于把「无人认识你」复制到更多小区；反过来，这两个数字稳了，第 27 章的复制扩张才有地基。</p>
   </div>
 
@@ -2659,13 +2734,13 @@
     <div class="card-head"><span class="icon">🧮</span><h3>多店扩张的资金与管径</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：准备开第二家店</span></div></div>
     <p><b>资金：先备六个月生存金，再谈补贴。</b>各地对养老机构的补贴差异很大，以上海《关于推进本市「十四五」期间养老服务设施建设的实施意见》（沪府办规〔2021〕13 号）为例：对形成产权的保基本养老机构按每张床位 2 万元补贴，其他非营利性机构每张 1 万元、区财政配比不低于 1∶1，护理型床位每张另有 2000 元一次性补贴，认知障碍照护床位每张 1 万元、每单元 10 万元并配三年递减的运营补贴（5000/3000/2000 元）——补贴名目多、门槛细、多为事后发放，第 19 章的纪律继续有效：<b>按零补贴算盈亏平衡，补贴只当加速器。</b>开第二家店前，先备足新店 3–6 个月的人工与房租，别指望开业当月养活自己。</p>
     <p><b>管径：一个人盯几家店，是有算术上限的。</b>社区型门店的合理起点是一名运营者管 2–3 家（经验区间，随门店业态浮动），超过这个数必须配备总部职能（培训、质控、招聘）。管径靠日报撑起来——每店每天三张表：<b>营收表</b>（当日流水与客单）、<b>工单表</b>（完成量与异常工单）、<b>异常表</b>（投诉、事故隐患、人员缺勤）。三张表连续三天缺报，就是你该出现在那家店里的信号。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>1 家店</th><th>2–3 家店</th><th>4 家店以上</th></tr>
       <tr><td>老板角色</td><td>店长兼 everything</td><td>巡店督导</td><td>总部职能分工（培训/质控/招聘）</td></tr>
       <tr><td>必备体系</td><td>账本＋台账</td><td>日报三张表＋店长例会</td><td>总部 SOP＋数据看板</td></tr>
       <tr><td>最大风险</td><td>单点亏损</td><td>顾此失彼、老店下滑</td><td>管理失控、现金被新店拖垮</td></tr>
       <tr><td>扩张纪律</td><td>跑通再说</td><td>上店盈利后开下一店</td><td>新店爬坡期写入预算</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2732,12 +2807,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">💵</span><h3>启动资金分级：三档对号入座</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：准备投入前</span></div></div>
     <p>启动资金没有全国统一价，下面按业态给三档框架（区间为经验演示值，用于排现金流结构；逐项金额用第 19 章账本按当地报价填，检索日期 2026-11-21）。可锚定的参考件：人力按上海口径护理员平均月薪 6202 元、乘 1.3 左右社保系数约 8000 元/人/月计；助餐场地按湖北口径不少于 50 平方米；机构型可对照第 27 章上海床位补贴口径估算回收节奏。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>业态</th><th>投入区间（演示）</th><th>主要构成</th><th>合规关键件</th></tr>
       <tr><td>轻档</td><td>上门服务、助浴小组、陪诊</td><td>约 3 万–10 万元</td><td>2–3 人工资 2–3 个月＋工具装备＋保险＋获客</td><td>营业执照、备案（涉护理按当地）、责任险</td></tr>
       <tr><td>中档</td><td>社区助餐点、驿站、日间照料</td><td>约 10 万–50 万元</td><td>场地改造＋设备＋证照＋3 人团队＋六个月房租</td><td>食品经营许可、消防、民政验收与备案</td></tr>
       <tr><td>重档</td><td>小型养老机构、护理站</td><td>50 万元以上</td><td>场地或改造占大头＋床位设备＋半年人力池</td><td>备案＋消防＋卫生许可＋保险全套</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>钱不够怎么办，两条正路：一是把档位降下来——先用轻档验证需求再爬档，90 天计划天然适配轻档起步；二是用足普惠融资——创业担保贷款，泉州公开口径为小微企业最高 300 万元、期限最长不超过 2 年，财政贴息（LPR-150BP 以下部分由借款企业承担），个人与合伙额度各地不同，以当地人社部门当期文件为准。两条歪路别走：不拿「补贴承诺」当还款来源，不向老人搞任何形式的资金归集。</p>
     <blockquote class="xq">💬 <span class="who">文件口径：</span>《积极发展老年助餐服务行动方案》（民政部等 11 部门印发）要求建立「个人出一点、企业让一点、政府补一点、集体添一点、社会捐一点」的多元筹资机制——记住顺序：先证明市场愿意付钱，政府与社会资源才接得上。（来源：央视新闻，2023-10-23）</blockquote>
   </div>
@@ -2817,10 +2892,47 @@ var KEY='银发生意手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2839,7 +2951,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/AIAgent%E8%87%AA%E5%8A%A8%E5%8C%96%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="24 章深度拆解：用现成的编排工具把重复流程跑起来，再把它变成收入。每章由独立研究员实时检索写成——工具官方文档与定价页、真实案例与报价区间、合同与交付实操。四大板块：认知与工具、技能、接单与交付、产品化。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI Agent 搭建与自动化变现手册》 · 24 章深度版 · 2026-10","alternateName":"AIAgent自动化变现手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AIAgent%E8%87%AA%E5%8A%A8%E5%8C%96%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AIAgent%E8%87%AA%E5%8A%A8%E5%8C%96%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C.webp","abstract":"24 章深度拆解：用现成的编排工具把重复流程跑起来，再把它变成收入。每章由独立研究员实时检索写成——工具官方文档与定价页、真实案例与报价区间、合同与交付实操。四大板块：认知与工具、技能、接单与交付、产品化。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"24 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="AI编程从零到接单手册.html">《AI 编程接单手册》</a> · <a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="一人公司财务与合规手册.html">《一人公司手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知与工具解决「用什么搭、第一个流程怎么做」；第二部分技能补齐让流程稳定跑起来的全部环节（触发器、大模型节点、工具调用、错误处理、密钥安全、测试监控）；第三部分接单与交付是变现核心——找客户、报价、合同、验收、维护月费；第四部分产品化讲怎么把一次交付变成可复制的模板与产品。所有工具价格与规则以成稿当日（2026-10-31）检索为准，动手前请核对当期页面。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AIAgent%E8%87%AA%E5%8A%A8%E5%8C%96%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>7.9 MB</i></a><a class="dl" href="AIAgent%E8%87%AA%E5%8A%A8%E5%8C%96%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>7.8 MB</i></a><a class="dl" href="AIAgent%E8%87%AA%E5%8A%A8%E5%8C%96%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>319 KB</i></a><a class="dl" href="AIAgent%E8%87%AA%E5%8A%A8%E5%8C%96%E5%8F%98%E7%8E%B0%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>56 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/AIAgent_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>5.8 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知与工具解决「用什么搭、第一个流程怎么做」；第二部分技能补齐让流程稳定跑起来的全部环节（触发器、大模型节点、工具调用、错误处理、密钥安全、测试监控）；第三部分接单与交付是变现核心——找客户、报价、合同、验收、维护月费；第四部分产品化讲怎么把一次交付变成可复制的模板与产品。所有工具价格与规则以成稿当日（2026-10-31）检索为准，动手前请核对当期页面。</div>
   <div class="stats">
     <div class="stat p"><div class="num">24</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 搭建 → 交付 → 产品化</div></div>
@@ -414,14 +489,14 @@
       </svg>
       <div class="cap">图注：事件与数字分别来自 Anthropic 官方公告、Gartner 新闻稿与 n8n 官方新闻稿（详见本章来源）· 检索日期 2026-10-31</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>需求侧证据</th><th>数字</th><th>口径与时点</th><th>来源</th></tr>
       <tr><td>Zapier 累计执行任务</td><td>810 亿+ 次</td><td>Zapier 自报，2026-09 第三方汇总引用</td><td>Parseur 汇总文</td></tr>
       <tr><td>Zapier 服务企业数</td><td>340 万+ 家</td><td>Zapier 新闻室口径</td><td>同上</td></tr>
       <tr><td>n8n 每月活跃开发者/构建者</td><td>170 万</td><td>官方新闻稿，2026-05</td><td>PR Newswire</td></tr>
       <tr><td>n8n 企业客户</td><td>1,400+ 家</td><td>官方新闻稿，2026-05</td><td>PR Newswire</td></tr>
       <tr><td>Upwork 上 n8n 专家典型时薪</td><td>$40–100</td><td>Upwork 官方 hire 页，2026-10 检索</td><td>Upwork</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p class="cap">说明：Zapier 为私有公司，其收入（约 3.1 亿美元 ARR）均为第三方估算而非审计披露，本表不采用；执行量与企业数为平台自报口径。</p>
     <p>再从接单视角看这些数字的落点。新手的第一批单子，大概率出现在三类地方：<b>通知类</b>——把「业务员盯着后台、看到新单再转发群里」变成自动播报；<b>记录类</b>——把「复制粘贴到 Excel 月底合并」变成自动落表；<b>响应类</b>——把「客户邮件积压半天没人回」变成自动分类、起草回执再由人确认。挑单的判断标准同样朴素：这个流程客户现在<b>真的有人在手工做</b>（有执行人、有频率、做错一次知道疼），而不是老板拍脑袋「我们也搞个 AI」。有真实执行人的流程，验收快、复购稳；反之，演示再好看也收不到第二笔钱。</p>
   </div>
@@ -492,14 +567,14 @@
     </ul>
     <p>实际售前里最常见的错误方向是「向上跳」：客户被演示视频点燃，开口就要 Agent；你若照做，交付的是一个验收标准无法写清的项目。反过来用下面这张表往下压一层，把「能预定义的都预定义」，剩下的不确定性才是模型该拿的部分。</p>
     <p>举一个每本书都绕不开的例子——客户说「我想上 AI 客服」。别急着报价，往下问两句。第一句：<b>八成的提问是不是重复的那十几个问题？</b>是，这就是第二层：知识库命中即答，未命中一律转人工，验收标准可以写成「命中回答准确率、转人工率」两个数。第二句：<b>有没有必须查订单、查物流才能回答的问题？</b>有，才引入第三层的工具调用，而且第一期只放开「查询类」动作，所有改单、退款动作仍然回到人工。这样谈下来，「AI 客服」从一个三层的模糊承诺，变成「二层先行、三层试点」的两期可交付方案——每期都有写得出、验得了的验收标准，你也好报价，客户也好批预算。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>第一层 · 固定流程</th><th>第二层 · 分支 + LLM 步骤</th><th>第三层 · 自主 Agent</th></tr>
       <tr><td>步骤谁决定</td><td>你（预先画好）</td><td>流程图 + 模型在固定位置做判断</td><td>模型（运行时决定）</td></tr>
       <tr><td>可预测性</td><td>高：同输入同输出</td><td>中：分支可枚举，文本有波动</td><td>低：步数与路径不固定</td></tr>
       <tr><td>出错排查</td><td>看执行日志逐节点查</td><td>分支覆盖测试 + 抽样看输出</td><td>需轨迹（tracing）复盘</td></tr>
       <tr><td>验收标准</td><td>可以写成硬性断言</td><td>枚举值正确率 + 抽样质检</td><td>按任务结果验收，需护栏</td></tr>
       <tr><td>典型例子</td><td>定时抓取、发布提醒</td><td>进件分类、字段抽取、回执</td><td>多源调研、开放客服</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -570,14 +645,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>价格、部署与适用客户：2026 年 10 月版价格表</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：要算成本的你</span></div></div>
     <p>下表数字来自各工具官方定价页与文档，n8n、Dify 两行为本章直接抓取官方页核实的当期数字；其余为官方来源的检索摘要。<b>工具定价变动频繁（如 Make 已从「操作数」转为 credits 计量、扣子国内版 2025–2026 年多次调整套餐结构），任何报价动作前，请以检索当天官方页面为准重新核对。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>免费档</th><th>入门付费档</th><th>计费口径</th><th>部署</th></tr>
       <tr><td>n8n</td><td>云端试用 1,000 次执行（无需信用卡）；自托管 Community 版免费</td><td>Starter €20/月（年付），2,500 次执行/月</td><td>按「工作流执行次数」，与步骤数无关</td><td>云 / 自托管</td></tr>
       <tr><td>Make</td><td>Free 档 1,000 credits/月</td><td>Core 档约 $9–12/月（年付），10,000 credits/月</td><td>按 credits 计量，每步消耗</td><td>云</td></tr>
       <tr><td>Dify</td><td>Sandbox：5 个应用、200 message credits（总量）</td><td>Professional $590/年/工作区（约 $49/月等值），5,000 message credits/月</td><td>工作区订阅 + message credits，可自带模型 key</td><td>云 / 自托管（开源）</td></tr>
       <tr><td>Coze 国际版</td><td>Free：10 credits/天</td><td>Premium Lite $9/月：100 credits/天</td><td>按 credits（每次模型调用），API 另按 token 结算</td><td>云</td></tr>
       <tr><td>扣子（国内版）</td><td>个人免费档</td><td>个人进阶档起付费，档位以官网为准</td><td>资源点</td><td>云（火山引擎）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>适用客户：</b>n8n 适合「后台流程多、看重数据自主」的客户（自托管 = 数据不出内网，是企业单的合规卖点）；Make 适合海外中小企业市场与营销流程，模板生态最顺手；Dify 适合要私有化部署知识库问答与技术团队的客户；Coze/扣子适合快速上线的客服与内容 Bot。</li>
       <li><b>国内 vs 海外客户的真实差异：</b>国内客户活在微信 / 企业微信 / 飞书 / 钉钉生态里，模型倾向豆包、通义、DeepSeek 等国产模型，扣子可直接发布到微信客服等渠道；海外客户活在 Gmail、Slack、Notion、Shopify 生态里，习惯按月订阅与 Stripe 付款，Zapier / Make 生态最全。<b>n8n 自托管是两边的通吃选项</b>——国内合规敏感客户要数据落地，海外客户要集成广度，它都给。</li>
@@ -668,7 +743,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🚨</span><h3>常见报错与解法：照着这张表排障</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：卡住的你</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>现象</th><th>原因</th><th>解法</th></tr>
       <tr><td>表单提交后一直转圈，不返回结果页</td><td>流程耗时过长或没有正确结束响应；社区 2026 年 1 月起有多起同款案例</td><td>缩短表单后处理逻辑，或把 Respond When 设为「提交即响应」，处理异步做</td></tr>
       <tr><td>Test URL 能开，Production URL 打不开</td><td>工作流未发布——生产地址只在 Activate 后生效</td><td>点 Activate；确认用的是 Production URL 而非 Test URL</td></tr>
@@ -677,7 +752,7 @@
       <tr><td>执行超时失败</td><td>试用版单次 180 秒、Starter 档单次 5 分钟上限</td><td>拆分流程、减小输入；频繁超时再升级套餐</td></tr>
       <tr><td>企业微信返回 errcode / 消息缺失</td><td>Webhook key 填错，或超过每机器人 20 条/分钟限频</td><td>重新复制 key；把逐条播报改成定时汇总播报</td></tr>
       <tr><td>错误工作流「自己触发自己」</td><td>含 Error Trigger 的工作流默认把自己当错误工作流</td><td>在目标工作流 Settings → Error workflow 中显式指定兜底工作流</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>排障顺序记住一句话：<b>先看 Executions 里红在哪个节点，再查该节点的输入输出，最后才怀疑工具本身</b>——九成问题是第 2 步的 URL、第 4 步的 key 或提示词输出格式没对齐。跑通之后，把「表单字段、提示词、通知文案」三处改成客户行业的词，你就有了第二个可收费案例。</p>
     <p>最后是交付动作，做完才算闭环：①在 n8n 里导出工作流 JSON 备份并交给客户留存；②写一页《流程说明》——触发条件、各节点作用、哪些字段改了会失效、出错了联系谁；③和客户约定巡检节奏（例如每周查一次 Executions 失败记录）与修改响应时间。这三样东西成本不到一小时，却是「个人帮手」和「正式供应商」的差距；后续接更大单时，它们就是你案例库里的交付凭证。下一章开始，我们把这个流程从「能跑」推进到「敢收钱」。</p>
   </div>
@@ -736,12 +811,12 @@
     </svg>
     <div class="cap">图注：五步法为 Zapier 官方流程图六步法（选流程、定颗粒度、列变量、配图标、编目步骤、审查优化）的现场简化版 · 来源 Zapier 博客《Process mapping》· 检索日期 2026-10-31</div></div>
     <p>为什么要「回读」：流程图不是给你看的，是给客户确认的。你把每一步念出来，客户会立刻指出「不对，这步之后我还要发一条消息给财务」——这句话在纸上是 5 秒钟的修改，在上线后是一条工单。Zapier 官方指南把流程图定义为「可视化地铺出单个工作流的步骤、资源与相关人，让它可重复、可一致」（visually laying out the steps, resources, and stakeholders involved in a single workflow to make it repeatable and consistent），并在六步法的最后一步要求逐步走查、寻找冗余——这一步永远不要省。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>客户原话</th><th>背后真实诉求</th><th>追问模板</th><th>现场要留下的产出</th></tr>
       <tr><td>「我想省事」</td><td>某件高频琐事在吃时间</td><td>上周做了几次？每次几分钟？结果给谁？</td><td>频次 × 耗时的量级清单</td></tr>
       <tr><td>「帮我搞个自动回复」</td><td>要的是方案背后的结果</td><td>触发条件是什么？发出前要不要人审？</td><td>触发 + 审批两个节点的定义</td></tr>
       <tr><td>「像某某公司那样」</td><td>羡慕别人的效率</td><td>你的数据在哪？你愿意换哪个工具？</td><td>限定在客户自身系统的流程骨架</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这张表不止是沟通工具，也是报价依据。把「频次 × 单次耗时 × 客户时薪成本」乘出来，就是这套流程一年烧掉的人力成本；你的报价只要落在年成本的零头，客户成交就是顺水推舟。反过来，算出来一年才省几百块的流程，直接归入「不值得做」——下一节的信号清单会替你把关。会谈结束时做三个动作：把流程图拍照留给客户、把追问得到的数字写进纪要、约定「确认清单后报价」的下一步时间。沟通记录本身就是合同的附件，返工争议时它是唯一说得清的东西。</p>
   </div>
 
@@ -769,13 +844,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📦</span><h3>三种交付形态：你收什么钱，就扛什么责</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备报价的人</span></div></div>
     <p><b>一次性搭建交付</b>：流程建好、验收、移交账号，钱两清。收入一次到位，但客户用两个月后流程失灵，修不修、怎么收费，全看你合同里写没写清楚。<b>长期托管订阅</b>：你替客户续费工具、盯着运行、更新与备份都归你，客户按月付订阅。<b>SaaS 化自营</b>：把同一套方案产品化卖给多个同类客户，从「卖时间」变成「卖产品」，但获客、客服、合规全部自己扛。三种形态对比如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>一次性交付</th><th>长期托管订阅</th><th>SaaS 化自营</th></tr>
       <tr><td>客户付什么</td><td>一次性项目款</td><td>月订阅：工具费 + 托管维护费</td><td>月费或按用量</td></tr>
       <tr><td>你扛什么</td><td>交付与验收为止</td><td>可用性、更新、备份、故障响应</td><td>产品开发、客服、合规全链路</td></tr>
       <tr><td>收入形态</td><td>一锤子买卖</td><td>可预期的月度现金流</td><td>规模化但前期烧钱</td></tr>
       <tr><td>主要风险</td><td>需求漂移、尾款难收</td><td>责任边界模糊、随叫随到</td><td>获客与留存成本全在自己</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>欧美市场的维护托管报价区间（2026 年行业博客口径，仅供参考）：基础监控维护约 $500–1500/月，包含持续优化与优先响应的综合托管约 $2500–15000/月，报价随监控的系统数量与响应等级上浮。国内从业者请按本地行情与客户体量折算——区间告诉你的是<b>结构</b>（监控、更新、响应分档计价），不是照抄的数字。</p>
     <p>报价结构上有一条经验：一次性交付尽量按<b>价值</b>报价而不是按工时——同样八小时，替客户省掉一个每天三小时的岗位性动作，和替他修个表格，价格不该一样。同时把责任边界写进合同：响应时限（工作日 X 小时内答复）、免费修复期（建议 30 天）、账号归属（工具账号注册在客户名下，你只持有协作席位）。账号归属这一条尤其关键：账号在客户名下，托管订阅到期他只是失去你的服务；账号在你名下，他失去的是整条业务流程。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「便宜的基础设施不等于便宜的运营」——cheap infrastructure does not mean cheap operations。自托管者要独自承担更新、备份、安全补丁、监控、磁盘扩容和恢复演练（来源：Sliplane《Self-Hosted vs Managed vs Cloud n8n in 2026》，2026-06 口径；作者为托管服务商联合创始人，立场需自行斟酌）。</blockquote>
@@ -870,13 +945,13 @@
       <text x="691" y="267" text-anchor="middle" font-size="13" fill="#6b7280">按间隔查新数据 · 无 webhook 时兜底</text>
     </svg>
     <div class="cap">图注：判定顺序与三类触发器依据 n8n 官方触发器文档与 Make 官方模块类型文档（instant trigger 即 webhook）· 检索日期 2026-10-31</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>定时触发</th><th>Webhook 触发</th><th>轮询触发</th></tr>
       <tr><td>触发时机</td><td>固定时刻表</td><td>外部请求到达即启动</td><td>按间隔检查新数据</td></tr>
       <tr><td>典型延迟</td><td>分钟级，按表</td><td>秒级，服务主动推送</td><td>取决于轮询间隔</td></tr>
       <tr><td>适合场景</td><td>日报、周期同步</td><td>表单、支付回调、IM 机器人</td><td>目标应用无 webhook</td></tr>
       <tr><td>注意点</td><td>时区与错峰，别整点扎堆</td><td>URL 即入口，生产必须配认证</td><td>每次轮询都计入执行额度</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两个高频反模式顺手记下：一是<b>用轮询模拟实时</b>——明明对方平台提供 webhook，却设个每 5 分钟查一次的定时器，额度烧了三倍，实时性反而不如人；二是<b>定时任务整点扎堆</b>——所有流程都排在每天 9:00 整，平台高峰限流第一个掐的就是你，错开几分钟是免费的保险。Webhook 一侧的安全三步也值得背下来：先配认证（Header 签名或 Basic），再在流程入口校验来源与参数，最后只返回最小响应——收到就回执，重活交给流程慢慢干，别让调用方等你跑完全程。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>「With an instant trigger, the service notifies Make when new data arrives, starting the scenario immediately. In essence, an instant trigger is a webhook.」——Make 官方帮助中心《Types of modules》：有 webhook 就用即时触发，轮询只留给不支持 webhook 的应用。</blockquote>
   </div>
@@ -933,12 +1008,12 @@
       <text x="400" y="52" text-anchor="middle" font-size="13" fill="#6b7280">算例假设：10 万次/月 × 每次 200 输出 token = 2000 万输出 token；单价为 OpenAI 当期 output 价（检索 2026-10-31）</text>
     </svg>
     <div class="cap">图注：算例为本章推导（10 万次 × 200 token × 各档 output 单价），非厂商公布数据 · 单价来源 OpenAI 官方定价页（platform.openai.com/docs/pricing，检索 2026-10-31；官方页面对自动抓取返回 403，数字经搜索结果与第三方跟踪站交叉核对）</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模型</th><th>输入（$/百万 token）</th><th>缓存输入</th><th>输出（$/百万 token）</th></tr>
       <tr><td>gpt-5</td><td>$1.25</td><td>$0.125</td><td>$10.00</td></tr>
       <tr><td>gpt-5-mini</td><td>$0.25</td><td>$0.03</td><td>$2.00</td></tr>
       <tr><td>gpt-5-nano</td><td>$0.05</td><td>$0.005</td><td>$0.40</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>选型经验：分类、打标、路由、简单抽取用 nano / mini 级；复杂推理、长文写作、多步规划用旗舰级；非实时的大批量任务可看 Batch API（官方口径约五折）。缓存命中可把重复前缀的输入价格再压一个量级。价格随时调整，下单前以官方当期页面为准。</p>
     <p>还有一条容易被忽略的省钱判据：<b>先问下游要什么字段，再决定要不要上大模型。</b>如果下游只是要个「是/否」或从五个类目里挑一个，规则引擎加关键词表可能零成本解决；大模型留给真正需要理解语义的环节——判断「客户这句话是不是在抱怨物流」，规则写不出来，才轮到它。把大模型花在规则做不到的判断上，是流程里最划算的一笔开支。</p>
   </div>
@@ -988,13 +1063,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🔐</span><h3>鉴权：让 API 相信「你有权动手」</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>API 窗口上有锁。开门的钥匙叫「凭证」，常见四种。共同原则只有一条：<b>密钥存进编排工具的凭证库，绝不写进节点参数、不贴进聊天窗口</b>。n8n 的节点里只选凭证名，密钥本体存在加密的凭证库中；目标服务若在 n8n 集成列表里，还能用「预定义凭证类型」，选它即免配置。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方式</th><th>钥匙长什么样</th><th>要不要续期</th><th>典型场景</th><th>新手最常见的坑</th></tr>
       <tr><td>API Key</td><td>一串固定字符</td><td>通常长期有效</td><td>自家产品、简单 SaaS</td><td>Key 被拼进 URL，跟着访问日志到处留痕</td></tr>
       <tr><td>Bearer Token</td><td>放在 Header 里的令牌</td><td>几小时到几个月</td><td>现代 SaaS 的 REST API</td><td>令牌过期后整批任务一起失败</td></tr>
       <tr><td>Basic</td><td>用户名＋密码</td><td>长期</td><td>老系统、内网工具</td><td>权限只能整体开关，难以回收单人</td></tr>
       <tr><td>OAuth 2.0</td><td>授权登录后发的访问令牌＋刷新令牌</td><td>平台自动续期，偶尔需重新授权</td><td>替客户接管其 Google、Shopify 等账号</td><td>授权范围（Scope）勾得太多，权限远超业务需要</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>OAuth 2.0 是「接客户账号」的主力：配置时填入服务方发的 Client ID 和 Client Secret，点「连接」跳到对方登录页授权，编排工具自动保管令牌并续期。Make 的 HTTP 应用直接提供了 OAuth 2.0 鉴权类型（填 Client ID 与 Client Secret）。<b>Scope 只勾业务需要的</b>——第 11 章会讲这条原则在客户项目里为什么是底线。</p>
   </div>
 
@@ -1087,13 +1162,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗄️</span><h3>状态存储：把「上次跑到哪了」放在哪</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>「状态」是流程的记忆：上次同步到哪条、这个订单号见过没有、配额用了多少。四档选择：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>存哪</th><th>适合存什么</th><th>寿命与可见性</th><th>注意</th></tr>
       <tr><td>n8n 工作流静态数据（getWorkflowStaticData）</td><td>上次同步时间戳等小钥匙</td><td>跟随工作流；官方文档明确：只在<b>自动触发且流程已激活</b>时才持久化，手动执行不保存</td><td>轻量但不适合存大量明细</td></tr>
       <tr><td>Make 数据仓库 / Zapier Storage 等平台内置键值</td><td>去重键、小计数器</td><td>随平台账号，可视化查看</td><td>换平台要迁移</td></tr>
       <tr><td>在线表格（Google Sheets / 飞书表格）</td><td>失败待办表、人工兜底队列</td><td>客户自己能看能改</td><td>并发写有上限，量大变慢</td></tr>
       <tr><td>数据库（Postgres / Redis 等）</td><td>正式业务数据、大流量去重</td><td>可审计、可查询、多流程共享</td><td>需要最简单的建表能力（见第 08 章）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>经验法则：<b>小钥匙存平台内置，明细与人要看的存表格，扛量与存证的存数据库</b>。唯一键登记表无论选哪种，都要能回答「这个订单号处理过吗、什么时候、结果如何」。</p>
   </div>
 
@@ -1108,7 +1183,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>上线前必测的六类异常</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有要交付的流程</span></div></div>
     <p>只测「正常数据能跑通」等于没测。六类异常，逐条演一遍：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>#</th><th>异常</th><th>怎么测</th><th>挂了的后果</th></tr>
       <tr><td>1</td><td>上游空返回 / 字段缺失</td><td>让查询条件命中 0 条结果；删掉一个字段再跑</td><td>下游节点炸出 NULL 错误或发出空消息</td></tr>
       <tr><td>2</td><td>限流 429 / 超时</td><td>用小配额密钥或临时把批间隔调零</td><td>整批失败且无人知晓</td></tr>
@@ -1116,7 +1191,7 @@
       <tr><td>4</td><td>密钥过期或权限被收回</td><td>故意用错误密钥跑一次</td><td>流程整夜失败，第二天才发现</td></tr>
       <tr><td>5</td><td>配额耗尽</td><td>把配额阈值监控调成「必定触发」</td><td>月中就停摆，账单还超支</td></tr>
       <tr><td>6</td><td>极端值</td><td>造一条超长标题、带 emoji 和特殊符号的数据</td><td>表达式报错或内容排版崩坏</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>把六项测试结果截图存档，随交付文档一起给客户（第 12 章的月报会复用这份基线）。</p>
   </div>
 
@@ -1175,12 +1250,12 @@
     <p><b>存</b>：客户密钥只放进编排工具的凭证库。n8n 把凭证、OAuth 令牌等敏感字段用 AES 加密后写入数据库；自托管实例首次启动会生成一把加密钥匙存在 ~/.n8n 目录，也可用 N8N_ENCRYPTION_KEY 环境变量自定义——官方明确提醒：<b>这把钥匙必须备份，丢了所有已存凭证无法恢复</b>。OWASP 的要求更绝对：密钥永不进版本库与聊天记录，静态与传输都要加密。代码仓库、群聊、交付文档、欢迎邮件——这些地方一个都不能放。</p>
     <p><b>权</b>：最小权限三件套——①替客户接入时用<b>专用子账号或专用 API Key</b>，不用客户的老板主账号；②OAuth 授权时 <b>Scope 只勾业务需要的</b>，能「只读」就不开「读写」；③按用途拆钥匙，读报表和发消息用两把，互不连坐。</p>
     <p><b>换</b>：OWASP 建议为每类密钥设定<b>最长寿命并自动轮换</b>，理由很直接：手动轮换不会稳定发生，而被盗密钥的可用时间越短损失越小。落实到客户项目：让客户在自己后台生成密钥与授权，你能不碰明文就不碰；项目验收后提醒客户<b>轮换一次</b>；合作结束立即吊销你用过的所有钥匙。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>权限分级</th><th>给什么</th><th>典型例子</th></tr>
       <tr><td>只读账号</td><td>查询、导出、报表</td><td>只读的订单查询 Key</td></tr>
       <tr><td>业务写账号</td><td>流程必须的写操作</td><td>改库存、建工单的专用 Key</td></tr>
       <tr><td>管理账号</td><td>永远不进自动化</td><td>客户主账号、支付后台、管理员密码</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>OWASP 密钥管理清单对轮换的原话是——为每一类密钥设定最大生命周期并自动轮换，「手动轮换不会一致地发生」。把这句贴在你的项目清单第一行。</blockquote>
   </div>
 
@@ -1284,12 +1359,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">📡</span><h3>运行监控与失败告警的最简配置</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>第 10 章的错误工作流解决「跑失败了要人知道」，但它有个天然盲区：<b>流程根本没被启动时，任何流程内告警都不会触发</b>——定时任务被误停、平台实例挂了、触发器配错时区，全都静悄悄。所以监控要三层叠着来：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层</th><th>工具</th><th>盯什么</th><th>成本（2026-10-31 检索，以官方当期页为准）</th></tr>
       <tr><td>流程内</td><td>n8n Executions 视图 + 错误工作流</td><td>单次执行失败、错误类型</td><td>平台自带</td></tr>
       <tr><td>流程外：心跳</td><td>Healthchecks.io（可自托管、开源）</td><td>「该跑没跑」：流程末尾向专属 URL 发一个 ping，超时没等到就告警；支持 cron 语法识别与开始/结束两种 ping</td><td>免费版 20 个监控；付费约 $16/月（100 个监控）</td></tr>
       <tr><td>服务器层</td><td>UptimeRobot 等可用性监控</td><td>自托管 n8n 的域名/端口还活着吗</td><td>免费版 50 个监控、5 分钟间隔</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>最简四步配置（半小时搞定）：①每个定时流程末尾加一个 HTTP 节点向 Healthchecks.io 的 ping URL 发请求；②在 Healthchecks.io 按 cron 周期设置预期，告警渠道选微信/Slack/邮件；③给自托管实例的域名加一个 UptimeRobot 监控；④把三者的告警都汇到第 10 章建好的告警通道，别分成五个地方看。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Healthchecks.io 官方把这套机制叫 <b>dead man's switch（死人开关）</b>：它不等你报告「我坏了」，而是监控「怎么还没消息」——流程内告警说「我出错了」，心跳监控说「我没出声」，两个都要有。</blockquote>
   </div>
@@ -1366,12 +1441,12 @@
       <div class="cap">图注：McKinsey《State of AI in 2025: Agents, innovation, and transformation》（2025-11）四项口径 · 经 mckinsey.com 图表页及多家媒体转述核实 · 检索日期 2026-10-31</div>
     </div>
     <p>落到具体客户身上，三类人的「疼法」和决策方式完全不同，用一张表看清楚：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>客户类型</th><th>典型痛点</th><th>拍板人</th><th>首单切入点</th></tr>
       <tr><td><b>中小企业（10–100 人）</b></td><td>人手被碎事吃掉：发票登记、对账、周报汇总、客户跟进靠人肉</td><td>老板本人，决策链最短，但预算敏感、要看得见的具体</td><td>财务或行政里最耗人的那 1 个环节，先做出对比数据</td></tr>
       <tr><td><b>电商团队</b></td><td>多平台并行：客服重复问答、评价汇总、订单异常处理、选品监控</td><td>运营负责人；跟着大促日历走</td><td>大促前 1–2 个月谈客服与订单类自动化，恰逢其痛点峰值</td></tr>
       <tr><td><b>内容团队</b></td><td>一稿多发要逐平台手工贴、素材散落各处、数据周报靠手动拼</td><td>主理人 / 内容负责人</td><td>分发与数据回收流水线，见效直观、便于演示</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>决策链路上有个好消息：调研机构常见的口径是，复杂 B2B 采购通常有 6–10 人参与决策（Gartner 买家调研的经典结论，检索 2026-10-31），而中小客户的链条往往短得多——常常就是「用的人 + 付钱的人」两三个角色，有时是同一个人。代价是他们只接受具体：「帮你做 AI 转型」卖不动，「你客服每天 200 条重复问答，自动回掉 160 条，每月省 2 个人日」才卖得动。整条路径可以画成一条「每步都能叫停」的窄门流程：</p>
     <div class="chart">
       <h4>从触达到签约：把决策链路拆成六个闸门</h4>
@@ -1443,12 +1518,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>三种报价模式：没有最好，只有对不对</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：接第一单前通读</span></div></div>
     <p>综合行业报价研究（Taskip 2026 年汇总、AY Automate 的实践口径），市场上跑得通的自动化报价基本收敛为三种，外加它们的组合：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模式</th><th>怎么算</th><th>适用场景</th><th>主要风险</th></tr>
       <tr><td><b>按流程（固定项目费）</b></td><td>按交付物一口价。行业常见区间约 $3,000–$20,000/项目；单一聚焦工作流可低至四位数初、1–2 周交付（Taskip/AY Automate，2026-10 检索）</td><td>范围清晰、验收标准可写死的一次性搭建；<b>首单首选</b></td><td>范围蔓延——所以必须配合同变更条款（第 15 章）</td></tr>
       <tr><td><b>按效果（Outcome-based）</b></td><td>低基础费 + 按可衡量结果计件。如「$1,200/月 基础 + $45/条合格线索」（Taskip 示例，2026-10 检索）</td><td>结果指标清晰、归因无争议（线索量、挽回订单）</td><td>基线怎么定最容易扯皮——动手前先书面确认基线（AY Automate 原话：「先问清楚基线怎么设，再签这种合同」）</td></tr>
       <tr><td><b>按维护期（月度 Retainer）</b></td><td>月费覆盖监控、修复、小改与新增。「订阅+用量」型常见 $1,500–$4,000/月（Taskip，2026-10 检索）</td><td>系统已上线、需求持续产生的长期客户</td><td>范围不清会变成「无限响应」——月费里写清响应等级与工时额度</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>成熟路径是组合拳：<b>用项目费上线，再转维护期</b>——Taskip 直接点破这是多数机构忽视的混合路径。无论选哪种，先算清你的成本下限：<b>报价 ≥（预估工时 × 期望时薪）+（工具与 API 用量成本）+ 20% 沟通返工缓冲</b>。低于这条线的单子，接得越多亏得越快。</p>
     <p>工具订阅本身也是要算进成本的活钱。两大主流平台 2026-10 的官方起步价对比：</p>
     <div class="chart">
@@ -1553,13 +1628,13 @@
       <li><b>④ SLA 别抄大平台的 99.9%</b>：那是给重型基础设施的承诺。99.9% 意味着每月允许宕机约 43 分 50 秒（uptime.is，2026-10-31 抓取），而你通常<b>并不控制 Zapier/Make/n8n 云端的可用性</b>——把平台在线率承诺成自己的义务，是新手最贵的错误。你的 SLA 应该写「响应分级」：如工作日 4 小时响应、8 小时给出绕行方案（workaround）、维护期每月含 N 小时工时。</li>
       <li><b>⑥ 故障责任要分来源</b>：你的流程缺陷（免费修复）、平台故障（协助申诉，不属于你的赔偿义务）、第三方接口变更（属于变更单范围）、客户误操作（按工时收费）。责任上限是常见商业做法（如以已收服务费为限），具体表述以当地法律与律师意见为准。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>承诺在线率</th><th>每月允许宕机（按 730 小时/月口径）</th><th>对你的含义</th></tr>
       <tr><td>99%</td><td>约 7 小时 18 分</td><td>基本等于「不承诺」，写了也没安全感</td></tr>
       <tr><td>99.5%</td><td>约 3 小时 39 分</td><td>重度依赖单平台时勉强可提</td></tr>
       <tr><td>99.9%</td><td>43 分 50 秒（uptime.is 实测口径）</td><td>个人服务商不要承诺——你兜不住平台抖动</td></tr>
       <tr><td>99.99%</td><td>约 4 分 23 秒</td><td>企业级基础设施的量级，与你无关</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="cap">图注：99.9% 数值取自 uptime.is/99.9（2026-10-31 抓取），其余按同口径（730 小时/月 × (1−SLA)）换算 · 仅作量级示意，不构成任何一方的服务承诺</div>
     <p><b>⑤ 数据归属与合规是底线条款</b>：业务数据永远归客户。你受托处理个人信息时，中国的《个人信息保护法》（2021-11-01 施行）第二十一条要求与委托方约定处理目的、期限、方式、信息种类、保护措施与双方权责，未经同意不得转委托，合同终止后个人信息应返还或删除、不得保留；面向欧盟客户时，GDPR 第 28 条对数据处理协议（DPA）提出了同方向的强制要求（按控制者书面指示处理、保密义务、安全措施、子处理者需授权、配合审计、服务终止后删除或返还）。涉密钥与凭证：只申请最小权限、使用平台加密凭据库存储、按季度与人员变动定期轮换——这些安全要求应直接写进合同的保密与数据条款。</p>
     <blockquote class="xq">💬 <span class="who">法条原文：</span>「个人信息处理者委托处理个人信息的，应当与受托人约定委托处理的目的、期限、处理方式、个人信息的种类、保护措施以及双方的权利和义务等，并对受托人的个人信息处理活动进行监督。……受托人应当将个人信息返还个人信息处理者或者予以删除，不得保留。」——《中华人民共和国个人信息保护法》第二十一条（2021-11-01 施行）。</blockquote>
@@ -1595,12 +1670,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">📏</span><h3>验收标准：把「好用」翻译成三个数字</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：签约前就和客户谈妥</span></div></div>
     <p>软件测试里有个成熟的仪式叫 UAT（用户验收测试）——「软件测试的最后阶段，由真实用户来测试软件」（Cloudblue 术语表，2026-10-31 抓取）。落到自动化项目，客户验收时嘴上说的「好用」，你必须提前翻译成三个维度的数字，并写进第 15 章的验收条款：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>怎么测</th><th>示例阈值（需与客户逐项书面约定）</th></tr>
       <tr><td><b>准确率</b></td><td>随机抽样并按场景分层（高频场景与边缘场景分开抽），人工核对自动化结果与人工标准答案的一致率</td><td>抽样 100 条，一致率 ≥95%；边缘场景单独记录，不与高频混算</td></tr>
       <tr><td><b>时长</b></td><td>端到端计时：从触发到产出可用结果；对照人工基线（用客户自己记录的历史耗时）</td><td>单条处理 ≤2 分钟且无人工干预；人工基线数据在签约时存档</td></tr>
       <tr><td><b>覆盖量</b></td><td>该环节业务总量中，由自动化承接的比例；剩余部分是否全部带记录地转人工</td><td>覆盖 ≥80% 同类业务量；异常转人工率 ≤5% 且每条可追溯</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>验收的执行方式决定成败，流程如下——核心是<b>并行试运行</b>：</p>
     <div class="chart">
       <h4>从上线到验收：五个阶段的时间线</h4>
@@ -1687,12 +1762,12 @@
       <li><b>增长维护</b>：标准维护 + 每季度一次流程优化与新流程快速通道——对应「自动化要持续铺开」。</li>
     </ul>
     <p><b>定价底线公式：</b>月费 ≥（工具订阅 + 托管成本）+（巡检时间 + 月报时间 + 预留修复时间）× 你的时薪 × 1.5（风险垫）。工具订阅要么转嫁给客户、要么明确含在月费里——例如 n8n Cloud Starter 年付 €20/月（2026-10-31 检索官方定价页），这笔钱如果自己贴，一个月两单就把利润吃光了。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>包含内容</th><th>建议月费区间</th></tr>
       <tr><td><b>基础托管</b></td><td>监控告警、备份验证、订阅与配额管理、每月 1 小时小修</td><td>$80–$200</td></tr>
       <tr><td><b>标准维护</b></td><td>基础托管 + 每月 2 小时改动额度 + 月报 + API 变更跟进</td><td>$200–$800</td></tr>
       <tr><td><b>增长维护</b></td><td>标准维护 + 季度优化 + 新流程快速通道 + 季度回顾会</td><td>$800–$2,000+</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>上表区间是本文结合公开报价锚点给出的建议值（检索日 2026-10-31）：纯网站维护市场里 WP Buffs 标准档已收 $89/月、进阶档 $179/月；AI 自动化流程的维护月费市场报价 $400–$5,000+。你的实际报价以自己的工时成本与客户规模核算，价格以各平台当期页面为准。</p>
     <div class="chart">
       <h4>自动化服务各品类的月费市场区间（USD）</h4>
@@ -1734,8 +1809,8 @@
           <line x1="90" y1="86" x2="730" y2="86"/><line x1="90" y1="40" x2="730" y2="40"/>
         </g>
         <g font-size="13" fill="#6b7280" text-anchor="end">
-          <text x="82" y="275">0%</text><text x="82" y="229">10%</text><text x="82" y="183">20%</text>
-          <text x="82" y="137">30%</text><text x="82" y="91">40%</text><text x="82" y="45">50%</text>
+          <text fill="#6b7280" x="82" y="275">0%</text><text fill="#6b7280" x="82" y="229">10%</text><text fill="#6b7280" x="82" y="183">20%</text>
+          <text fill="#6b7280" x="82" y="137">30%</text><text fill="#6b7280" x="82" y="91">40%</text><text fill="#6b7280" x="82" y="45">50%</text>
         </g>
         <rect x="240" y="77" width="130" height="193" rx="10" fill="#d3707f"/>
         <rect x="460" y="187" width="130" height="83" rx="10" fill="#4aa583"/>
@@ -1836,12 +1911,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>脱敏与授权：作品集的合规边界</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：接了真实客户的人</span></div></div>
     <p>写真实客户案例前，先确认两件事：<b>合同怎么约定</b>，<b>签没签保密协议（NDA）</b>。很多自动化合同里本来就写着「交付物与数据归客户所有」——那种情况下，先拿书面授权再写案例。授权要具体到「在哪些渠道、以什么形式、展示哪些数据」，微信里一句「可以发」不如邮件确认一句。下面这张表按授权状态划清界线：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>授权状态</th><th>可以公开</th><th>不能公开</th></tr>
       <tr><td><b>有书面授权</b></td><td>客户名与 LOGO、真实数据、客户证言（逐条确认）</td><td>超出授权范围的数据与截图</td></tr>
       <tr><td><b>无授权、可脱敏</b></td><td>行业 + 规模的模糊描述（「某跨境电商，月均数千单」）、流程结构、你的角色与决策过程</td><td>可识别的截图、报表、内部名称、API 密钥、客户联系方式</td></tr>
       <tr><td><b>签了 NDA</b></td><td>方法论、决策过程、与项目无关的通用经验</td><td>任何项目特定信息——除非 NDA 到期或客户书面放行</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两个常见的想当然，都会出事：<b>第一，匿名化不等于解除保密义务</b>——从业者社区的一致提醒是：改了客户名、打了码、加了密码，NDA 该管住的内容照样管住；<b>第二，化名不等于匿名</b>——英国信息专员办公室（ICO）明确说：「化名信息仍然是个人数据，法律照样适用」，如果结合你另外持有的信息还能识别出人，那就不算匿名；英国《2018 数据保护法》第 171 条甚至把故意再识别化名数据定为刑事犯罪。作品集里的订单截图、客户后台录屏，一律重做带假数据的演示版。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>ICO：「Pseudonymous information is still personal data and the law applies to it.（化名信息仍是个人数据，法律适用于它。）」（来源：ICO《Introduction to anonymisation》官方指引，检索于 2026-10-31；该指引因 Data (Use and Access) Act 正在修订中，以最新版为准。）</blockquote>
   </div>
@@ -1922,14 +1997,14 @@
       <li><b>什么进产品、什么留定制</b>：三个以上客户共有的部分进主干；只属于某一个客户的字段映射、私有系统集成留在定制层。客户要求把私有逻辑塞进你的产品主干时，想清楚它的维护成本由谁长期承担。</li>
       <li><b>定价逻辑换轨</b>：定制按工时与价值报价（第 14 章），产品按许可证或订阅定价（第 21 章）——两套价格体系并行时，向老客户解释清楚「你买的是定制服务，新产品发布后你以老客户价升级」，别把两边混着算账。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>按需定制</th><th>产品化模板</th></tr>
       <tr><td><b>报价方式</b></td><td>每单议价，按流程与工时</td><td>固定价或订阅，明码标价</td></tr>
       <tr><td><b>边际交付成本</b></td><td>每单从零开始，成本线性增长</td><td>新增一个客户接近零</td></tr>
       <tr><td><b>维护责任</b></td><td>每个客户一个独立版本，各自修</td><td>一个主干版本，一处修复全员受益</td></tr>
       <tr><td><b>API 变更风险</b></td><td>每个客户的流程各自坏掉、各自补</td><td>修一次主干，发布更新给所有人</td></tr>
       <tr><td><b>适合阶段</b></td><td>第 1–2 次遇到该需求</td><td>第 3 次起，且通用度与维护成本过关</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1993,12 +2068,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🤝</span><h3>自助程度与支持成本：三档交付怎么选</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：准备开始卖模板的人</span></div></div>
     <p>同一个模板可以按三档自助程度卖，档位决定你的支持成本形态——自助档把成本前置到文档，托管档把成本后置到运维（并按第 17 章收月费对冲）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>客户做什么</th><th>你做什么</th><th>支持成本形态</th><th>适合客群</th></tr>
       <tr><td><b>全自助</b>（模板市场）</td><td>自己注册平台、导入模板、填配置、看文档排错</td><td>写文档与演示、回复评论与 issue</td><td>单客最低；前期文档投入最高，问题集中爆发在发布后</td><td>个人用户、有动手能力的小团队</td></tr>
       <tr><td><b>半自助</b>（模板 + 陪跑）</td><td>按文档装，卡住时来问</td><td>一次导入讲解 + 固定答疑窗口</td><td>中等；可按次收费，把支持变成收入</td><td>中小企业、电商运营</td></tr>
       <tr><td><b>托管</b>（部署在你的实例）</td><td>只看结果、提需求</td><td>一切运维与迭代</td><td>单客最高；用第 17 章月费对冲</td><td>没有 IT 人员、在意稳定的企业</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>上架平台各有各的规矩</b>，交付前对照着做，能省一轮返工：</p>
     <ul>
       <li><b>n8n</b>：提交前必须「把提交的 JSON 导入一个全新工作流、照着自己的安装说明走一遍」，用真实输入跑完整流程，并「检查目标服务里的最终结果，而不只是执行状态」；贴纸注（sticky notes）必须写明需求、安装步骤、行为与限制；未审查的 AI 生成内容、批量雷同工作流会被拒。</li>
@@ -2056,13 +2131,13 @@
       <text x="98" y="316" font-size="13" fill="#2f3345">订阅 ¥49/月×10 人，累计</text>
     </svg>
     <div class="cap">示例测算，非统计数据：假设同一模板 10 位客户同月付费；买断价 ¥499 一次性、订阅价 ¥49/月、12 个月零流失；不含获客与维护成本 · 示意现金流结构 · 2026-10-31 整理</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>买断</th><th>订阅</th><th>免费档+升级</th></tr>
       <tr><td><b>现金流形态</b></td><td>一次性，卖一份收一份</td><td>逐月累加、可预测</td><td>先零后增，靠转化率</td></tr>
       <tr><td><b>维护负担</b></td><td>收入停了负担还在</td><td>负担被月费覆盖</td><td>免费用户也占支持时间</td></tr>
       <tr><td><b>最大风险</b></td><td>卖不动就断粮</td><td>流失率失控</td><td>免费用户永不付费</td></tr>
       <tr><td><b>适合</b></td><td>几乎零维护的模板</td><td>持续运行的自动化</td><td>工具型产品冷启动</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>把三种模式落到一张报价单上，是三个动作：<b>① 找锚</b>——锚不是竞品价格，而是客户的替代方案成本：一位员工每月花在手工对账上的 20 小时折算成工资，就是你订阅价的参照系，这也解释了第 17 章维护月费为什么站得住（市场区间 $400–$5,000/月，出处见第 24 章来源块）；<b>② 打包分层</b>——照抄编排工具自己的路数：免费档（试跑）→ 标准订阅（单流程＋支持）→ 买断升级包（私有部署/源码交付），让三类客户各得其所；<b>③ 保护老客户</b>——涨价前给存量客户 60–90 天锁价窗口，涨价理由写在页面上（上游平台调价、执行量升级），透明本身就是留存。上游调价正是你必须预留的变数，应对方法见第 23 章。</p>
     <blockquote class="xq">💬 <span class="who">从业者共识：</span>插件分发平台 Freemius 在长文《SaaS Lifetime Deals: When to Run One &amp; How to Structure It》中直言：买断（LTD）客户「往往成为你支持成本最高、利润最低的客户」——收一次钱，却要永远承担托管、支持与开发成本，因此 LTD 只适合作为限量、限时的获客手段，定价约为年订阅的 2–4 倍，并把未来大版本排除在外。</blockquote>
   </div>
@@ -2148,14 +2223,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏬</span><h3>模板市场与生态合作：在哪摆摊、抽多少</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：有模板存货</span></div></div>
     <p>市场渠道的本质是<b>用抽成换流量</b>。冷启动没有受众时，30% 的市场抽成可能比你自己冷启动省下的时间更值钱；一旦飞轮转起来，就要把成交迁往抽成 5%–10% 的直售通道（数字见第 21 章）。各渠道当期规则：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>成本结构</th><th>关键规则（2026-10-31 检索）</th></tr>
       <tr><td><b>Gumroad Discover</b></td><td>成交额 30%</td><td>买的是市场内流量；自带流量的直售仅 10%+$0.50</td></tr>
       <tr><td><b>Notion Marketplace</b></td><td>按平台分成规则</td><td>官方帮助页：以美元结算销售，<b>所得税由创作者自理</b>，按平台排期打款</td></tr>
       <tr><td><b>扣子（Coze）商店</b></td><td>按平台规则</td><td>智能体/应用发布到商店供用户搜索使用；变现模板涉及前端、用户与支付链路搭建</td></tr>
       <tr><td><b>Zapier 生态</b></td><td>无公开现金返佣</td><td>以集成合作（Integration Partner Program）为主；检索未见公开现金佣金计划，合作条款以 zapier.com/partners 当期页面为准</td></tr>
       <tr><td><b>平台接单（Upwork 等）</b></td><td>每份提案约 10–24 Connects（$1.50–3.60）</td><td>第三方测算：平均每单成交成本约 $64；适合补足模板卖不掉的定制需求（呼应第 13 章）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>社群是市场与内容之间的缓冲层：不需要一开始就做「千人大群」，把每一单客户、每一个买模板的人拉进同一个群，固定每周一次答疑——答疑录音就是下一期内容的选题库，群内高频问题再回流成模板更新。运营承诺要小而可兑现：「每周三答疑、问题 48 小时内回复」比「随时响应」更可持续；把这条写进购买页，它同时算交付承诺的一部分（呼应第 15 章合同要点）。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>Notion Marketplace 帮助中心明确「创作者自行承担其收入的所得税」，打款按 Notion 的 payout 排期执行。跨境卖模板前先确认收款通道与申报义务——这属于第 23 章说的「别替客户、也别替自己埋雷」。</blockquote>
   </div>
@@ -2238,12 +2313,12 @@
       <li><b>要求你用「自己的账号/密钥」替客户跑业务</b>：责任无法隔离、数据混同。正确做法是客户注册自己的账号并做最小授权（第 11 章），对方不愿意，就是危险信号。</li>
     </ul>
     <p>三类风险与七个雷区可以压缩成一张随身对照表——每行的后果都来自本章检索到的真实判例、法条与平台事件：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>需求类型</th><th>触碰的规则</th><th>典型后果（2026-10-31 检索）</th></tr>
       <tr><td><b>越权抓取 / 实质性替代</b></td><td>反不正当竞争法 · 目标网站用户协议</td><td>大众点评诉百度判赔约 323 万元；hiQ 案以违约败诉、和解收场</td></tr>
       <tr><td><b>个人数据处理不当</b></td><td>PIPL 第 66 条 · GDPR</td><td>最高 5,000 万元或上年营业额 5%；GDPR 累计罚款约 €59–61 亿</td></tr>
       <tr><td><b>把存量流程押注单一平台</b></td><td>平台单方规则变更</td><td>X API 2023 年调价致 Tweetbot 等应用关停；Zapier 2026-06-15 起 AI 步骤按模型层级计费</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>话术模板：「这个需求我没法接，因为〔对应清单第几条〕/ 但如果您愿意改成〔合规替代方案，如：使用对方官方 API 或公开数据源〕，我可以做。」给出替代方案，既留住了客户，也守住了边界。</p>
   </div>
 
@@ -2321,13 +2396,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>每周产出物与验收标准</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：自我检查</span></div></div>
     <p>「学完了」不是产出物，「能给别人看的东西」才是。每周日对照这张表验收，未达标就执行最后一列的降级动作，不要顺延——30 天计划最怕的不是慢，而是每一周都「下周再说」：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>产出物</th><th>验收标准</th><th>未达标时的降级动作</th></tr>
       <tr><td><b>W1</b></td><td>1 条能跑通的完整流程＋练习记录</td><td>不借助教程能独立复搭一遍；触发器→动作→错误处理（第 7/10 章）都体现在流程里</td><td>把场景砍到最简单的「收表单→存表格→发通知」，先跑通再谈复杂度</td></tr>
       <tr><td><b>W2</b></td><td>2 个演示流程＋3 分钟录屏＋一页说明</td><td>录屏里能看清「省了多少时间」的测算依据（第 16 章口径）</td><td>砍到 1 个演示流程，把省下的时间花在录屏质量上</td></tr>
       <tr><td><b>W3</b></td><td>≥10 份平台提案＋≥3 条私域/内容发布</td><td>提案引用对方的具体痛点（第 5 章需求沟通口径），非群发模板</td><td>提案降到 5 份精品＋把 1 个演示流程免费发布为模板（第 20/22 章）换曝光</td></tr>
       <tr><td><b>W4</b></td><td>1 笔已收款订单＋交付文档＋复盘笔记</td><td>客户书面确认验收；收款通道留痕；复盘列出 3 个下次要改的点</td><td>未成交：转卖 1 份低价模板（$9.9 级别）确保「收到第一笔钱」这个动作发生</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">社区经验（Indie Hackers）：</span>有自由职业者公开复盘「收入翻倍」经历时提到，光是找到第一个自由职业客户，<b>2–3 个月是常见节奏</b>。所以 30 天计划里「第一笔收入」可以很小——一单 $9.9 的模板也算数；第 30 天要拿到的不是钱数，是「闭环已经跑通」的证据。</blockquote>
   </div>
 
@@ -2419,10 +2494,47 @@ var KEY='AIAgent自动化变现手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2441,7 +2553,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

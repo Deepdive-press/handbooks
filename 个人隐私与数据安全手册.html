@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E4%B8%AA%E4%BA%BA%E9%9A%90%E7%A7%81%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="28 章深度实操版：每章由一名独立研究员实时检索 2025–2026 最新资料写成——法规原文、平台隐私政策、安全厂商报告与真实案例。六大板块：看清暴露面、账号防线、设备网络、AI 新风险、泄露维权、合规与行动。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 时代个人隐私与数据安全手册》· 28 章深度版 · 2026-10","alternateName":"个人隐私与数据安全手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E4%B8%AA%E4%BA%BA%E9%9A%90%E7%A7%81%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E4%B8%AA%E4%BA%BA%E9%9A%90%E7%A7%81%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度实操版：每章由一名独立研究员实时检索 2025–2026 最新资料写成——法规原文、平台隐私政策、安全厂商报告与真实案例。六大板块：看清暴露面、账号防线、设备网络、AI 新风险、泄露维权、合规与行动。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📎 每章附来源链接</span>
     <span>🔗 配套：<a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="web3赚钱手册.html">《Web3 赚钱手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>六章一部。第一部分教你怎么"搜自己"，看清你在互联网上的暴露面；第二部分建账号与身份防线；第三部分加固电脑、手机与家庭网络；第四部分专讲 AI 带来的新风险（换脸、语音克隆、上传边界、数字分身）；第五部分讲泄露后的查询与维权；第六部分是骗局识别、法规地图与 90 天加固计划。所有操作建议以成稿当日（2026-10-07）检索为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E4%B8%AA%E4%BA%BA%E9%9A%90%E7%A7%81%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.9 MB</i></a><a class="dl" href="%E4%B8%AA%E4%BA%BA%E9%9A%90%E7%A7%81%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>8.8 MB</i></a><a class="dl" href="%E4%B8%AA%E4%BA%BA%E9%9A%90%E7%A7%81%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>354 KB</i></a><a class="dl" href="AI%20%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E9%9A%90%E7%A7%81%E4%B8%8E%E6%95%B0%E6%8D%AE%E5%AE%89%E5%85%A8%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>61 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/privacy_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.2 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>六章一部。第一部分教你怎么"搜自己"，看清你在互联网上的暴露面；第二部分建账号与身份防线；第三部分加固电脑、手机与家庭网络；第四部分专讲 AI 带来的新风险（换脸、语音克隆、上传边界、数字分身）；第五部分讲泄露后的查询与维权；第六部分是骗局识别、法规地图与 90 天加固计划。所有操作建议以成稿当日（2026-10-07）检索为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">6</div><div class="lbl">大板块 · 从暴露面自检到 90 天计划</div></div>
@@ -427,13 +502,13 @@
     </div>
     <p>源网页删不掉，搜索引擎就会替你"考古"。Google 官方工具"关于您的搜索结果"（Results about you）可以登记你的姓名、电话、住址、邮箱，主动扫描并一键申请移除包含这些信息的搜索结果，2025 年 2 月改版后还会在新结果出现时推送提醒；身份证号、银行账号、证件照片、医疗记录等也都在官方受理范围内。但要认清边界：<b>Google 只能把它从搜索结果中移除</b>（完全移除，或仅在搜到你名字时隐藏），源网页上的内容依然存在，需另行联系网站站长删除。</p>
     <p>中文世界的对应路径：可通过百度官方的搜索投诉入口申请删除快照；发现个人信息被公开在网页上，直接向中央网信办违法和不良信息举报中心举报——据新华网报道，举报中心工作人员表示："公民若发现个人信息泄露于互联网等情况，可直接拨打 12377 举报电话、登录 www.12377.cn 或发送邮件，上传相关信息的网址、截图即可。"《个人信息保护法》也赋予个人要求处理者删除其个人信息的法定权利。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>用途</th><th>费用</th><th>边界</th></tr>
       <tr><td>Have I Been Pwned</td><td>查邮箱/密码是否进过泄露库</td><td>免费（企业 API 收费）</td><td>不收录全部泄露库</td></tr>
       <tr><td>Google"关于您的搜索结果"</td><td>申请移除搜索结果</td><td>免费</td><td>不删源网页，公共利益内容可拒</td></tr>
       <tr><td>百度投诉 / 12377 举报</td><td>中文快照与违法信息处置</td><td>免费</td><td>需提供网址和截图</td></tr>
       <tr><td>Privacy Rights Clearinghouse</td><td>查数据经纪商退出入口</td><td>免费</td><td>主要覆盖美国注册经纪商</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -496,7 +571,7 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">耗时：15 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>选浏览器本身就是一次隐私决策。下表是<b>默认状态</b>下（什么都不设置）你得到的保护：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>浏览器</th><th>第三方 Cookie</th><th>指纹防护</th><th>零基础建议</th></tr></thead>
       <tbody>
         <tr><td><b>Safari</b></td><td>默认阻止</td><td>有限</td><td>iPhone 用户的省心默认项</td></tr>
@@ -505,7 +580,7 @@
         <tr><td><b>Chrome</b></td><td><b>默认允许</b>（2025-04 官宣不强制移除）</td><td>无系统级指纹防护</td><td>务必手动关第三方 Cookie 并装扩展</td></tr>
         <tr><td><b>Edge</b></td><td>默认允许</td><td>有限</td><td>多份评测中默认隐私最弱，需手动收紧</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <ul><li>Chrome 用户的第一步：<b>设置 → 隐私和安全 → 第三方 Cookie → 阻止</b>。这是本章收益/成本比最高的一个开关。</li></ul>
   </div>
 
@@ -584,7 +659,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：10 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>很多人以为"关掉训练"就等于"AI 忘了我"。官方政策写的其实是另一回事：<b>ChatGPT</b> 关闭"Improve the model for everyone"后，对话仍保留<b>最多 30 天</b>用于滥用监测，被标记安全或法律风险的可保留更久；<b>Gemini</b> 的 Keep Activity 默认开启，对话<b>18 个月</b>后自动删除（可改 3/36 个月），经人工复核的对话会去标识化并最长留存<b>3 年</b>，关闭 Keep Activity 后对话仅保留<b>72 小时</b>；<b>Claude</b> 在 2025 年 8 月 28 日更新消费者条款：选择"允许训练"的个人用户，留存从 30 天延长到<b>5 年</b>，拒绝的维持 30 天；<b>DeepSeek</b> 则依《网络安全法》留存网络日志<b>不少于 6 个月</b>。关掉训练开关只是"不再喂给下一代模型"，不是"抹掉记录"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台（个人版）</th><th>默认用于训练？</th><th>关闭开关的位置</th><th>留存要点</th></tr>
       <tr><td>ChatGPT 免费/Plus/Pro</td><td>是，默认开</td><td>设置 → Data controls → 关闭 Improve the model for everyone</td><td>关闭后最多 30 天（滥用监测）</td></tr>
       <tr><td>ChatGPT Business/Enterprise/Edu</td><td>否，默认不训练</td><td>无需操作</td><td>约 30 天</td></tr>
@@ -593,7 +668,7 @@
       <tr><td>Claude for Work/API/Education</td><td>否，默认不训练</td><td>无需操作</td><td>30 天</td></tr>
       <tr><td>DeepSeek</td><td>是，默认开</td><td>头像 → 设置 → 数据管理 → 关闭"数据用于优化体验"</td><td>网络日志不少于 6 个月</td></tr>
       <tr><td>豆包 / 腾讯元宝</td><td>豆包默认开；元宝加入"体验优化计划"才授权</td><td>豆包：设置 → 隐私与权限 → 关闭"帮助模型改进效果"；元宝：设置内关闭"体验优化计划"</td><td>按各家隐私政策</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>还有一类常被忽略的暴露面：<b>共享链接</b>。2025 年 7 月，Fast Company 发现 Google 已收录<b>数千条</b> chatgpt.com/share 公开对话，其中不乏法律咨询、健康与感情困扰等敏感内容；Gemini 与 Claude 的共享对话随后也被发现遭搜索引擎收录。点过"分享"的对话，性质等同于公开发布。</li>
       <li>关闭 Keep Activity 或删除对话，<b>无法撤回</b>已被人工复核抽中的内容——Gemini 官方明确：已复核对话会去标识化后保留最长 3 年。</li>
@@ -699,7 +774,7 @@
     <p>国内用户常遇到一些“特色”现象：拒绝某项权限后 App 闪退或无限弹窗、一个手电筒也要通讯录加定位、隐私政策写几千字却说不清每项权限用来干嘛。经多年专项治理，“不给通讯录就不让用”这类强制索权已大幅减少（网信办 2019 年即通报过治理成效），但“换着花样”的过度索权仍高频出现在监管通报里——仅 <b>2025 年 10 月</b>，工信部一次就通报了 <b>42 款</b>存在违法违规收集使用个人信息问题的 App 及 SDK。</p>
     <p><b>通报名单的正确用法</b>：工信部、网信办的通报相当于官方“前科档案”。装新 App 前先搜“App 名称 + 通报”；命中名单的，要么卸载，要么确认整改后再最小化授权。通报一般给 <b>15 个工作日</b>限期整改（网信办 2025 年 5 月通报口径），逾期不整改才会下架处置——“上过榜”不等于永久拉黑，但屡上名单的 App 值得你拉黑。另记住：通报是抽查结果，<b>没上榜不代表干净</b>。</p>
     <p>还有个隐形角色：<b>SDK（软件开发工具包）</b>。App 本体写得规规矩矩，内嵌的第三方 SDK 仍可能继续收集数据。网信办 2025 年 5 月的通报就同时点名 <b>15 款 App 和 16 款 SDK</b>——很多用户第一次意识到，收集自己数据的除了 App，还有它肚子里的“房客”。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>权限</th><th>什么情况该给</th><th>给错的下场</th><th>建议配置</th></tr></thead>
       <tbody>
         <tr><td>定位</td><td>导航、打车、外卖在使用中</td><td>“始终允许”＝长期轨迹画像</td><td>仅使用期间＋大致位置</td></tr>
@@ -708,7 +783,7 @@
         <tr><td>剪贴板</td><td>你自己主动粘贴时</td><td>复制过的密码、口令被读取</td><td>询问或拒绝</td></tr>
         <tr><td>运动与健身</td><td>计步、运动记录类 App</td><td>步态与行为数据可用于追踪</td><td>只给计步类</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -792,14 +867,14 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：零基础</span><span class="badge">耗时：30 分钟</span></div>
     </div>
     <p>本章全部动作浓缩成一张对照表，今晚就可以照着做完：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>场景</th><th>主要暴露物</th><th>风险</th><th>第一步操作</th></tr>
       <tr><td>快递 / 外卖</td><td>姓名 · 手机 · 门牌</td><td>★★★</td><td>下单页勾选"隐私面单 / 号码保护"</td></tr>
       <tr><td>发原图</td><td>EXIF GPS 坐标</td><td>★★</td><td>相机的定位权限设为"永不"</td></tr>
       <tr><td>社交晒图</td><td>登机牌 · 门牌 · 钥匙</td><td>★★</td><td>分享前遮条形码、关闭位置标签</td></tr>
       <tr><td>地图 / 运动 App</td><td>家司标签 · 热力图</td><td>★★</td><td>关足迹记录、设隐私区</td></tr>
       <tr><td>收件之后</td><td>旧面单 · 开箱视频</td><td>★★★</td><td>撕毁面单、视频打码</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>别把"卸载"当隐私方案</b>：设置权限、关闭分享比卸载更可持续，也更容易坚持。</li>
       <li>虚拟号不是万能：主动回拨骑手、商家电话时，真实号码会显示给对方（饿了么官方说明过此点），尽量改用 App 内聊天。</li>
@@ -844,12 +919,12 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：零基础</span><span class="badge">耗时：约 30 分钟</span><span class="badge">成本：0 元起</span></div>
     </div>
     <p>密码管理器替你生成并记住所有随机密码，你只需要记一个<b>主密码</b>。这正是美国国家标准与技术研究院（NIST）《数字身份指南》修订版（SP 800-63B-4）的落地思路——其官方原文明确：密码<b>长度比复杂度更重要</b>；密码作为唯一验证手段时长度至少 <b>15 位</b>；不强制特殊符号、不强制定期更换；服务方必须对照已知泄露密码名单筛查。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>价格（2026）</th><th>特点</th><th>适合谁</th></tr>
       <tr><td>Bitwarden</td><td>免费版不限密码条数；Premium <b>$19.80/年</b>（2026 年 1 月起，此前长期 $10/年）</td><td>开源、可自建服务器；全平台＋浏览器插件；支持保存 passkey 与两步验证码</td><td>大多数人的首选</td></tr>
       <tr><td>1Password</td><td>个人 <b>$2.99/月</b>（首年促销价，常规 $3.99/月）；家庭版 $4.49/月</td><td>体验打磨细腻；旅行模式、家庭共享成熟</td><td>愿意付费买省心</td></tr>
       <tr><td>Apple"密码"App（iCloud 钥匙串）</td><td>免费，系统内置</td><td>自 iOS 18 / macOS 15 起成为独立内置应用；统一管理密码、passkey、Wi-Fi 密码与验证码，Windows 装 iCloud 客户端也能用</td><td>全苹果生态用户</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>主密码怎么定：用四五个互不相关的单词拼成 <b>16 位以上</b>的长句（例如"海风-蓝鲸-指纹-码头-2026!"），不要用生日、手机号、姓名拼音——这些都在黑客字典的最前列。</li>
       <li>给管理器本身开启两步验证（TOTP），并把验证码一并存进管理器。</li>
@@ -918,13 +993,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：阅读 5 分钟</span><span class="badge">用途：方式选型</span></div>
     </div>
     <p>谷歌 2019 年基于真实攻击样本的研究给出一组经典数字：短信验证码能拦下 <b>100% 的自动化机器人</b>和 <b>96% 的批量钓鱼</b>，但对专盯你一个人的<b>定向攻击只挡得住 76%</b>；设备内弹窗确认约为 90%；而<b>硬件安全密钥对三类攻击全部 100% 拦截</b>。美国国家标准 NIST 于 2025 年 8 月正式生效的 SP 800-63B-4 更进一步：把短信/PSTN 一次性验证码列为<b>"受限验证器"</b>，并要求重要系统至少提供一种抗钓鱼的登录方式。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方式</th><th>防钓鱼</th><th>怕不怕 SIM 劫持</th><th>成本</th><th>适合谁</th></tr>
       <tr><td>短信验证码</td><td>弱</td><td>怕（号码即命门）</td><td>免费</td><td>仅当没有别的选择</td></tr>
       <tr><td>TOTP 验证器 App</td><td>较强</td><td>不怕（不依赖运营商）</td><td>免费</td><td>日常账号主力</td></tr>
       <tr><td>硬件钥匙（FIDO2）</td><td>极强</td><td>不怕</td><td>百元级（一次性）</td><td>邮箱、支付、加密资产</td></tr>
       <tr><td>Passkey 通行密钥</td><td>极强</td><td>不怕</td><td>免费（手机内置）</td><td>正逐步替代密码</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>Passkey 是 FIDO 联盟主推的"密码替代品"：私钥只存在你自己的设备里，钓鱼网站骗不走。FIDO 联盟 2025 年 5 月宣布全球已创建<b>超过 10 亿个 Passkey</b>；其 2025 年 10 月发布的 Passkey Index 显示，<b>约 26% 的成功登录已由 Passkey 完成</b>。国内平台生态不同：微信靠设备锁＋应急联系人，支付宝靠人脸＋安全锁，银行 App 靠数字证书/U 盾——选平台提供的最高等级即可。</p>
   </div>
 
@@ -947,12 +1022,12 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">耗时：30 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>恢复码是"2FA 的最后一根备用钥匙"——手机丢了、验证器卸载了，全靠它救回账号。Google 每次生成 <b>10 个</b>一次性备用码，GitHub 官方文档明确建议<b>存入密码管理器</b>。三条保管原则：<b>离线优先</b>（打印一份放进抽屉或保险柜）；<b>加密存一份</b>在密码管理器；<b>绝不</b>存聊天记录、邮箱草稿、相册截图。换手机前先把验证器迁移或重新扫码，卖旧机前退出全部账号并恢复出厂设置。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>等级</th><th>账号</th><th>加固要求</th></tr>
       <tr><td>一级 · 总开关</td><td>邮箱、Apple/Google 账号、运营商服务密码</td><td>用最高等级 2FA（Passkey/硬件钥匙），恢复码离线保存——邮箱能重置其他一切密码，必须最先加固</td></tr>
       <tr><td>二级 · 资金</td><td>支付宝、微信支付、银行 App</td><td>关闭免密支付；开启支付宝"安全锁"（夜间保护 21:00–7:00 每笔再验证、大额保护 1000–10000 元自选、游戏保护）</td></tr>
       <tr><td>三级 · 社交与工作</td><td>微信、微博、网盘、协作平台</td><td>开启登录保护/设备锁，设置应急联系人，每季度检查一次登录设备</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1008,13 +1083,13 @@
     </div>
     <p>别名邮箱的原理很简单：注册时不再填真实邮箱，而是填一个"中转地址"，邮件自动转发到你的真实信箱。这样每个网站拿到的是不同的地址——<b>某个别名开始收到垃圾邮件，就说明它被泄露或转卖了，一键关闭即可</b>，你的真实邮箱从头到尾没有暴露。</p>
     <p>零基础第一步（iPhone/iPad）：打开<b>「设置」→ 轻点你的姓名 → iCloud → 在 iCloud+ 功能中轻点「隐藏邮件地址」</b>，即可生成随机专属地址用于注册。据苹果官方支持页面，这类地址的邮件会自动转发到你已验证的个人邮箱，Apple 不阅读邮件内容，邮件通常在几秒内从中转服务器删除。安卓或全平台用户可注册开源工具 <b>SimpleLogin</b>（Proton 旗下）：免费版可建 <b>10 个</b>别名、绑定 1 个收件邮箱；付费版 <b>$4/月或 $36/年</b>，别名不限量，还能绑定自己的域名。注册完成后，顺手用 Have I Been Pwned 查一查你的主邮箱是否已出现在历史数据泄露中。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>iCloud 隐藏邮件地址</th><th>SimpleLogin</th></tr>
       <tr><td>价格</td><td>随 iCloud+ 订阅附带（"通过 Apple 登录"产生的地址不要求订阅）</td><td>免费 10 个别名；付费 $36/年</td></tr>
       <tr><td>地址形态</td><td>随机唯一地址</td><td>随机或自拟，付费可自定义域名</td></tr>
       <tr><td>使用方式</td><td>苹果全设备系统内置</td><td>浏览器扩展 + iOS/Android 应用，可自托管</td></tr>
       <tr><td>适合人群</td><td>苹果用户、零基础</td><td>全平台用户、进阶玩家</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>别名不是垃圾邮件过滤器：社区复盘普遍指出，别名本身不会减少垃圾邮件，泄露后照样转发——发现被滥发就关停该别名；</li>
       <li><b>主邮箱和银行账号的"找回邮箱"不要托管在别名服务上</b>：别名服务一旦故障，等于全网账号失联；</li>
@@ -1043,12 +1118,12 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：零基础</span><span class="badge">耗时：每账号 10 分钟</span></div>
     </div>
     <p>别名与小号只是零件，组装起来才是一套防线。把账号按<b>"越涉及钱和身份，越实名；越边缘，越匿名"</b>分成三层，层与层之间永不互通：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>邮箱</th><th>手机号</th><th>典型服务</th></tr>
       <tr><td><b>实名层</b>（钱与身份）</td><td>主邮箱（务必开两步验证）</td><td>实名主号</td><td>银行、政务、支付、主力网购</td></tr>
       <tr><td><b>社会层</b>（人际与展示）</td><td>独立邮箱或别名池</td><td>副号</td><td>社交平台、职场网络、内容社区</td></tr>
       <tr><td><b>匿名层</b>（试水与兴趣）</td><td>全部用别名</td><td>不绑定，或仅副号</td><td>论坛、一次性工具、羊毛与测试类 App</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>规则只有三条：匿名层永远不填实名层的邮箱和手机号；同一层的不同平台各用各的别名；实名层账号的找回邮箱只绑主邮箱、找回手机只绑主号。</p>
     <p>用不上的账号要<b>主动注销</b>。《个人信息保护法》第四十七条明确：处理目的已实现、个人撤回同意等情形下，处理者应当主动删除个人信息；未主动删除的，个人有权请求删除。2025 年 2 月 19 日国家网信办通报了一批侵害个人信息权益的 App：<b>78 款</b>因未提供有效账号注销功能等问题被责令限期整改（其中 26 款根本没有注销功能、39 款注销功能无效、5 款设置不合理注销条件），监管同时认定"注销承诺时限超过 15 个工作日"即属违规——法律站在你这边。</p>
     <ul>
@@ -1118,13 +1193,13 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">耗时：10 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>不需要你一个人对抗黑产。国新办 2025 年 7 月发布会披露："十四五"期间全国公安机关破获电信网络诈骗案件 <b>173.9 万起</b>，国家反诈中心累计下发资金预警指令 <b>2036.8 万条</b>，全国拦截诈骗电话 <b>124.1 亿次</b>、诈骗短信 <b>109.3 亿条</b>。这些拦截要落到你手机上，需要你先做两件事：接听 96110、别删 12381。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>是什么</th><th>怎么用</th></tr>
       <tr><td><b>96110</b></td><td>反诈预警劝阻专线</td><td>来电必须接——说明你或家人可能正在被骗；确认被骗后立即拨打。</td></tr>
       <tr><td><b>12381</b></td><td>工信部涉诈预警劝阻短信</td><td>收到即表示你"正在遭受诈骗"；官方预警短信不带链接、不要求回复回拨。</td></tr>
       <tr><td><b>12321</b></td><td>网络不良与垃圾信息举报中心</td><td>收到钓鱼短信，转发过去举报，帮系统升级拦截。</td></tr>
       <tr><td><b>国家反诈中心 App</b></td><td>风险查询 + 来电预警</td><td>安装后开启预警权限；可疑 App、网址、账号可先查询。</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1201,7 +1276,7 @@
       <li><b>境外参考</b>：美国用户可在 IdentityTheft.gov 一站式提交身份盗用报告（电话 1-877-438-4338），生成官方恢复计划，并联系三大征信机构冻结信用。</li>
       <li><b>证据保全</b>：截图登录提醒、验证码短信、转账记录、盗号者的聊天记录（带时间戳），导出平台账单，保存报警回执；<b>不要删聊天记录、不要卸载 App</b>，全部另存一份。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>平台</th><th>冻结 / 找回入口</th><th>人工与申诉通道</th></tr></thead>
       <tbody>
         <tr><td>微信</td><td>110.qq.com 腾讯卫士；登录页「冻结账户」</td><td>微信支付 95017；腾讯客服 4006700700；官网提交账号申诉</td></tr>
@@ -1209,7 +1284,7 @@
         <tr><td>Apple</td><td>iforgot.apple.com 账户恢复（有等待期）</td><td>官方支持页 support.apple.com/zh-cn/102560</td></tr>
         <tr><td>Google</td><td>accounts.google.com/signin/recovery</td><td>安全体检 Security Checkup + 官方被盗账号指引</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"支付宝基金（个别基金可以立马赎回）、微信余额提现到我朋友银行卡，再从银行卡转出，而且是经过多个账户"——V2EX 网友复盘朋友被盗号后损失<b>十几万元</b>的帖子（v2ex.com/t/869882），资金一旦拆分流转就极难追回。</blockquote>
   </div>
 
@@ -1263,13 +1338,13 @@
       <li><b>恢复密钥必须确认可查</b>：开启后 BitLocker 会把一串数字恢复密钥自动存入你的 Microsoft 账户（account.microsoft.com/devices/recoverykey 可查）。一定要确认自己还能登录该邮箱——重装系统、换主板后再想起来找密钥，数据就永久取不回了。</li>
       <li><b>Mac 用户</b>：苹果菜单 →"系统设置"→"隐私与安全性"→"文件保险箱"→ 打开，选"允许我的 iCloud 账户解锁磁盘"最省心。FileVault 采用 <b>XTS-AES 128</b> 全盘加密，首次开启在后台慢慢加密，不影响使用。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th></th><th>Windows 设备加密 / BitLocker</th><th>macOS 文件保险箱 FileVault</th></tr>
       <tr><td>默认状态</td><td>满足硬件条件且微软账户登录时自动开启</td><td>设置向导引导开启，需用户确认</td></tr>
       <tr><td>加密算法</td><td>XTS-AES（128/256，视版本）</td><td>XTS-AES 128</td></tr>
       <tr><td>恢复密钥</td><td>自动存入 Microsoft 账户</td><td>可存 iCloud 或自行保存</td></tr>
       <tr><td>开启路径</td><td>设置 → 隐私和安全性 → 设备加密</td><td>系统设置 → 隐私与安全性 → 文件保险箱</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1369,14 +1444,14 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：15 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>隔离的意义在于<b>让"扫码、注册、试装陌生 App"不污染主身份</b>：给双开微信登小号、把工作与生活分开、把不信任的 App 关进单独空间。各家路径不同，直接在设置里搜索「分身/双开/隐私空间」最快：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>功能</th><th>品牌与路径</th><th>典型用途</th></tr>
       <tr><td>应用分身/双开</td><td>小米「设置 → 应用设置 → 应用双开」；华为「设置 → 隐私 → 应用分身」</td><td>微信/QQ 双账号</td></tr>
       <tr><td>隐私空间/手机分身</td><td>华为「设置 → 隐私 → 隐私空间」；小米「手机分身」；原生 Android 15「私密空间」</td><td>独立的密码锁+独立应用列表，放私密文件与小号</td></tr>
       <tr><td>系统分身</td><td>OPPO ColorOS「系统分身」（可叠加应用双开）</td><td>近似"第二部手机"</td></tr>
       <tr><td>工作资料（Work Profile）</td><td>Android 企业场景，由公司 IT 下发</td><td>工作 App 与个人数据隔离，离职可整体擦除</td></tr>
       <tr><td>App 锁/隐藏</td><td>iOS 18 长按图标「需要面容 ID / 隐藏」</td><td>单点隔离敏感应用</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>两个清醒剂</b>：其一，分身只隔离登录态，不提供匿名——国产系统的双开数据存在本机，手机解锁后仍可被读取，敏感内容请配合隐私空间使用；其二，隐私空间记得设<b>与主空间不同的密码</b>，否则隔离形同虚设。</p>
   </div>
 
@@ -1435,7 +1510,7 @@
       <div class="badges"><span class="badge r5">风险 ★★★★★</span><span class="badge">门槛：零基础可做</span><span class="badge">耗时：每台约 15 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>家用摄像头是国内被非法控制最多的设备之一。2021 年，北京市第三中级人民法院审结一起案件：被告人巫某某用网购的黑客软件窃取某品牌摄像头用户数据库，再开发成 App，控制了全球 <b>18 万个</b>摄像头，"会员"付费即可观看、保存私人住宅画面（人民日报海外版）。同年江苏泰州警方破获同类案件，抓获 <b>34 名</b>嫌疑人，查获被非法控制的摄像头账号 <b>8600 多个</b>。国外大厂也不干净：2023 年 5 月，美国联邦贸易委员会（FTC）认定 Ring 允许任意员工查看用户卧室、浴室等私密视频，且未阻止黑客通过撞库接管约 <b>5.5 万个</b>美国用户账号——Ring 支付 <b>580 万美元</b>和解，并删除 2018 年前的用户视频。最新的威胁藏在硬件里：2025 年 6 月 FBI 发布警告，7 月谷歌起诉 BadBox 2.0 僵尸网络运营方——超 <b>1000 万台</b>预装后门的廉价安卓电视盒子、投影仪、电子相框已被用于广告欺诈，并作为跳板渗透家庭网络。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>时间</th><th>事件</th><th>关键数字</th></tr></thead>
       <tbody>
         <tr><td>2021</td><td>北京"一款 App 控制 18 万摄像头"案审结</td><td>18 万个摄像头，会员付费偷窥</td></tr>
@@ -1443,7 +1518,7 @@
         <tr><td>2023</td><td>FTC 与亚马逊 Ring 达成和解</td><td>580 万美元，5.5 万账号被黑客接管</td></tr>
         <tr><td>2025</td><td>FBI 警告、谷歌起诉 BadBox 2.0 僵尸网络</td><td>超 1000 万台预装后门的设备</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>卧室、浴室等私密场所不安装联网摄像头，客厅、门口摄像头避开床头和浴室门视角——这是公安机关对消费者的明确建议。</li>
       <li>开箱第一件事：改掉出厂默认密码；摄像头账号密码绝不与其他网站复用；App 支持的话立刻开启双重验证。</li>
@@ -1531,7 +1606,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：约 30 分钟</span><span class="badge">成本：0–15 美元/月</span></div>
     </div>
     <p>各家 VPN 的宣传高度雷同，能当真的判断依据只有四条：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>标准</th><th>看什么</th><th>避坑</th></tr></thead>
       <tbody>
         <tr><td><b>独立审计</b></td><td>是否有知名安全机构（如 Cure53、KPMG、Deloitte 这类）出具的、覆盖"无日志声明"的审计报告；最好多年度、全文可下载</td><td>官网一句"我们零日志"不算数——那是承诺，不是证据</td></tr>
@@ -1539,7 +1614,7 @@
         <tr><td><b>辖区（jurisdiction）</b></td><td>注册地是否有强制数据留存、是否位于"五眼/九眼/十四眼"情报共享圈——隐私社区通常建议避开</td><td>别只看注册在哪个小岛：服务器实际位置和母公司结构，同样决定谁能拿到数据</td></tr>
         <tr><td><b>技术与动机</b></td><td>开源客户端、RAM-only 服务器（断电即抹数据）、断网保护（kill switch）、WireGuard 协议</td><td>"免费 + 无限流量"最可疑——你的流量数据可能就是它卖的东西</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p><b>中国大陆读者特别提示</b>：依据《中华人民共和国计算机信息网络国际联网管理暂行规定》第六条，"任何单位和个人不得自行建立或者使用其他信道进行国际联网"；违反者由公安机关责令停止联网、给予警告，可并处 <b>15000 元以下罚款</b>（第十四条）。也就是说，在境内自行购买"翻墙"VPN 属违规行为，来路不明的"免费 VPN"还可能本身就是木马。本章的选型讨论主要适用于<b>境外旅行</b>和<b>企业合规跨境专线</b>场景。</p>
   </div>
 
@@ -1627,7 +1702,7 @@
     </div>
     <p>第一步操作（iPhone）：打开<b>"设置 → 你的名字 → iCloud → 照片"，开启"iCloud 照片"</b>。免费空间只有 <b>5GB</b>，装不下几年照片，需要订阅 iCloud+：中国区定价为 <b>50GB ¥6/月、200GB ¥21/月、2TB 档 ¥68/月，年付约 ¥816</b>（Apple 官方定价，200GB 起可家庭共享）。安卓用户用 Google 相册或华为/小米等厂商自带云相册，思路相同。注意 Apple 官方提示：如果开启了"优化储存空间"，本机只存压缩缩略图，做本地导出前要先下载原图。</p>
     <p>但<b>云同步 ≠ 备份</b>：它保证换机不丢，防不住"误删被同步"和"加密被同步"。所以照片要有<b>第三份离线副本</b>——每 3–6 个月把相册整包拷一次移动硬盘，拷完拔下收好。各方案分工如下：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>方案</th><th>在 3-2-1 中的角色</th><th>优点</th><th>短板</th></tr></thead>
       <tbody>
         <tr><td>iCloud / 厂商云相册</td><td>第 2 份（云）</td><td>全自动、换机无忧</td><td>同步≠备份，误删会同步删除</td></tr>
@@ -1635,7 +1710,7 @@
         <tr><td>家用 NAS</td><td>家庭第 2 份</td><td>容量大、全家共享</td><td>开公网直连又没快照 = 重灾区</td></tr>
         <tr><td>同步盘（OneDrive 等）</td><td>工作文档的便捷副本</td><td>多设备实时同步</td><td>不是备份：加密版本会顶掉好版本</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"买个大 T 硬盘，每年备份一次 NAS 到这块大硬盘，然后扔到存储间里——这样就算 NAS 出问题了，最多也只影响不到 12 个月的数据。"——V2EX 网友 520discuz，在同帖讨论冷备份的作用。</blockquote>
   </div>
   <div class="card">
@@ -1693,13 +1768,13 @@
       <div class="badges"><span class="badge r4">风险 ★★★★</span><span class="badge">耗时：每次 3 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>坏消息：靠"看细节找破绽"越来越不可靠，高质量换脸连专业人士也会看走眼。好消息：骗术绕不开"让你转钱"这一步，而<b>转账前的程序性核实，是 AI 骗不过去的</b>。公安部通报的案例中，就有受害者因察觉"面相与声音不匹配、表情不自然"当场识破骗局——但更稳的做法是主动出击，而不是被动观察。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>信号 / 测试</th><th>原理</th><th>你的动作</th></tr>
       <tr><td>"额外动作"测试</td><td>实时换脸遇到遮挡、大角度转头容易穿帮或卡顿</td><td>请对方挥手从脸前划过、转头、张嘴——骗子多半拒绝或"掉线"</td></tr>
       <tr><td>声画不同步</td><td>拟声与换脸常是两套工具拼接</td><td>留意延迟、情感起伏；突然变成"播音腔"要警惕</td></tr>
       <tr><td>紧迫＋保密</td><td>防止你冷静下来、找人商量</td><td>凡是"机密""马上转""别声张"，一律先挂断</td></tr>
       <tr><td>收款账户异常</td><td>赃款需要快速分流转移</td><td>个人账户收公司大款、频繁更换收款账户，直接拒绝</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>涉钱必做的互动验证五步：</b></p>
     <ul>
       <li><b>挂断回拨</b>：用通讯录里存的号码打回去，绝不回拨对方新提供的号码——香港案与包头案共同的教训。</li>
@@ -1797,13 +1872,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：10 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>值得安装，但别指望它单独解决问题：拦截类工具基于<b>号码库与号段特征</b>，而 AI 克隆诈骗攻击的是"内容与关系"——来电可能来自真实号码，声音却是克隆的。这也是 2022 年 12 月施行的《反电信网络诈骗法》给电信企业加上监测义务、美国 FCC 于 2024 年 2 月裁定 <b>AI 生成语音机器人电话违法</b>的背景：法律与拦截都在追赶，最后一道防线只能靠"协议"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>能做到</th><th>挡不住</th></tr>
       <tr><td>国家反诈中心 App</td><td>基于涉诈号码库的来电预警（上线至 2023 年 6 月累计预警 <b>3.1 亿次</b>、受理举报 2323 万条），另有涉诈短信与 App 检测</td><td>未入库的新号；通话内容是否为 AI 合成</td></tr>
       <tr><td>96110 / 12381</td><td>预警劝阻专线（2019 年 11 月启用，29 省区市开通）；12381 劝阻短信已发送 <b>10.7 亿条</b>、准确率 60% 以上</td><td>以进行中、事后的劝阻为主，不能替代事前核实</td></tr>
       <tr><td>工信部境外来电提醒（2025 年 6 月起）</td><td>境外来电、短信弹窗警示"谨防诈骗"</td><td>改号伪装成境内号码的来电</td></tr>
       <tr><td>手机自带"静音未知来电"/骚扰拦截</td><td>过滤陌生号、疑似营销号</td><td>通讯录"熟人"号码打来的克隆语音</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1844,14 +1919,14 @@
       <div class="badges"><span class="badge r4">风险 ★★★★</span><span class="badge">门槛：无</span><span class="badge">耗时：发送前 10 秒</span></div>
     </div>
     <p>泄露不是小概率焦虑。数据安全厂商 Cyberhaven 的《2025 AI Adoption and Risk Report》（2025 年 4 月发布，覆盖约 <b>700 万</b>名员工的实际数据流）显示：员工放进 AI 工具的企业数据中 <b>34.8%</b> 属于敏感数据，两年前这一比例只有 <b>10.7%</b>；敏感数据里<b>源代码占 18.7%</b>、研发资料占 17.1%；而 <b>83.8%</b> 流向 AI 的企业数据走的是"高风险"工具而非企业可控通道。标志性案例是三星：2023 年 3—4 月，其半导体部门<b> 3 名</b>工程师为排查问题把敏感源代码和内部会议纪要贴进 ChatGPT，同年 5 月三星即禁止在公司设备和内网使用生成式 AI（Forbes 2023-05-02 报道）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>数据类型</th><th>高危点</th><th>一句话守则</th></tr>
       <tr><td>源代码 / 商业秘密</td><td>敏感数据中占比最高（18.7%）；三星 3 起泄露后全面禁用</td><td>核心代码只走企业版或本地模型，公开技术问题可以问</td></tr>
       <tr><td>合同 / 报价单</td><td>商业条款一旦进入训练数据池无法撤回</td><td>只贴脱敏摘要，金额、对手方、期限全部打码</td></tr>
       <tr><td>病历 / 健康信息</td><td>属于《个人信息保护法》第 28 条的敏感个人信息；Mayo Clinic 官方明确建议消费者不应向 AI 上传病历</td><td>可以问"某症状可能是什么原因"，别传检查报告和诊断书原件</td></tr>
       <tr><td>证件照 / 人脸视频</td><td>配合 AI 换脸可骗过人脸认证，用于冒名开户、贷款；黑市个人信息每条从几分钱到数十元不等</td><td>任何"AI 写真""测年龄"活动，先想清楚要拿你的脸换什么</td></tr>
       <tr><td>密码 / 密钥 / 身份证号</td><td>贴进对话框即应视为已公开</td><td>贴过就改：密码改密码，密钥作废重发</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>新华网 2026 年 7 月报道，合肥市公安局网安支队陆宇提醒：使用 AI 生成工具时"严禁上传身份证、人脸视频、私密文件"，防止这些信息"被用于 AI 训练留存或扩散泄露"。（新华网，2026-07-07）</blockquote>
   </div>
 
@@ -1925,13 +2000,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：首次约 1 小时</span><span class="badge">成本：免费起步</span></div>
     </div>
     <p>《民法典》第 1019 条明确：任何组织或者个人不得以丑化、污损，或者<b>利用信息技术手段伪造</b>等方式侵害他人的肖像权，未经同意不得制作、使用、公开你的肖像；第 1023 条第 2 款规定<b>对自然人声音的保护，参照适用肖像权</b>——“声音权”由此入法。2025 年 9 月 1 日施行的《标识办法》进一步要求 AI 生成内容必须带显式标识和元数据里的隐式标识，且<b>任何组织和个人不得恶意删除、篡改、伪造、隐匿标识</b>（第 10 条）——可疑视频没有标识，本身就多了一个举报抓手。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>案件 / 规则</th><th>时间</th><th>要点</th><th>结果</th></tr>
       <tr><td>全国首例 AI 声音侵权案（配音演员殷某）</td><td>北京互联网法院，2024.4</td><td>AI 合成声音只要公众能凭音色识别到本人，声音权益即及于 AI 声音；录音著作权不等于声音 AI 化授权</td><td>判赔礼道歉并赔偿 <b>25 万元</b></td></tr>
       <tr><td>楼某某诉某 App 开发者案</td><td>杭州互联网法院，2022.12</td><td>提取肖像视频作“要素模板”供用户换脸牟利，构成侵害肖像权</td><td>判赔礼道歉并赔偿 <b>5000 元</b></td></tr>
       <tr><td>彭某某诉某软件公司案（最高法典型案例）</td><td>最高法发布，2025.6</td><td>未经同意把肖像上架换脸软件供付费会员使用牟利</td><td>判赔礼道歉并赔偿 <b>3000 元</b></td></tr>
       <tr><td>《人工智能生成合成内容标识办法》</td><td>四部门，2025.9.1 施行</td><td>显式标识（第 4 条）+ 元数据隐式标识（第 5 条），恶意删改标识被禁止（第 10 条）</td><td>违规可依《网络安全法》等追责</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>打官司之外还有两件“快武器”：一是向平台提交侵权投诉要求下架（渠道见下面的动手清单）；二是情况紧急时，可依《民法典》第 997 条向法院申请<b>人格权禁令</b>，责令立即停止侵害，不必等漫长判决。杭州萧山已有把“AI 换脸+非法获取个人信息”纳入民事公益诉讼的案例，说明司法口子还在越开越大。</p>
   </div>
 
@@ -1977,13 +2052,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：打开车机 / 手机 App</span><span class="badge">耗时：15 分钟</span></div>
     </div>
     <p>一辆智能电动车同时是一台<b>定位器、摄像头、麦克风和行车电脑</b>。车企隐私政策披露的收集范围大致包括：<b>位置与行驶轨迹</b>、车外/车内<b>摄像头影像</b>（辅助驾驶与哨兵模式）、<b>语音指令录音</b>、电池与电机车况，以及手机 App 的账号、充电与远程控制记录。从公开政策看：特斯拉收集车辆、诊断、信息娱乐系统和辅助驾驶数据，并称一般不将驾驶行为数据与车主身份关联；蔚来记录车门、车窗、天窗开闭状态及历史行驶记录；理想因车联网卡实名制收集 VIN 码、发动机号、车联网卡 ICCID；上汽 MG 收集动力电池电压/温度、整车与电机数据。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>车企（中国区隐私政策披露）</th><th>典型数据项</th><th>常见用途</th></tr>
       <tr><td>特斯拉</td><td>车辆、诊断、信息娱乐、辅助驾驶数据</td><td>车辆维护、产品改进</td></tr>
       <tr><td>蔚来</td><td>门窗/天窗开闭状态、历史行驶记录</td><td>远程车辆管理</td></tr>
       <tr><td>理想</td><td>VIN 码、发动机号、车联网卡 ICCID</td><td>实名登记、车联网服务</td></tr>
       <tr><td>上汽 MG</td><td>电池电压/温度、整车、电机数据</td><td>车辆与电池安全</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>监管底线也很明确：网信办等五部门 2021 年 8 月发布的<b>《汽车数据安全管理若干规定（试行）》</b>确立了<b>"车内处理、默认不收集、精度范围适用、脱敏处理"</b>的原则；无法征得同意采集到的车外个人信息（人脸、车牌）向车外提供时必须匿名化。2026 年 1 月，工信部等八部门再发<b>《汽车数据出境安全指引（2026 版）》</b>，按 10 万/50 万/100 万人等规模阈值划定数据出境办理路径。</p>
     <ul>
       <li>⚠️ 在军事管理区、党政机关等敏感区域，不要随意用哨兵模式/行车记录拍摄并外传影像——涉及敏感区域的位置轨迹与车外人脸车牌影像属于"重要数据"，有更严的处理要求。</li>
@@ -2021,13 +2096,13 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">耗时：30 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>所有开关都在各品牌的手机 App（音箱 / 手表 / 车联网 App）里，入口关键词是"<b>隐私</b>"或"<b>隐私中心</b>"；找不到就去 App 内"帮助"或品牌官网搜"隐私政策"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>设备</th><th>第一步（5 分钟）</th><th>进阶（有空再做）</th></tr>
       <tr><td>智能音箱</td><td>App 内"隐私设置"→ 删除语音历史，把保存期限设为"不保存"或最短</td><td>关闭"帮助改进产品 / 允许人工听取录音"类开关；不用时按机身物理静音键</td></tr>
       <tr><td>家用摄像头</td><td>修改默认密码、开启两步验证</td><td>关闭"精彩集锦 / 人形抓拍"等云端分析功能，或改用本地存储</td></tr>
       <tr><td>儿童手表</td><td>关闭"远程监听 / 远程拍照"，限制陌生人添加好友</td><td>关闭"改善服务"数据上报，按需调低定位上报频率</td></tr>
       <tr><td>新能源车</td><td>车机"设置 → 隐私 / 数据共享"里关闭非必要上传（如改进服务、个性化推荐）</td><td>App 内撤回营销授权与第三方共享同意；可依《个人信息保护法》提出查阅、删除请求</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>发现违规收集个人信息：可向中央网信办举报中心 <b>12377</b> 举报；被通报的智能终端名单可在工信部官网查到，按官方提示及时升级或退换。</li>
       <li>买新设备前，花两分钟看隐私政策里"共享 / 委托处理"一节——那里写明了数据会流向谁。</li>
@@ -2091,14 +2166,14 @@
       <li><b>谷歌</b>：Chrome 密码管理器中的"密码检查"仍可用；但独立的"暗网报告"（Dark Web Report）已宣布停用——<b>2026 年 1 月 15 日</b>停止扫描，<b>2026 年 2 月 16 日</b>起功能下线并删除相关监测数据。如果你此前开启过，请把监控迁移到 HIBP 的邮件提醒。</li>
       <li><b>第三方密码管理器</b>（Bitwarden、1Password、KeePass 插件等）大多内置 HIBP 数据检查，访问 HIBP 网站不便时可用。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>能查什么</th><th>隐私机制</th><th>费用</th></tr>
       <tr><td>HIBP 网页查询</td><td>邮箱是否出现在已知泄露库</td><td>提交邮箱本身</td><td>免费</td></tr>
       <tr><td>Pwned Passwords</td><td>密码是否已泄露</td><td>本地哈希，仅传哈希前 5 位</td><td>免费</td></tr>
       <tr><td>苹果"密码"App 安全建议</td><td>设备中保存的密码</td><td>苹果称不获知你的密码</td><td>免费（自带）</td></tr>
       <tr><td>Chrome 密码检查</td><td>浏览器保存的密码</td><td>依托 Google 账号体系</td><td>免费（自带）</td></tr>
       <tr><td>HIBP Notify Me</td><td>新泄露自动邮件提醒</td><td>邮箱订阅</td><td>免费</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2164,12 +2239,12 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：会截图留证</span><span class="badge">耗时：单平台 10–30 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>零基础的第一步：打开 App 的<b>「设置」</b>，找带"个人信息与权限 / 个人信息管理 / 隐私"字样的菜单；找不到就在设置或客服搜索框直接搜<b>"个人信息"</b>或<b>"注销"</b>；提交申请后<b>截图保存工单号</b>——这是后面升级投诉的关键证据。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>查阅 / 导出入口</th><th>注销 / 删除入口</th><th>承诺时限</th></tr>
       <tr><td>微信</td><td>我 → 设置 → 个人信息与权限 → 个人信息浏览与导出</td><td>设置 → 账号与安全 → 微信安全中心 → 注销账号</td><td>以《微信隐私保护指引》为准</td></tr>
       <tr><td>抖音</td><td>我 → ≡ → 设置 → 个人信息管理 → 个人信息下载</td><td>设置 → 账号与安全 → 注销账号（7 天冷静期内可撤销）</td><td>以《抖音隐私政策》为准</td></tr>
       <tr><td>支付宝</td><td>App 内搜索"个人信息下载 / 个人信息清单"</td><td>App 内搜索"注销账户"，经安全中心办理</td><td>核验身份后 15 个工作日内答复；注销 15 个工作日内完成并删除</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>关于时限要诚实地说：<b>个保法条文只要求"及时"，没写死天数</b>。可操作的依据是平台隐私政策承诺——主流大平台普遍承诺核验身份后 <b>15 个工作日</b>内答复（支付宝官方文档明确写明"十五个工作日或法律法规规定期限内作出答复"，其注销规范也要求不超过 15 个工作日），GB/T 35273 修订草案拟把 15 个工作日固化为国家标准。对照国际：欧盟 GDPR 要求 <b>1 个月</b>内答复（可延至 3 个月），加州 CCPA 是 <b>45 天</b>（可再延 45 天）——15 个工作日属于较快的一档，值得在申请里主动引用。</p>
     <p>找不到入口或想书面留痕时，用这套话术（App 客服、隐私政策里的联系邮箱均可发）：</p>
     <ul>
@@ -2252,12 +2327,12 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">耗时：提交 10–20 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>三条官方热线分工不同，投错了容易被"转办"拖慢：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>主管</th><th>适合投诉什么</th><th>怎么提交</th></tr>
       <tr><td><b>12321</b></td><td>工信部下属举报受理中心</td><td>垃圾短信、骚扰/诈骗电话、不良 App 与网站、<b>个人信息泄露</b>、数据安全</td><td>12321.cn 官网（设"投诉个人信息泄露"专区）、举报 APP、邮件 abuse@12321.cn</td></tr>
       <tr><td><b>12377</b></td><td>中央网信办违法和不良信息举报中心</td><td>网上违法与不良信息、<b>个人信息违法违规处理</b></td><td>12377.cn、12377 热线、中央网信办官网"互动服务"栏目</td></tr>
       <tr><td><b>12315</b></td><td>市场监管部门</td><td>消费纠纷中经营者<b>违规收集、使用个人信息</b>等侵权行为</td><td>全国 12315 平台（网站/APP/小程序），需提供姓名、联系方式与证据材料</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>提交行政投诉前，先走<b>平台内举报</b>：微信支付、支付宝对涉诈商户有投诉与资金拦截通道，应用商店可举报违规 App。对市场监管部门的投诉，依《市场监督管理投诉举报处理办法》，管理部门应当自收到之日起 <b>7 个工作日内</b>作出是否受理的决定并告知投诉人——超时不理可催办或向上级市场监管部门反映。</p>
   </div>
 
@@ -2355,13 +2430,13 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：零基础可操作</span><span class="badge">耗时：30 分钟 · 成本：免费</span></div>
     </div>
     <p>思路是两层：第一层"设备级"管住整台手机，第二层"应用级"管住孩子用得最多的那几个 App。下面四款主流工具全部免费，区别只在管的对象不同：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>管什么</th><th>第一步怎么开</th></tr>
       <tr><td>苹果「屏幕使用时间」＋家人共享</td><td>iPhone/iPad 设备级：App 限额、内容分级、购买需家长审批</td><td>设置 → 家人共享 → 添加家庭成员 → 屏幕使用时间</td></tr>
       <tr><td>Google Family Link</td><td>安卓设备级：每日时限、就寝锁定、应用审批（需给孩子建"受监督账号"）</td><td>家长手机安装 Family Link，绑定孩子的 Google 账号</td></tr>
       <tr><td>微信青少年模式</td><td>应用级：视频号/直播时长与宵禁、微信支付限额、监护人远程授权</td><td>微信 → 我 → 设置 → 青少年模式，设独立密码</td></tr>
       <tr><td>腾讯成长守护平台</td><td>游戏级：腾讯系游戏时长与消费管控，官方称已服务约 7000 万家庭</td><td>微信搜索小程序，或访问 jiazhang.qq.com 绑定</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>注意生态边界：苹果方案管不了安卓平板，Family Link 管不了 iPhone，混用设备的家庭需要组合搭配。</li>
       <li>开启前跟孩子当面沟通一次"为什么装"——被发现是偷装的话，孩子会改用小号或借同学设备，防线反而失效。</li>
@@ -2435,13 +2510,13 @@
       <li><b>两步验证优先级：邮箱 &gt; 支付 &gt; 社交</b>。优先用验证器 App（安卓开源首选 Aegis；iOS 可用系统自带，Wirecutter 2026 年评测首推 Authy），短信验证码只作兜底——SIM 卡可被补办劫持。</li>
       <li>预算充足或账号价值极高：加一把 FIDO2 硬件安全密钥（如 YubiKey，约 <b>$25–70</b>），可获得物理级防钓鱼能力。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>免费方案</th><th>付费方案</th><th>适合谁</th></tr>
       <tr><td>Bitwarden</td><td>无限密码/设备、2FA、零知识加密</td><td>Premium 年付 <b>$19.80</b>；家庭版 6 人年付 <b>$47.88</b></td><td>大多数人的默认选择</td></tr>
       <tr><td>KeePassXC</td><td>完全免费、开源、纯本地存储</td><td>无</td><td>不信任云端、离线党</td></tr>
       <tr><td>1Password</td><td>无免费版（14 天试用）</td><td>个人版约 <b>$3.99/月</b> 起</td><td>预算充足、重体验</td></tr>
       <tr><td>iCloud 钥匙串</td><td>苹果生态内免费</td><td>—</td><td>全套苹果设备的用户</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2478,12 +2553,12 @@
       <li><b>换手机前先迁移验证器 App</b>，否则可能把自己锁在两步验证之外。</li>
     </ul>
     <p>最后回到"反堆砌"原则：工具按下面的节奏逐层落地，而不是一天全上——</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>耗时</th><th>做什么</th></tr>
       <tr><td>第一档 · 今天就做</td><td>30 分钟</td><td>注册 Bitwarden 并改掉邮箱密码；给邮箱、支付、社交账号开启两步验证；检查系统与浏览器更新</td></tr>
       <tr><td>第二档 · 本周完成</td><td>约 2 小时</td><td>常用 20 个账号全部换成库内随机密码；在 Have I Been Pwned 订阅泄露提醒；Firefox 调至严格跟踪保护</td></tr>
       <tr><td>第三档 · 本月内</td><td>半天</td><td>敏感文件建 VeraCrypt 加密容器或给 U 盘开 BitLocker；高价值账号上硬件密钥；写好纸质应急卡并妥善存放</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span><a href="https://pages.nist.gov/800-63-4/sp800-63b.html" target="_blank">NIST SP 800-63B《数字身份指南》原文</a><a href="https://bitwarden.com/pricing/" target="_blank">Bitwarden 官方定价页</a><a href="https://haveibeenpwned.com/" target="_blank">Have I Been Pwned 官网</a><a href="https://signal.org/zh_CN/" target="_blank">Signal 官网（中文）</a><a href="https://en.wikipedia.org/wiki/Signal_(software)" target="_blank">维基百科：Signal（屏蔽时间线）</a><a href="https://support.microsoft.com/zh-cn/windows/security/encryption/bitlocker-drive-encryption" target="_blank">微软官方：BitLocker 驱动器加密</a><a href="https://veracrypt.io/zh-cn/Home.html" target="_blank">VeraCrypt 官网（中文）</a><a href="https://www.troyhunt.com/im-sorry-but-were-you-actually-trying" target="_blank">Troy Hunt 博客：关于记住密码的谬误</a><a href="https://www.nytimes.com/wirecutter/reviews/best-two-factor-authentication-app" target="_blank">NYT Wirecutter：最佳两步验证 App（2026）</a><a href="https://tuta.com/zh-hans/blog/best-private-browsers" target="_blank">Tuta：2026 最佳隐私浏览器评测</a><a href="https://standardnotes.com" target="_blank">Standard Notes 官网</a><a href="https://zhuanlan.zhihu.com/p/670342425" target="_blank">知乎：给 U 盘加一层保护——VeraCrypt 教程</a></div>
@@ -2551,7 +2626,7 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">耗时：2 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>四类骗局共享同一条底层公式：<b>先制造恐惧，再出售解药</b>。凡是主动找上门的"安全问题"，先按这张表过一遍再决定：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>骗局类型</th><th>典型话术</th><th>识别信号</th><th>正确替代方案</th></tr></thead>
       <tbody>
         <tr><td>假杀毒 / 恐吓弹窗</td><td>"已感染 13 个病毒，立即扫描"</td><td>要电话、要付款、要远程控制</td><td>关页面；系统自带更新+安全扫描</td></tr>
@@ -2559,7 +2634,7 @@
         <tr><td>付费删帖中介</td><td>"内部渠道，一条 XXX 元"</td><td>承诺删全网、拒绝走平台正规流程</td><td>平台侵权投诉 / 12377 举报 / 诉讼</td></tr>
         <tr><td>防偷拍探测仪等硬件</td><td>"出差旅行必备，一扫即知"</td><td>宣称"检测一切"、无第三方测试数据</td><td>物理排查+关灯找红光；发现即报警</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2608,7 +2683,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会复制粘贴</span><span class="badge">成本：免费</span></div>
     </div>
     <p>个保法第 44–50 条写的就是"你的权利"。向 App 客服投诉时直接引用条号，处理级别往往立刻不同：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>条款</th><th>权利</th><th>一句话用法</th></tr>
       <tr><td>第 15 条</td><td>撤回同意</td><td>"我要求撤回授权，请提供便捷的撤回方式"</td></tr>
       <tr><td>第 44 条</td><td>知情权、决定权</td><td>有权限制或拒绝他人处理我的信息</td></tr>
@@ -2617,7 +2692,7 @@
       <tr><td>第 47 条</td><td>删除权</td><td>注销账号后要求主动删除我的数据</td></tr>
       <tr><td>第 48 条</td><td>解释说明权</td><td>要求平台对处理规则作出解释</td></tr>
       <tr><td>第 50 条</td><td>投诉受理</td><td>拒绝请求必须说明理由，否则可起诉</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>另外，<b>第 28 条</b>把生物识别、医疗健康、金融账户、行踪轨迹和<b>不满 14 周岁未成年人信息</b>列为敏感个人信息，处理须取得<b>单独同意</b>——如果 App 把"同意隐私政策"和"开启通讯录"捆在同一个按钮里，即属违规。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>V2EX 网友发帖《国内要注销一个 app 账号是真的难》：注销入口层层隐藏，提交后还要审核、补填注册时间、用过的昵称等一堆验证信息（V2EX，2022）。知乎高赞回答同样提醒：注销账号≠删除数据，"绝大多数 App 保留完整数据和使用痕迹，用于召回用户"（知乎）。这正是第 45、47 条要管的事。</blockquote>
   </div>
@@ -2670,13 +2745,13 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">耗时：读完 10 分钟</span><span class="badge">成本：免费</span></div>
     </div>
     <p>动手前记住三条原则：<b>任何单一防线都会失效</b>，所以要分层设防；加固顺序按"<b>影响大、成本低</b>"排——先管住密码和邮箱这个"总钥匙"，再谈其他；每项动作都要有<b>可验证的完成标准</b>，做完才进下一周。90 天即 13 周，分四个阶段：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周次</th><th>阶段</th><th>核心动作</th><th>完成标准</th></tr>
       <tr><td>第 1–2 周</td><td>泄露排查与密码重构</td><td>查泄露、装密码管理器、重置核心密码</td><td>主邮箱＋全部支付类账号换成互不相同的独立密码</td></tr>
       <tr><td>第 3–6 周</td><td>2FA 与权限瘦身</td><td>给高频账号开双重验证，清理第三方授权</td><td>邮箱、支付、云盘等 10 个高频账号 100% 开启 2FA</td></tr>
       <tr><td>第 7–10 周</td><td>设备与网络加固</td><td>系统更新、App 权限回收、路由器检查、AI 授权盘点</td><td>常用三台设备完成"体检"，路由器无默认密码</td></tr>
       <tr><td>第 11–13 周</td><td>家庭推进与演练</td><td>教父母、管孩子、跑一次模拟钓鱼演练</td><td>全家过一遍防骗"三不原则"，演练账号被盗 SOP 一次</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2694,12 +2769,12 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：每周 30 分钟</span><span class="badge">成本：0–约 60 美元</span></div>
     </div>
     <p>每周挑 2–3 个高频账号开两步验证（2FA）：微信、支付宝、iCloud、Google、主邮箱、网盘、游戏账号……方式按防御力排序：<b>验证器 App/设备弹窗 &gt; 短信验证码 &gt; 不开</b>。Google 安全团队 2019 年对约 <b>110 万次账号劫持</b>的研究显示：设备内弹窗式验证可拦截 <b>100% 的自动化机器人攻击、99% 的批量钓鱼、90% 的定向攻击</b>；即便最弱的短信码也能拦下 <b>96% 的批量钓鱼</b>——再不济也远胜什么都不开。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>验证方式</th><th>拦批量钓鱼</th><th>拦定向攻击</th><th>门槛</th></tr>
       <tr><td>短信验证码</td><td>96%</td><td>76%</td><td>零成本，但可能被 SIM 卡劫持</td></tr>
       <tr><td>验证器 App／设备弹窗</td><td>99%</td><td>90%</td><td>免费 App，换机前需导出迁移</td></tr>
       <tr><td>硬件钥匙／通行密钥</td><td>100%</td><td>90%</td><td>Yubico 官方 Security Key 约 29 美元、YubiKey 5 系列约 58 美元，建议买两把互为备份</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>顺手做"授权瘦身"：微信「设置→个人信息与权限→授权管理」、支付宝「隐私→授权管理」、Google「第三方账号访问」，把不再使用的授权逐个取消。<b>完成标准</b>：邮箱、支付、云盘、主力社媒 2FA 全开；2FA 备份码打印离线保存；第三方授权缩减到 10 个以内。</p>
   </div>
 
@@ -2810,10 +2885,47 @@ var KEY='个人隐私与数据安全手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2832,7 +2944,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

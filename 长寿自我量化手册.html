@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -283,6 +348,15 @@
 <meta name="twitter:image" content="https://deepdive-press.github.io/handbooks/covers/%E9%95%BF%E5%AF%BF%E8%87%AA%E6%88%91%E9%87%8F%E5%8C%96%E6%89%8B%E5%86%8C.webp?v=1795344400">
 <meta name="description" content="28 章深度拆解：把主动健康管理做成一套可执行的系统。体检指标与可穿戴基线、运动营养睡眠的循证干预、biohacking 与长寿生物科技的证据与监管拆解、心理与压力的循证自助——每个环节拆到动作、数据源与安全边界。四大板块：认知与测量、身体系统、前沿与生物科技、心理与长线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《长寿与自我量化手册》 · 28 章深度版 · 2026-11","alternateName":"长寿自我量化手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E9%95%BF%E5%AF%BF%E8%87%AA%E6%88%91%E9%87%8F%E5%8C%96%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E9%95%BF%E5%AF%BF%E8%87%AA%E6%88%91%E9%87%8F%E5%8C%96%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：把主动健康管理做成一套可执行的系统。体检指标与可穿戴基线、运动营养睡眠的循证干预、biohacking 与长寿生物科技的证据与监管拆解、心理与压力的循证自助——每个环节拆到动作、数据源与安全边界。四大板块：认知与测量、身体系统、前沿与生物科技、心理与长线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI时代个人效率系统手册.html">《AI 时代的个人效率系统》</a> · <a href="个人隐私与数据安全手册.html">《个人隐私与数据安全手册》</a> · <a href="银发生意手册.html">《银发生意手册》</a> · <a href="互联网赚钱避坑手册.html">《互联网赚钱避坑手册》</a> · <a href="AI求职手册.html">《AI 求职手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与测量回答「先测什么、怎么读」：长寿科学地图、自我量化方法论、体检与指标解读、可穿戴与居家设备、睡眠、心理与压力、个人健康基线；第二部分身体系统是循证干预核心：运动、营养与饮食模式、体重与代谢、心肺训练、力量与肌肉、戒断清单、90 天组合计划；第三部分前沿与生物科技逐项冷静拆解：biohacking 全景、长寿补剂、基因检测与多组学、AI 医疗与数字健康、干细胞与前沿疗法、长寿门诊产业、冷热暴露；第四部分心理与长线回答「怎么做得久」：心理健康与专业求助、社交连接与意义感、休息系统与恢复、家庭健康账户、健康数据隐私、90 天重启计划与十年健康资本。全书健康内容为公开科普口径并注明非医疗建议，所有数据以 2026-11-22 检索口径为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E9%95%BF%E5%AF%BF%E8%87%AA%E6%88%91%E9%87%8F%E5%8C%96%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>10.2 MB</i></a><a class="dl" href="%E9%95%BF%E5%AF%BF%E8%87%AA%E6%88%91%E9%87%8F%E5%8C%96%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>9.3 MB</i></a><a class="dl" href="%E9%95%BF%E5%AF%BF%E8%87%AA%E6%88%91%E9%87%8F%E5%8C%96%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>399 KB</i></a><a class="dl" href="%E9%95%BF%E5%AF%BF%E4%B8%8E%E8%87%AA%E6%88%91%E9%87%8F%E5%8C%96%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>65 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E9%95%BF%E5%AF%BF_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.8 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与测量回答「先测什么、怎么读」：长寿科学地图、自我量化方法论、体检与指标解读、可穿戴与居家设备、睡眠、心理与压力、个人健康基线；第二部分身体系统是循证干预核心：运动、营养与饮食模式、体重与代谢、心肺训练、力量与肌肉、戒断清单、90 天组合计划；第三部分前沿与生物科技逐项冷静拆解：biohacking 全景、长寿补剂、基因检测与多组学、AI 医疗与数字健康、干细胞与前沿疗法、长寿门诊产业、冷热暴露；第四部分心理与长线回答「怎么做得久」：心理健康与专业求助、社交连接与意义感、休息系统与恢复、家庭健康账户、健康数据隐私、90 天重启计划与十年健康资本。全书健康内容为公开科普口径并注明非医疗建议，所有数据以 2026-11-22 检索口径为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 测量 → 身体 → 前沿 → 心理</div></div>
@@ -437,14 +512,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>流行病学反复点名的那几个因素</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：家庭健康操盘手</span></div></div>
     <p>全球疾病负担研究（GBD）对 <b>88 项可改变风险因素</b>的系统分析估计：约一半的全球死亡与疾病负担可归因于这些可改变的风险（IHME GBD 2023 口径）。分项看，颗粒物污染是疾病负担（DALYs）最大的单项风险，<b>高收缩压</b>紧随其后、且是归因死亡最多的单项（GBD 2021 口径约 1080 万人/年）；吸烟、高空腹血糖、高 LDL 胆固醇、肾功能异常均在前列（《柳叶刀》GBD 2021，2024 年发表）。WHO 各实况报道给出的当前规模可以互相印证：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>因素</th><th>公开口径规模</th><th>来源与年份口径</th></tr>
       <tr><td><b>高血压</b></td><td>30–79 岁成人约 14 亿（33%）；44% 不自知；仅 23% 控制达标</td><td>WHO 实况报道，2024 年口径（2025-09 更新）</td></tr>
       <tr><td><b>烟草</b></td><td>每年导致 700 万+ 人死亡，其中二手烟 160 万+</td><td>WHO 实况报道，2026-06 更新</td></tr>
       <tr><td><b>高血糖／糖尿病</b></td><td>2022 年全球成人 8.3 亿（14%）；30 岁以上患者 59% 未用药</td><td>WHO 实况报道，2026-11 更新</td></tr>
       <tr><td><b>身体活动不足</b></td><td>31% 成人（约 18 亿）未达每周 150 分钟建议量</td><td>WHO 实况报道，2026-11 更新</td></tr>
       <tr><td><b>高收缩压归因死亡</b></td><td>约 1080 万人/年，为归因死亡最高单项</td><td>GBD 2021（《柳叶刀》2024），检索日期 2026-11-22</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>两个提醒：</b>第一，这是人群口径的排序，不等于你个人的风险排序——个人优先级请交给体检数据与医生评估（第 03 章）；第二，这份名单的可怕之处在于「不自知」：接近一半的高血压患者根本不知道自己有病，所以下一章我们从测量开始。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>「30–79 岁高血压成人中约 44%（约 6 亿人）不知道自己患病。」（WHO 高血压实况报道，2025-09 更新版）</blockquote>
   </div>
@@ -555,12 +630,12 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>记录系统的最小方案：三个工具，选一个就能开始</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有人</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方案</th><th>怎么用</th><th>优点</th><th>适合谁</th></tr>
       <tr><td><b>一张表格</b></td><td>四列起步：日期 / 当晚就寝与起床 / 目标指标 / 主观分（1–5）＋一句话备注</td><td>完全自主、永远导得出来、强迫你写「一句话」</td><td>想做 N=1 实验的人</td></tr>
       <tr><td><b>APP 自动记录</b></td><td>用手环/手表 App 默认页＋周报截图，另加一个主观分备注</td><td>零录入成本、图表现成</td><td>只想看趋势、怕麻烦的人</td></tr>
       <tr><td><b>日历打勾</b></td><td>每天在日历上打勾＋写一个词（如「早睡✓」）</td><td>成本最低、连惯性本身都可视化</td><td>先建立习惯再说的人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>最小复盘仪式：每周 10 分钟。</b>看周均值而非单日；只回答三个问题——这周发生了什么值得注意的模式？哪个因素最可疑？下周实验什么？记录系统一旦开始消耗超过 10 分钟/天，就在制造新的问题。</p>
   </div>
 
@@ -586,12 +661,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>体检项目地图：必选、可选、溢价三档</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：首次主导体检的人</span></div></div>
     <p>机构套餐动辄几十项，其实可以按「有没有公开依据」分成三档。基本盘来自《健康体检管理暂行规定》要求机构按国家《健康体检基本项目目录》制定目录（卫医政发〔2009〕77号），加项则要与指南推荐对照：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>项目</th><th>依据与说明</th></tr>
       <tr><td><b>必选基本盘</b></td><td>血压、身高体重腰围、血常规、尿常规、空腹血糖、血脂、肝肾功能、尿酸、腹部超声、心电图，加内外科与眼科耳鼻喉查体</td><td>绝大多数基础套餐已含；这些是高血压、糖尿病、血脂异常、肾病筛查的主干</td></tr>
       <tr><td><b>按风险可选</b></td><td>低剂量螺旋 CT（肺癌筛查，国家方案面向 50–80 岁高风险人群口径）、胃肠镜（按年龄、家族史与医生评估）、女性 HPV/TCT 等指南性筛查项目</td><td>国家卫健委《肺癌筛查与早诊早治方案（2024年版）》等有明确人群界定；WHO 系统性筛查仅对少数癌种有推荐——「做不做」请与医生按个人风险定</td></tr>
       <tr><td><b>溢价警惕档</b></td><td>无症状人群全套肿瘤标志物、PET-CT 当体检、微量元素、热成像「全身扫描」、单次「衰老检测」、天赋基因套餐</td><td>北京协和医院等多家机构科普：肿瘤标志物升高≠患癌、正常≠排除，不推荐给健康人作筛查；这些项目在体检语境下性价比与证据都存疑（衔接《避坑手册》）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">科普口径：</span>「肿瘤标志物主要用于已确诊患者的疗效监测与复发随访，健康人无危险因素不需要频繁检查；真正的癌症早筛靠的是低剂量 CT、胃肠镜、HPV/TCT 等针对性手段。」（中国抗癌协会与多家三甲医院科普口径汇总，检索日期 2026-11-22）</blockquote>
   </div>
 
@@ -627,14 +702,14 @@
       <text x="115" y="286" font-size="13" fill="#6b7280">诊断不能靠一次结果下结论——高血压与糖尿病诊断均有复测/多日确认要求，最终以医生判断为准</text>
     </svg>
     <div class="cap">图注：公开科普口径示意，非诊断工具 · 来源：《中国高血压防治指南（2024年修订版）》、中华医学会糖尿病学分会指南 · 检索日期 2026-11-22</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>指标</th><th>常用公开科普切点</th><th>出处</th><th>备注</th></tr>
       <tr><td>血压（诊室）</td><td>&lt;120/80 正常；120–139/80–89 正常高值；≥140/90 高血压诊断切点</td><td>《中国高血压防治指南（2024年修订版）》；WHO 同口径（不同两天 ≥140/90）</td><td>家庭自测对应 ≥135/85；以医生复核为准</td></tr>
       <tr><td>空腹血糖</td><td>&lt;6.1 正常；6.1–6.9 空腹血糖受损；≥7.0 为糖尿病标准之一（需复核）</td><td>中华医学会糖尿病学分会指南口径；WHO 估计 2022 年全球成人 8.3 亿（14%）</td><td>诊断常需 OGTT 等复核；别用一次结果自我诊断</td></tr>
       <tr><td>LDL-C（低密度脂蛋白胆固醇）</td><td>理想 &lt;2.6；合适 &lt;3.4；边缘 3.4–4.1；升高 ≥4.1（mmol/L）</td><td>《中国血脂管理指南（2023年）》</td><td>「合适水平」仅适用 ASCVD 低危人群；目标值随危险分层收紧（高危 &lt;1.8 等），由医生定层</td></tr>
       <tr><td>血尿酸</td><td>非同日 2 次空腹 &gt;420 μmol/L（成人）为高尿酸血症</td><td>《中国高尿酸血症与痛风诊疗指南（2019）》</td><td>早期膳食标准曾分性别（男 420/女 360）；痛风控制目标更严，遵医嘱</td></tr>
       <tr><td>肝肾功能等</td><td>以报告单参考区间为准</td><td>各实验室</td><td>参考区间随试剂、设备与人群而不同，跨机构比较意义有限</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>参考区间是「统计区间」：</b>约 95% 健康人落在区间内——本来就有一小部分健康人天然在区间外，单次轻度偏离不等于患病。</li>
       <li><b>切点会随证据更新：</b>例如尿酸诊断在 2019 版指南中统一为不分性别 420 μmol/L，而更早的膳食指导文件保留男女差异——看到不同版本先确认出处与年份。</li>
@@ -771,12 +846,12 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>分档清单：值得买、按需买、不值得买</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：预算有限的人</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>分档</th><th>设备</th><th>理由</th></tr>
       <tr><td><b>值得买</b></td><td>上臂式家用血压计；基础手环/手表（心率趋势）；体脂秤（只看体重功能）</td><td>血压计数据可直接对接医疗决策；静息心率误差通常 &lt;5%；秤的体重功能误差 &lt;1 kg</td></tr>
       <tr><td><b>按需买</b></td><td>睡眠追踪（戒指/手表）；HRV 记录；短期 CGM；指夹血氧仪</td><td>对应明确问题再买：睡眠只看时长与就寝规律、HRV 只看自身趋势、CGM 以 2–4 周实验为期</td></tr>
       <tr><td><b>不值得买</b></td><td>宣称「医疗级诊断」的消费手环；热成像/汗液微量元素检测；单次「衰老评分」套餐；付费的睡眠分期精读服务</td><td>证据与监管口径都不支持其宣称：设备不能诊断疾病，能耗与分期数据误差大，「生物学年龄」消费级解读无统一标准（第 01/03 章口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>一句话总原则：</b>把设备当「趋势传感器」而不是「裁决者」——任何设备输出的异常或「评分下降」，第一步都是复测与就医咨询，而不是自我诊断或焦虑。量化数据只用于观察自己，不用于评判自己或他人。</p>
   </div>
 
@@ -847,7 +922,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>循证睡眠卫生清单（今天就能做）</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>以下每条都有公开研究或权威机构口径背书，按「见效速度」排序，从上往下逐条加：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>动作</th><th>具体做法</th><th>依据口径（检索 2026-11-22）</th></tr>
       <tr><td>固定起床时间</td><td>每天同一时间起床，误差尽量在 30 分钟内，周末也一样</td><td>CDC 睡眠卫生建议</td></tr>
       <tr><td>晒晨光</td><td>醒后 1–2 小时内到户外见自然光，户外光照远强于室内</td><td>晨光可使昼夜节律前移、帮助提前入睡（Crowley &amp; Eastman，2014）</td></tr>
@@ -856,7 +931,7 @@
       <tr><td>睡前放下屏幕</td><td>睡前至少半小时停止使用电子设备，最好移出卧室</td><td>CDC 睡眠卫生建议</td></tr>
       <tr><td>不吃大餐、不饮酒</td><td>临近睡前避免大餐与酒精</td><td>CDC 睡眠卫生建议</td></tr>
       <tr><td>白天动起来</td><td>白天规律活动，高强度训练别安排在睡前</td><td>CDC 睡眠卫生建议</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>温度值得单独说一句：凉爽环境帮助入睡是 CDC 等机构的公开口径，但「精确到 X 摄氏度」没有统一标准，从「比白天低、不闷热」开始即可，不必追求网传的某个魔法数字。</p>
   </div>
 
@@ -905,13 +980,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>循证减压工具箱</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有人</span></div></div>
     <p>四类方法的公开证据口径如下（检索 2026-11-22），效果数据只给区间、不承诺个人结果：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方法</th><th>公开证据口径</th><th>注意点</th></tr>
       <tr><td>规律运动</td><td>BMJ 2024 网络荟萃（200 余项试验）：步行/慢跑、瑜伽、力量训练对抑郁更有效；身体活动对焦虑、心理困扰为中等程度效应</td><td>强度循序渐进，见第 8 章</td></tr>
       <tr><td>正念冥想</td><td>JAMA 2014 荟萃（47 项试验）：8 周焦虑效应量 0.38、抑郁 0.30；3–6 个月后仍有改善但减弱；结论为「小幅到中等改善」，不优于 CBT 等成熟疗法</td><td>不是万能药，也无需神化</td></tr>
       <tr><td>慢呼吸训练</td><td>系统综述：约每分钟 6 次的慢呼吸可提升迷走介导的 HRV；多为练习时的即时状态效应，不是永久改造</td><td>头晕即停，别用力过猛</td></tr>
       <tr><td>认知重构</td><td>CBT 的核心成分；把「灾难化想法」写下来、核对证据，是可自学的入门练习</td><td>系统性学习建议找专业人员</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>正念冥想对焦虑与抑郁的效应量（Goyal 等，JAMA Intern Med 2014）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="正念冥想对焦虑与抑郁的效应量条形图：8周焦虑0.38、8周抑郁0.30、3至6个月焦虑0.22、3至6个月抑郁0.21">
@@ -963,7 +1038,7 @@
     <p>体检这层「必答题」，直接对照官方口径。国家卫生健康委 2025 年 11 月印发《成人健康体检项目推荐指引（2025 年版）》，把 18 岁及以上成人体检组织成三层：<b>健康体检自测问卷</b>（基本信息、既往史与家族史、生活方式、心理健康）＋<b>基本体检项目</b>＋<b>慢性病风险筛查项目</b>。基本项目包括一般检查（身高、体重、腰围/臀围、血压、脉率）、血常规、尿常规、粪便常规＋隐血、肝肾功能、血脂、血糖、血尿酸、甲状腺功能、心电图、腹部超声等，<b>40 岁以上增加肺功能检查和骨密度检测</b>。选体检机构时，照这张项目表核对即可。</p>
     <p>设备层（呼应第 5、6 章的局限）：家用上臂式电子血压计＋手环/手表＋体重秤，共三样就够。血压是家庭自测里证据最扎实的项目：《中国高血压防治指南（2024 年修订版）》的诊断口径是家庭血压平均值 <b>≥135/85 mmHg</b> 相当于诊室 140/90 mmHg；基层指南建议初始测 5–7 天、早晚各 1 次、每次 2–3 遍取平均。<b>指标只给公开科普口径，异常与否一律以医生解读为准。</b></p>
     <p>量表层：心理与睡眠自评（第 6 章工具），每 2–4 周一次，只看趋势。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>指标</th><th>最小工具</th><th>频次</th><th>公开口径来源</th></tr>
       <tr><td>血压</td><td>上臂式电子血压计</td><td>初始 5–7 天，早晚各 1 次；平稳后每周 1–2 天</td><td>家庭均值 ≥135/85 mmHg 相当于诊室 140/90（中国高血压防治指南 2024）</td></tr>
       <tr><td>身高 / 体重 / 腰围</td><td>皮尺＋体重秤</td><td>每周 1 次</td><td>体检基本项目（NHC 2025 指引）</td></tr>
@@ -971,7 +1046,7 @@
       <tr><td>静息心率 / HRV</td><td>手环 / 手表</td><td>晨起静息</td><td>仅看趋势（第 6 章局限）</td></tr>
       <tr><td>心理与睡眠自评</td><td>公开量表</td><td>每 2–4 周</td><td>筛查工具非诊断；异常请就医</td></tr>
       <tr><td>运动量</td><td>手表或手记</td><td>每周汇总</td><td>每周 150 分钟中等强度起（WHO 2020，详见第 8 章）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方原文：</span>国家卫健委《指引》定义健康体检为「通过医学手段和方法对受检者进行身体检查，了解受检者健康状况，早期发现疾病线索和健康隐患的诊疗行为」（国卫办医政函〔2025〕412 号）。指标的医学解读，以医生为准。</blockquote>
     <div class="chart">
       <h4>90 天基线建立计划（分周动作）</h4>
@@ -1084,13 +1159,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📐</span><h3>WHO 2020 指南：科普级拆解</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>《WHO 身体活动与久坐行为指南（2020）》对 18–64 岁成人的推荐，可以压缩成一张表（Bull 等，BJSM 2020）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>推荐量</th><th>说明</th></tr>
       <tr><td>有氧</td><td>每周 150–300 分钟中等强度，或 75–150 分钟高强度，或等量组合</td><td>「中等」＝能说话但不能唱歌；「所有活动都算」，通勤快走也计入</td></tr>
       <tr><td>力量</td><td>每周 ≥2 天，覆盖主要肌群</td><td>荟萃口径下每周 30–60 分钟已见最大关联收益（Momma 2022）</td></tr>
       <tr><td>久坐</td><td>限制总时间，用任何强度的活动替代</td><td>久坐之外做什么，比「坐着本身」更重要</td></tr>
       <tr><td>65 岁以上</td><td>有氧＋力量之外，每周 ≥3 天多成分平衡训练</td><td>防跌倒是老年期收益的重点</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>达不到 150 分钟怎么办：指南的口径是「任何活动都比没有好」「从少量开始、逐步增加」——把 150 分钟当方向，不当门槛。三分之一的成人都没达标，从零到「每周 3 次 20 分钟快走」已经是质的跳跃。</p>
     <p>强度不用设备也能自测，用的是「谈话测试」：中等强度＝还能完整说话但没法唱歌（快走、慢骑、打太极都属于这一档）；高强度＝说不了几个完整的词（慢跑、爬楼、打球冲刺）。再配合手表的心率区间或步数做交叉验证即可，不必追求仪器上的精确心率——手表光电心率的准确度有限，把它当参考区间，不当诊断仪器。</p>
   </div>
@@ -1158,14 +1233,14 @@
       </svg>
       <div class="cap">图注：AHA 2023 科学声明按 9 项心脏健康饮食特征对 10 种流行模式打分（满分 100），分四档；仅标注检索确认的分值（DASH=100，生酮≈31，区间 31–100）。来源：Circulation 2023 科学声明 · 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模式</th><th>最强公开证据</th><th>证据等级</th><th>相对适合</th><th>注意点</th></tr>
       <tr><td><b>地中海</b></td><td>PREDIMED 重发版 RCT：心血管事件相对风险约 −30%（卒中驱动）</td><td>大型 RCT</td><td>心血管风险偏高者；饮食偏好油与鱼的人群</td><td>脂肪不限量，需自己控总热量</td></tr>
       <tr><td><b>DASH</b></td><td>多项降压试验一致；AHA 评分 100/100</td><td>RCT + 综述</td><td>血压偏高者（治疗仍以医生方案为准）</td><td>控钠与备餐要求高</td></tr>
       <tr><td><b>低碳 / 低脂</b></td><td>DIETFITS：12 个月 −6.0 vs −5.3 kg，组间无显著差异</td><td>中等规模 RCT</td><td>看口味与依从性；血糖异常者遵医嘱</td><td>低碳起步期不适属常见；肾病人群先问医生</td></tr>
       <tr><td><b>间歇禁食</b></td><td>meta 分析：减重约 1–4% 体重，与持续热量限制相当</td><td>meta + RCT</td><td>晚餐过量、作息规律者</td><td>糖尿病、用药者、孕产期不得自行尝试</td></tr>
       <tr><td><b>没有正确答案</b></td><td>能坚持 12 个月以上的那一种，就是对你更好的那一种</td><td>共识口径</td><td>所有人</td><td>红线见下面两卡</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">指南口径：</span>AHA 2023 声明作者团队的核心结论可概括为：得分高的模式（如 DASH、地中海式）共同点是「蔬果、全谷、豆类与优质蛋白充足，超加工食品、添加糖与酒精少」——是加法与减法的清单，不是某种神秘排除法。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="https://www.ahajournals.org/doi/10.1161/CIR.0000000000001146" target="_blank">AHA 2023 科学声明：Popular Dietary Patterns（Circulation，2023-04-27）</a><a href="https://pubmed.ncbi.nlm.nih.gov/29897866" target="_blank">PREDIMED 撤稿重发版（NEJM，2018）</a><a href="https://pubmed.ncbi.nlm.nih.gov/29466592" target="_blank">DIETFITS 低碳 vs 低脂 RCT（JAMA，2018）</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC9108547" target="_blank">间歇禁食 vs 持续热量限制 meta 分析（2022）</a><a href="https://www.ncbi.nlm.nih.gov/books/NBK482514" target="_blank">DASH 综述（StatPearls，2025）</a></div>
   </div>
@@ -1256,14 +1331,14 @@
       </svg>
       <div class="cap">图注：男性 ≥90 cm、女性 ≥85 cm 为中心性肥胖；中间带为「中心型肥胖前期」。来源：国家卫健委《肥胖症诊疗指南（2024 年版）》· 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>指标</th><th>它能告诉你什么</th><th>它不能告诉你什么</th></tr>
       <tr><td><b>体重 / BMI</b></td><td>人口层面的风险筛查；管理趋势的锚点</td><td>脂肪与肌肉的比例；脂肪堆在内脏还是皮下</td></tr>
       <tr><td><b>腰围</b></td><td>内脏脂肪的廉价代理；代谢综合征组分</td><td>精确的内脏脂肪量（需影像学）</td></tr>
       <tr><td><b>血压 / 空腹血糖 / 糖化血红蛋白</b></td><td>代谢系统的实时功能读数</td><td>任何诊断结论（异常值需医生复核）</td></tr>
       <tr><td><b>血脂（甘油三酯 / HDL 等）</b></td><td>脂质代谢运转状态</td><td>单点读数不构成诊疗方案</td></tr>
       <tr><td><b>握力 / 体能（第 11、12 章）</b></td><td>身体的输出能力与储备</td><td>替代前四项的代谢读数</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">指南口径：</span>《肥胖症诊疗指南（2024 年版）》在「正常腰围—前期—中心性肥胖」之外还强调：即使在 BMI 正常人群中，中心性肥胖者的心代谢风险也显著升高——腰围是独立于体重的风险标志。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="https://www.nhc.gov.cn/cms-search/downFiles/d62bf58fae134eaf84c4fb77d6762a08.pdf" target="_blank">国家卫健委《肥胖症诊疗指南（2024 年版）》官方 PDF</a><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC10959303" target="_blank">「体重正常但代谢不健康」患病率 meta 分析（2024）</a></div>
   </div>
@@ -1356,13 +1431,13 @@
       <li><b>实操参数</b>：新手每次 30–45 分钟，每周 3–4 次，跑步、骑行、快走、椭圆机皆可；没有心率带就用谈话测试；</li>
       <li><b>分配思路</b>：多数时间轻松（zone 2 为主），少量时间高强度——初学者前 8 周甚至可以全部轻松，先把有氧底盘垫起来。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>自测项</th><th>公开科普口径</th><th>使用说明</th></tr>
       <tr><td><b>静息心率</b></td><td>成人正常 60–100 次/分（克利夫兰诊所口径）</td><td>长期耐力训练者可低于 60；持续异常升高或伴头晕心悸，就医</td></tr>
       <tr><td><b>5K 完赛时间</b></td><td>初跑者常见 30–40 分钟（公开跑步基准汇总，口径不一）</td><td>只作自测参考，性别年龄差异大；快走完成也算合格起点</td></tr>
       <tr><td><b>谈话测试</b></td><td>能说完整句子 ≈ 中等强度 / zone 2 边界</td><td>最廉价可靠的强度工具，优先于手环心率</td></tr>
       <tr><td><b>每周活动量</b></td><td>150–300 分钟中等或 75–150 分钟高强度 + ≥2 天力量（WHO）</td><td>底线口径，不是目标上限</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">综述口径：</span>2025 年发表于 PMC 的综述强调：zone 2 在五区模型中的界定因人而异，用「乳酸阈值 1」或谈话测试个体化定位，比背一张通用心率表更靠谱。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC11986187" target="_blank">Zone 2 强度个体差异综述（2025）</a><a href="https://www.trainingpeaks.com/blog/zone-2-training-for-endurance-athletes" target="_blank">TrainingPeaks：Zone 2 训练科普</a><a href="https://my.clevelandclinic.org/health/diagnostics/heart-rate" target="_blank">克利夫兰诊所：心率科普（2026-06 更新）</a><a href="https://www.who.int/initiatives/behealthy/physical-activity" target="_blank">WHO：身体活动建议</a></div>
   </div>
@@ -1370,7 +1445,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏃</span><h3>八周渐进模板：从「跑不动一分钟」到连续 30 分钟</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span><span class="badge">蓝本：NHS 9 周计划</span></div></div>
     <p>下面是一份改编自英国 NHS 官方 Couch to 5K 计划（9 周、每周 3 次、跑走交替）的 8 周渐进模板，把强度全程压在「能说完整句子」的区间：<b>每周 3 次、隔天进行，每次前后各 5 分钟热身与放松走</b>。允许在任意一周停留更久——重复不是退步，是进度。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>单次结构（每周 3 次，隔天）</th><th>目标</th></tr>
       <tr><td>第 1 周</td><td>跑 1 分 + 走 2 分，×8</td><td>建立节奏，总时长约 24 分钟</td></tr>
       <tr><td>第 2 周</td><td>跑 2 分 + 走 2 分，×7</td><td>总时长约 28 分钟</td></tr>
@@ -1380,7 +1455,7 @@
       <tr><td>第 6 周</td><td>跑 12 分 + 走 2 分，×2，再跑 8 分</td><td>首个双位数连续跑</td></tr>
       <tr><td>第 7 周</td><td>跑 20 分 ×1（吃力可拆 10+走 2+10）</td><td>连续 20 分钟</td></tr>
       <tr><td>第 8 周</td><td>跑 30 分 ×1</td><td>达成 30 分钟连续跑（NHS 第 9 周目标）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>全程用谈话测试校准强度：说不出完整句子就降速；</li>
       <li>跑鞋按脚型选，不在意品牌；路面从平整步道开始；</li>
@@ -1447,12 +1522,12 @@
     </div>
     <p>好消息是方向明确可行动：训练肌肉本身就是干预。公开 meta 口径：<b>参与肌肉强化活动的人群，全因死亡风险比不练者低约 15%</b>（RR 0.85）；剂量-反应分析呈 J 型——<b>关联的最大获益出现在每周约 40–60 分钟的中等剂量区间</b>，更高剂量的获益趋平甚至回落。这意味着两件事：起步门槛极低，而且不用练成健美运动员。</p>
     <div class="hbar-row"><span>全因死亡风险相对降幅（抗阻 vs 不练）</span><div class="hbar-track"><div class="hbar-fill" style="width:15%"></div></div><span class="hbar-val">−15%</span></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>每周抗阻时长</th><th>队列 meta 公开口径</th></tr>
       <tr><td>0 分钟</td><td>参照组</td></tr>
       <tr><td>约 40–60 分钟</td><td>关联的最大风险降幅（J 型曲线峰值区）</td></tr>
       <tr><td>更高时长</td><td>获益趋平甚至回落——时间可以省下来恢复</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">研究口径：</span>Lancet 配发评论的标题把 PURE 结果概括为「握力与死亡率：衰老的生物标志物？」——它不是让你焦虑握力数字，而是提醒：肌肉是你唯一能主动充值、且 70 岁仍可提取的账户。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="https://www.thelancet.com/journals/lancet/article/PIIS0140-6736(14)62000-6/abstract" target="_blank">Leong 等：握力的预后价值（PURE 研究，The Lancet，2015）</a><a href="https://pubmed.ncbi.nlm.nih.gov/25982160" target="_blank">同文 PubMed 收录页</a><a href="https://www.sciencedirect.com/science/article/abs/pii/S0749379722001763" target="_blank">抗阻训练与死亡率剂量-反应 meta 分析（Am J Prev Med，2022）</a></div>
   </div>
@@ -1466,14 +1541,14 @@
       <li><b>加码逻辑</b>：当目标次数变得轻松，就加一点重量、加一组或放慢动作——微加码，不是大跃进；</li>
       <li><b>动作选择</b>：优先多关节复合模式——蹲（深蹲/坐站）、髋铰链（臀桥/硬拉类）、水平推（俯卧撑）、拉（划船/下拉）、提踵与负重行走；先学模式，再加重量。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>居家最小方案</th><th>健身房</th></tr>
       <tr><td><b>起步成本</b></td><td>弹力带 + 一对可调哑铃，数百元级一次性投入</td><td>会员定价以场馆公示为准，通勤时间是隐性成本</td></tr>
       <tr><td><b>动作库</b></td><td>自重深蹲、跪姿/标准俯卧撑、臀桥、弹力带划船、提踵</td><td>杠铃/器械全谱：深蹲、硬拉类、推举、下拉、器械孤立动作</td></tr>
       <tr><td><b>进阶路径</b></td><td>加次数 → 加负重 → 放慢速度 → 单边动作</td><td>按最小配重档递增加重量</td></tr>
       <tr><td><b>安全要点</b></td><td>镜子自查动作，教学视频选权威机构出品</td><td>新手请教练带 2–3 次学动作；大重量不独自训练（有保护架/保护者）</td></tr>
       <tr><td><b>适合谁</b></td><td>时间碎、差旅多、社恐型起步者</td><td>想系统性上重量、需要器械与氛围的人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">指南口径：</span>ACSM 2009 年《阻力训练进阶模型立场声明》的骨架至今未变：负荷、组数与间歇应随训练水平逐步调整——2026 年更新版补上了速度、节奏等细节，但「渐进」二字仍是唯一的主线。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="https://pmc.ncbi.nlm.nih.gov/articles/PMC12965823" target="_blank">ACSM 阻力训练立场声明（含 2009 进阶模型与 2026 更新）</a><a href="https://acsm.org/resistance-training-guidelines-update-2026" target="_blank">ACSM 官方：2026 阻力训练指南更新摘要</a></div>
   </div>
@@ -1523,13 +1598,13 @@
     <p><b>烟草。</b>世界卫生组织事实清单的现行口径是：每年超过 700 万人死于烟草，其中超过 160 万是不吸烟的二手烟暴露者；全球约 12 亿烟草使用者中约 80% 生活在中低收入国家。无论卷烟、雪茄还是"手卷"，不存在安全暴露水平。</p>
     <p><b>酒精。</b>世卫组织欧洲区域办公室 2023 年 1 月发表声明：不存在不影响健康的饮酒量，"对饮酒者健康的风险从任何酒精饮料的第一滴开始"。酒精被列为 1 类致癌物，与至少 7 种癌症相关（含肠癌与女性乳腺癌）；在欧洲区域，约一半酒精相关癌症发生在不符合重度饮酒定义的轻中度饮酒者身上。《中国居民膳食指南（2022）》的中国口径是：成年人一天酒精摄入量不超过 15 克，儿童青少年、孕妇、乳母不应饮酒——"不超 15 克"是上限而非推荐值。</p>
     <p><b>槟榔。</b>国际癌症研究机构（IARC）第 85 卷专著（2004 年）把三类东西全部列为 1 类致癌物：槟榔果本身、不含烟草的槟榔咀嚼物、含烟草的槟榔咀嚼物——"即使不加烟草，槟榔果本身对人致癌"。工作组还有强证据表明槟榔果导致口腔黏膜下纤维化，这是一种癌前病变。监管口径上，2020 年修订的《食品生产许可分类目录》未收录槟榔，槟榔不再按食品管理；2022 年前后多地市场监管部门明确槟榔制品不得以食品名义销售。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对象</th><th>权威口径</th><th>中国监管现状</th></tr>
       <tr><td>卷烟</td><td>WHO：每年超 700 万人死于烟草（含 160 万二手烟）</td><td>禁止向未成年人销售；公共场合禁烟逐步扩大</td></tr>
       <tr><td>酒精</td><td>WHO 欧洲：无安全饮酒量；1 类致癌物</td><td>膳食指南上限 15 克/天；不得面向未成年人销售</td></tr>
       <tr><td>槟榔</td><td>IARC：槟榔果本身即 1 类致癌物</td><td>2020 年起不再按食品管理；不得以食品名义销售</td></tr>
       <tr><td>电子烟</td><td>WHO："电子烟对健康有害且不安全"</td><td>2022 年起按烟草专卖管理，禁售烟草口味外调味电子烟</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">WHO 欧洲区域办公室原话：</span>"造成伤害的是酒精本身，而不是某一种酒。"——无论价格、产地与酿造方式，任何含酒精饮料都带来同类风险（摘译自 2023-01-04 声明）。</blockquote>
   </div>
 
@@ -1604,13 +1679,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗓️</span><h3>90 天组合计划：每周动作与时间预算</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：有基础的进阶者</span></div></div>
     <p>计划的骨架只有一条：<b>单变量原则。</b>同一时间只新增一个变量，新增的永远是"最小可行版本"；这样任何变化都能归因，不会被"到底是睡眠还是运动起了作用"困住。做体检复查前一周，尽量不动训练量和饮食结构，避免把噪声当成效果。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周次</th><th>新增动作（一次只加一个）</th><th>每周时间预算</th><th>检查点</th></tr>
       <tr><td>第 1–2 周</td><td>固定起床时间；每天 10 分钟快走</td><td>约 70–100 分钟</td><td>记录完成天数（目标 ≥12 天）</td></tr>
       <tr><td>第 3–4 周</td><td>有氧升至每次 30 分钟×3 天；厨房减盐减油</td><td>约 90–120 分钟</td><td>连续 30 分钟不喘不停</td></tr>
       <tr><td>第 5–8 周</td><td>加入 2 次自重力量训练；把有氧凑到 150 分钟</td><td>约 150–180 分钟</td><td>连续两周达到 150 分钟/周</td></tr>
       <tr><td>第 9–12 周</td><td>不再加量，专注巩固；第 10 周预约复查</td><td>约 150–180 分钟</td><td>复查指标与基线对比（医生解读）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>与体检复查的联动节点建议设三个：开跑前记录<b>基线</b>（用最近一次体检报告，别自己下结论）；第 6 周做<b>行为自评</b>（完成率、睡眠时长、体重腰围趋势）；第 10 周预约<b>复查</b>，90 天结束时把新旧报告放在一起——任何指标的解读以医生为准，本书只负责让你把生活变量准备好。</p>
     <div class="chart">
       <h4>90 天四阶段路线图</h4>
@@ -1684,7 +1759,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>主流实践清单：逐项证据分级</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：理性派</span></div></div>
     <p>下面是六项最常见的"长寿玩法"，每项都只写公开研究现状（注日期），不写功效承诺。判断的尺子是研究设计的强度：系统综述与大型随机试验 &gt; 前瞻队列 &gt; 小型或无对照试验 &gt; 病例系列 &gt; 仅机制推测。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>实践</th><th>公开研究现状（检索日期 2026-11-22）</th><th>主要风险与边界</th><th>花费量级</th></tr>
       <tr><td>冷水浴/冷水澡</td><td>PLOS ONE 2025 系统综述：11 项 RCT、3177 人；压力仅在 12 小时后显著改善，炎症即时反而升高，睡眠证据仅来自单项研究，生活质量改善 90 天后消失</td><td>冷休克反应对心血管病患者不友好；别在饮酒后入水</td><td>低（冷水澡近乎免费）</td></tr>
       <tr><td>桑拿</td><td>芬兰库奥皮奥队列（BMC Medicine 2018）：1688 名中老年人、中位随访 15 年，每周 4–7 次者致命心血管病风险相对降低 66%——注意是队列关联，不是因果</td><td>脱水与血压波动；饮酒后不建议；芬兰式高温低湿环境未必可外推</td><td>中（健身房或家用）</td></tr>
@@ -1692,7 +1767,7 @@
       <tr><td>红光疗法</td><td>斯坦福医学院 2025 年解析：生发证据最强、皮肤胶原相关证据"相当稳健"；运动表现与改善睡眠缺数据</td><td>家用设备波长与剂量参数大多不明；避免直射眼睛；FDA 批准主要关乎安全性而非有效性</td><td>中（家用面板）</td></tr>
       <tr><td>高压氧（HBOT）抗衰</td><td>Aging 2020 试验：60 次/3 个月后 B 细胞端粒相对增加约 37.6%、衰老 T 细胞下降——但<b>无对照组</b>、效果持续时间未知，部分作者在相关公司任职/持股；"逆转衰老"解读有争议</td><td>不在已获批适应症内；中耳气压伤、氧毒性等需在医疗场所评估</td><td>高（须医疗场所）</td></tr>
       <tr><td>生酮饮食</td><td>病例系列（CJC Open 2022）：3 例体重正常者 LDL-C 升至 7.6–14.6 mmol/L，停用后回落；作者明确不推荐用于维持体重，并建议监测血脂</td><td>部分人 LDL-C 极度升高；长期心血管安全性数据缺乏</td><td>低–中</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>六项实践所处的证据层级（按研究设计强度）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="biohacking实践的证据层级结构图">
@@ -1743,7 +1818,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">💊</span><h3>热门补剂逐项盘点</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：正在比较产品的消费者</span></div></div>
     <p>下表把最热门的七样放在一起，每项只给公开研究现状与监管口径（均注检索日期）。注意其中两样是处方药——列出它们是为了让你警惕，不是为了让你模仿。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对象</th><th>公开研究现状（截至 2026-11-22）</th><th>监管与红线</th></tr>
       <tr><td>NMN</td><td>小规模人体试验显示可升高血液 NAD+ 水平；缺乏以临床结局为终点的人体 RCT，抗衰获益未证</td><td>2025-09 FDA 认定不排除在膳食补充剂定义外；仍属新膳食成分须备案；合法≠有效</td></tr>
       <tr><td>NR（烟酰胺核糖）</td><td>同样以 NAD+ 生物标志物为主的人体证据；临床获益未证</td><td>膳食补剂监管范畴；有药品排除判例历史</td></tr>
@@ -1752,7 +1827,7 @@
       <tr><td>维生素 D</td><td>VITAL 试验：每天 2000 IU、5.3 年，心血管终点 HR 0.97、侵袭性癌症 HR 0.96，均不显著；2024 年美国内分泌学会指南：健康个体不推荐常规检测 25(OH)D，超出推荐摄入量的补充仅限特定高危人群（如 75 岁以上、孕妇）</td><td>膳食补剂；常规大剂量补充前先与医生讨论</td></tr>
       <tr><td>二甲双胍</td><td>2 型糖尿病一线药物；"抗衰"核心试验 TAME（AFAR 主导，计划 6 年、14 中心、65–80 岁）尚未完成，FDA 未将"衰老"设为适应症</td><td><b>处方药红线：</b>须医生处方与监护；本书不提供任何获取渠道、剂量或自用方案，不教跨境购药</td></tr>
       <tr><td>雷帕霉素</td><td>动物中延长寿命证据充分；人体 PEARL 试验（48 周、低剂量每周间歇、GeroScience 2025 发表）结论为"相对安全"、部分自报指标改善，但以参与式结局为主，未证明寿命或生物学年龄获益</td><td><b>处方药红线：</b>免疫抑制级药物，须医生处方与监护；不提供获取渠道与自用方案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>VITAL 试验主要终点：补剂 vs 安慰剂（风险比 HR）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="VITAL试验各终点风险比及置信区间图">
@@ -1820,13 +1895,13 @@
     <p>消费级检测真正成熟的能力有三层。<b>第一层是祖源分析</b>：对健康决策几乎没用，但出错代价也低。 <b>第二层是携带者状态</b>：查的是隐性遗传病——你自己不发病，但夫妻双方各带一个变异时孩子可能发病，这对生育规划有真实价值，FDA 的 DTC 检测页面专门为此设了"携带者筛查"类别。<b>第三层是疾病风险报告</b>（FDA 称 Genetic Health Risk 检测），也是争议最大的一层：FDA 的原话是——这类检测"提供的是遗传风险信息，<b>并不能决定你患某种疾病的总体风险</b>"，因为环境、其他基因和生活方式都在起作用。</p>
     <p>三条边界要刻在脑子里。<b>边界一：它只测了极少数变异。</b>比如 FDA 授权的 BRCA 报告只覆盖阿什肯纳兹犹太人群中最常见的 3 个变异，FDA 明确说明这"不代表人群中大多数 BRCA1/BRCA2 变异"。 <b>边界二：阴性不等于无风险。</b>FDA 的 FAQ 写得很直白：阴性结果"并不意味着你不会得这个病"，该做的常规筛查一样不能停。<b>边界三：多基因风险分（PRS）有人群偏差。</b>2023 年发表于《Journal of Personalized Medicine》的综述指出，PRS 主要基于欧洲人群数据构建，跨族裔普适性不足；研究者比较两个已发表的PRS模型后发现，<b>其中一个的位点只有约 80% 出现在另一个模型里</b>——同一个人在不同公司可能拿到不同的"风险分层"。</p>
     <p><b>国内监管口径要分清"医疗级"与"消费级"。</b>2014 年原食药监总局与卫生计生委联合发文明确：基因测序诊断产品（仪器、试剂、软件）用于疾病预防、诊断、健康状态评价和遗传性疾病预测的，<b>按医疗器械管理，未获注册不得生产、进口、销售和使用</b>；在准入标准、管理规范出台前，"任何医疗机构不得开展基因测序临床应用，已经开展的，要立即停止"。市场上多数消费级报告以"科研服务/科普"名义出具、避开"诊断"表述，但只要宣称疾病风险预测或给出诊疗指向，就踩进了医疗器械与《广告法》的监管地带。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>报告类型</th><th>它能告诉你</th><th>它不能告诉你</th><th>监管定位（FDA 口径）</th></tr>
       <tr><td><b>祖源分析</b></td><td>血统构成、迁徙线索</td><td>任何健康结论</td><td>不属于医疗器械审查范围</td></tr>
       <tr><td><b>携带者状态</b></td><td>你是否携带隐性遗传病的单个变异，供生育决策参考</td><td>你自己会不会发病</td><td>豁免上市前审查，但须按规则标注</td></tr>
       <tr><td><b>疾病风险（GHR/PRS）</b></td><td>特定变异与风险的关联，"供与医生讨论使用"</td><td>总体患病风险、是否患病、该怎么治</td><td>须 FDA 审查授权；结果不应作为医疗决策的唯一依据</td></tr>
       <tr><td><b>表观遗传年龄</b></td><td>人群研究中与衰老相关疾病相关联</td><td>你的"真实生物学年龄"、干预是否有效</td><td>多按低风险健康类产品销售，FDA 一般不做上市前审查</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">监管者的话：</span>FDA 在其 DTC 检测页面的 FAQ 里写："直接面向消费者检测的结果，不应成为任何类型医疗决策的唯一依据——请务必与你的医生讨论。"并提醒："DTC 检测不能替代传统医疗评估，包括健康筛查与就诊。"（FDA，Direct-to-Consumer Tests 页面）</blockquote>
   </div>
 
@@ -1965,12 +2040,12 @@
       <div class="hbar-row"><span>比利时</span><div class="hbar-track"><div class="hbar-fill" style="width:11%"></div></div><span class="hbar-val">25 款</span></div>
       <div class="cap">图注：四国监管数据库按统一数字疗法定义回溯统计（Liang 等，npj Digit Med 2025;8:308）；中国产品走医疗器械软件路径，无专门 DTx 法规 · 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具类型</th><th>监管定位</th><th>你的红线</th></tr>
       <tr><td><b>通用大模型问答</b></td><td>信息服务，不承担医疗责任；受《生成式人工智能服务管理暂行办法》约束</td><td>只做整理与提问清单；用药、剂量、急诊一律不问不采</td></tr>
       <tr><td><b>互联网医院里的 AI 辅助</b></td><td>辅助角色；严禁 AI 替代医师接诊、严禁 AI 自动生成处方</td><td>确认接诊的是真人医生；处方由医师开具并经药师审核</td></tr>
       <tr><td><b>获批 AI 医疗器械 / 数字疗法</b></td><td>按医疗器械注册管理（中国走器械软件路径）</td><td>查注册证号；按处方/医嘱使用；关注停服与数据导出条款</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2069,13 +2144,13 @@
     <p>最值得反复讲的是 NEJM 2017 年那个案例。三名黄斑变性患者在美国一家"干细胞诊所"接受自体脂肪"干细胞"双眼注射，<b>每人支付 5,000 美元</b>，项目对外以"临床研究"名义招揽——但既未注册、也未经批准。结果：一年内三人视力从 20/30–20/200 跌到 20/200 直至无光感，达到法律盲标准。作者写下那句被引用了五百多次的话："我们的病例报告确立了此类程序可能带来毁灭性结局。"注意剧本结构：<b>收费的"科研名额"+注射"干细胞"+非医院场所</b>——而中国监管的三条红线恰好一一对应：临床研究不得收费、未经批准不得临床应用、非医疗机构不得开展。</p>
     <p>国内的公开通报同样清晰。2022 年 12 月市场监管总局等多部门集中曝光 10 起医美违法犯罪典型案例：杭州周某商贸公司以"五五分成"拉拢美容院高价出售美白、排毒、<b>"细胞活化"</b>等未经批准生产的针剂，现场查获针剂 1000 余箱、抓获 44 人、涉案金额 1 亿余元；同批通报的"整形贷"诈骗案主犯二审获刑 8 年 8 个月。再往前，国家药监局 2021 年的科普文章已经把话挑明："干细胞化妆品"是个伪概念——备案的干细胞临床研究中"尚无干细胞在美容、抗衰方面的研究"，没有任何含"干细胞"的化妆品原料获注册或备案。</p>
     <blockquote class="xq">💬 <span class="who">卫健委的原话：</span>新华社 2026 年 7 月报道，国家卫健委在新闻发布会上点名批评不法机构炒作"不老针"、宣称能"逆龄"抗衰、"修复器官"、治愈慢病等现象，并重申：未经批准、处于研究阶段的干细胞产品和技术不得开展临床应用，"也不得收取费用"。发现违规线索可向公安、卫生健康、市场监管部门举报，或拨打 12345 热线。</blockquote>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>前沿叙事</th><th>广告里的样子</th><th>科学现状（公开口径）</th><th>监管口径</th></tr>
       <tr><td><b>干细胞抗衰</b></td><td>"一针逆龄""修复器官"</td><td>抗衰方向无获批产品；获批药品仅针对急性移植物抗宿主病等疾病治疗</td><td>双备案研究不得收费、不得广告；非医疗机构不得开展（中国）</td></tr>
       <tr><td><b>年轻血浆</b></td><td>"换血回春"</td><td>FDA：无已证实的临床获益，伴感染/过敏/TRALI/循环超负荷风险</td><td>FDA 2019 年声明警告，合法用途仅限既定适应症</td></tr>
       <tr><td><b>基因编辑</b></td><td>"改写基因、定制长寿"</td><td>获批产品仅覆盖镰状细胞病等特定遗传病，需长期随访；健康人无适应症</td><td>按药品严格审批；转化应用须经国家卫健委审查批准（2026 年条例）</td></tr>
       <tr><td><b>端粒酶补剂</b></td><td>"延长端粒、年轻十岁"</td><td>无可靠科学证据支持抗衰声称</td><td>FTC 最终令：无合格可靠证据不得作健康声称（美国）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>四个自查动作，印在心里：</b></p>
     <ul>
       <li><b>查收费：</b>合规临床研究一律不收费。"免费体验但要交材料费/保证金"=收费，是最大红旗。</li>
@@ -2117,7 +2192,7 @@
     <div class="card-head"><span class="icon">🧾</span><h3>逐项对照：哪些有循证基础，哪些是溢价包装</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：决策前必读</span></div></div>
     <p>判断"值不值"，最省事的办法是拿<b>官方指引当基准线</b>。国家卫健委 2025 年印发的《成人健康体检项目推荐指引》（国卫办医政函〔2025〕412 号）给出了完整的分层：健康体检自测问卷 → <b>基本体检项目</b>（一般检查：身高、体重、腰围/臀围、血压；血常规、尿常规、粪便常规+隐血；肝肾功能、血脂、血糖、血尿酸、血同型半胱氨酸；甲状腺功能；高危型 HPV 核酸检测与宫颈细胞学检查；心电图、放射与超声检查、人体成分分析）→ <b>40 岁以上增加肺功能检查和骨密度检测</b> → 在问卷基础上，对有心脑血管疾病、常见恶性肿瘤、糖尿病等风险的人群<b>增加个性化慢病筛查项目</b>。这份清单就是"便宜、证据强"的官方版本——花小钱把基本盘做齐，永远排在任何高端项目之前。</p>
     <p>监管也为"溢价包装"划了线。原卫生部《健康体检管理暂行规定》（卫医政发〔2009〕77 号）明文要求：健康体检机构"不得以赢利为目的对受检者进行重复检查，<b>不得诱导需求</b>"，"不得以健康体检为名出售药品、保健品、医疗保健器械等"，且"不得使用尚无明确临床诊疗指南和技术操作规程的医疗技术用于健康体检"。对照这条，读者可以自己完成一次"溢价检测"：凡是把未列入官方指引、也无临床指南支撑的项目打包进豪华套餐并加价的，都是在向监管口径的边缘试探。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>项目</th><th>官方指引/证据定位</th><th>给你的建议</th></tr>
       <tr><td><b>基本体检项目包</b>（血压、血尿便常规、肝肾功能、血脂血糖、甲状腺功能、心电图、超声）</td><td>2025 年版《指引》基本项目，全人群推荐</td><td>每年一次做齐，这是底座，先于一切</td></tr>
       <tr><td><b>40 岁以上加项</b>（肺功能、骨密度）</td><td>《指引》明确按年龄分层增加</td><td>到龄即做</td></tr>
@@ -2125,7 +2200,7 @@
       <tr><td><b>全身 PET-CT 等"豪华影像"</b></td><td>未列入《指引》基本项目与慢病筛查清单；无筛查指南支撑</td><td>无指征不作为常规体检项目</td></tr>
       <tr><td><b>表观遗传年龄、全基因组风险分</b></td><td>人群研究工具，个体决策证据不足（详见第 17 章）</td><td>预算有限时优先级放最后</td></tr>
       <tr><td><b>干细胞/年轻血浆/基因编辑类"抗衰"</b></td><td>无抗衰适应症获批；监管明令非医疗机构不得开展（详见第 19 章）</td><td>不参与，尤其不参加收费的"科研名额"</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2278,12 +2353,12 @@
     </ul>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>方式</th><th>常用公开参数</th><th>研究口径的主要发现</th><th>主要风险</th><th>先问医生的情形</th></tr>
     <tr><td><b>传统桑拿</b></td><td>80–100°C，湿度约10–20%，单次5–20分钟</td><td>与猝死、心血管死亡的观察性负相关（芬兰队列）</td><td>血压波动、晕厥</td><td>不稳定心绞痛、两周内心梗、未控高血压、失代偿心衰、重度主动脉瓣狭窄</td></tr>
     <tr><td><b>冷水浸泡</b></td><td>初学10–15°C，1–2分钟，单次≤5分钟，不低于4°C</td><td>代谢与情绪证据有限（2022年综述纳入104项研究）</td><td>冷休克、心律失常、失温</td><td>心脏病、高血压、糖尿病、妊娠、周围神经病变、冷凝集素病</td></tr>
     <tr><td><b>冷水淋浴（温和入门）</b></td><td>淋浴末段30秒–3分钟，约20°C</td><td>冷习服的入门方式，证据以实操口径为主</td><td>程度较轻，仍需渐进</td><td>同上，尤其是任何心血管病史</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🚦</span><h3>渐进路径、停止规则与就医红线</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有人（尤其慢病人群）</span></div></div>
@@ -2370,12 +2445,12 @@
     </ul>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>通道</th><th>谁提供服务</th><th>适合什么</th><th>费用公开口径</th><th>注意</th></tr>
     <tr><td><b>精神科门诊</b></td><td>精神科医师（有诊断与处方权）</td><td>中重度症状、需诊断与药物评估</td><td>挂号费数十元起；心理治疗约200–500元/次</td><td>按医嘱复诊，勿自行停药</td></tr>
     <tr><td><b>心理咨询</b></td><td>心理咨询师/心理治疗师</td><td>轻中度困扰、压力、人际与自我探索</td><td>社会机构约200–1000元/小时，公立更低</td><td>不诊断不开药；看资质、督导与匹配度</td></tr>
     <tr><td><b>心理援助热线</b></td><td>12356 由具备资格的精神科医师、心理治疗师等专业人员接听</td><td>情绪疏导、危机干预、转介信息</td><td>免费</td><td>紧急危险直接拨120/110</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🤝</span><h3>病耻感、家人沟通与危机资源</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：本人与家属</span></div></div>
@@ -2466,12 +2541,12 @@
     <p>像管钱一样管连接：<b>强连接</b>是定期存款——少数深关系，靠固定节奏（每周的家庭饭、每月的老友通话）维护；<b>弱连接</b>是零钱——同事、邻居、店员、球友。实验研究发现，哪怕与咖啡师交换姓名式的真实互动，也能提升当天的积极情绪与归属感（Sandstrom &amp; Dunn 2014）；<b>社群</b>是指数基金——兴趣小组、球队、读书会，靠机制而非意志力维持。退休是账户的「强制重构」：同事网络一夜清零，要提前 1–2 年试运行新节奏（老年大学、社区志愿、每周固定运动局）。中国口径：中国老年社会追踪调查显示 24.78% 的老年人有不同程度孤独感、独居老人中严重孤独达 5.12%；中国老龄科学研究中心 2024 年调查显示近四分之一老年人有孤独感，而经常上网的老人孤独比例最低——银发期把线下社群与线上工具一起排进日程（详见银发手册）。</p>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>账户类型</th><th>典型对象</th><th>研究口径的作用</th><th>维护动作</th><th>参考频率</th></tr>
     <tr><td><b>强连接</b></td><td>家人、挚友、伴侣</td><td>支持感的核心来源，与压力缓冲相关</td><td>固定节奏的一对一时间；有难处先说给 TA</td><td>每周至少一次深度接触</td></tr>
     <tr><td><b>弱连接</b></td><td>同事、邻居、店员、球友</td><td>提升日常幸福感与归属感（弱连接实验口径）</td><td>打招呼到交换名字；随手的一句关心</td><td>每周 1–3 次真实互动</td></tr>
     <tr><td><b>社群</b></td><td>兴趣小组、球队、志愿队</td><td>提供身份感与「被需要」的场景</td><td>固定日期与地点；组织一次活动算一次「复利」</td><td>每月 1–2 次</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://www.who.int/groups/commission-on-social-connection/report" target="_blank">WHO 社会连接委员会首份报告：From loneliness to social connection（2025-06-30）</a>
@@ -2545,7 +2620,7 @@
     <p>两条最硬的公开证据：<b>自然接触</b>——对约 2 万名英格兰成年人的分析显示，每周在自然环境中度过 ≥120 分钟的人，自评健康与心理幸福感显著更好，且存在剂量-反应关系（White 等，Scientific Reports 2019；注意是「相关」）；<b>微休息</b>——2022 年系统综述与荟萃分析发现，10 分钟以内的小休息与活力小幅提升、疲劳下降相关，对工作绩效的影响较温和（Albulescu 等，PLOS ONE 2022）。<b>假期</b>的证据则提醒我们别迷信长假：荟萃分析显示假期对健康与幸福感的效应小（d≈0.43）且返工后数周内消退，活动的「快乐与放松质量」比时长更重要（de Bloom 等，2009）。</p>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>恢复方式</th><th>公开证据口径</th><th>实操参数（建议）</th></tr>
     <tr><td><b>自然接触</b></td><td>每周≥120分钟与更好的自评健康、心理幸福感相关（White 2019，n≈20,000）</td><td>公园散步、绿地发呆均可，形式不限；一周拆成2–3次更容易达成</td></tr>
     <tr><td><b>微休息</b></td><td>≤10分钟休息与活力↑、疲劳↓相关（Albulescu 2022 荟萃分析）</td><td>每工作45–90分钟休息5–10分钟（经验节奏，无单一最优）；起身、看远处、补水</td></tr>
@@ -2553,7 +2628,7 @@
     <tr><td><b>爱好与掌控体验</b></td><td>恢复研究口径中的「掌控体验」维度（Sonnentag &amp; Fritz 2007/2015）</td><td>每周2–3次、每次30–60分钟；选有可见进步的技能</td></tr>
     <tr><td><b>假期</b></td><td>效应小（d≈0.43）且数周内消退；活动质量比时长重要（de Bloom 2009 荟萃分析）</td><td>快乐+放松的活动组合；不堆行程；返工首日留缓冲</td></tr>
     <tr><td><b>心理脱离仪式</b></td><td>脱离是恢复的最强预测因子之一（综述口径）</td><td>下班过渡20分钟（走路/换衣服/固定歌单）；到家后工作通知静音</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🔌</span><h3>数字过载与注意力恢复</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：屏幕前的人</span></div></div>
@@ -2618,14 +2693,14 @@
       <line x1="200" y1="40" x2="200" y2="292"/><line x1="320" y1="40" x2="320" y2="292"/><line x1="440" y1="40" x2="440" y2="292"/><line x1="560" y1="40" x2="560" y2="292"/><line x1="680" y1="40" x2="680" y2="292"/>
     </g>
     <g font-size="13" fill="#6b7280" text-anchor="middle">
-      <text x="200" y="310">0 次</text><text x="320" y="310">1</text><text x="440" y="310">2</text><text x="560" y="310">3</text><text x="680" y="310">4 次/年</text>
+      <text fill="#6b7280" x="200" y="310">0 次</text><text fill="#6b7280" x="320" y="310">1</text><text fill="#6b7280" x="440" y="310">2</text><text fill="#6b7280" x="560" y="310">3</text><text fill="#6b7280" x="680" y="310">4 次/年</text>
     </g>
     <g font-size="14" fill="#2f3345" text-anchor="end">
-      <text x="192" y="65">慢病家人 · 面对面随访</text>
-      <text x="192" y="117">孩子视力筛查</text>
-      <text x="192" y="169">35 岁及以上 · 免费测血压</text>
-      <text x="192" y="221">65 岁及以上 · 年度健康管理</text>
-      <text x="192" y="273">慢病家人 · 年度全面体检</text>
+      <text fill="#2f3345" x="192" y="65">慢病家人 · 面对面随访</text>
+      <text fill="#2f3345" x="192" y="117">孩子视力筛查</text>
+      <text fill="#2f3345" x="192" y="169">35 岁及以上 · 免费测血压</text>
+      <text fill="#2f3345" x="192" y="221">65 岁及以上 · 年度健康管理</text>
+      <text fill="#2f3345" x="192" y="273">慢病家人 · 年度全面体检</text>
     </g>
     <rect x="200" y="47" width="480" height="26" rx="6" fill="#7d76cf"/>
     <rect x="200" y="99" width="240" height="26" rx="6" fill="#6fa8c9"/>
@@ -2633,11 +2708,11 @@
     <rect x="200" y="203" width="120" height="26" rx="6" fill="#d3707f"/>
     <rect x="200" y="255" width="120" height="26" rx="6" fill="#dfa63e"/>
     <g font-size="14" fill="#2f3345">
-      <text x="688" y="65">≥4 次/年</text>
-      <text x="448" y="117">≥2 次/学年</text>
-      <text x="328" y="169">≥1 次/年</text>
-      <text x="328" y="221">1 次/年</text>
-      <text x="328" y="273">1 次/年</text>
+      <text fill="#2f3345" x="688" y="65">≥4 次/年</text>
+      <text fill="#2f3345" x="448" y="117">≥2 次/学年</text>
+      <text fill="#2f3345" x="328" y="169">≥1 次/年</text>
+      <text fill="#2f3345" x="328" y="221">1 次/年</text>
+      <text fill="#2f3345" x="328" y="273">1 次/年</text>
     </g>
   </svg>
   <div class="cap">图注：频次为最低要求口径。慢病随访、血压、老年人与慢病体检数据来自《国家基本公共卫生服务规范（第三版）》（2017）；视力筛查每学年不少于 2 次来自国家卫健委《儿童青少年近视防控适宜技术指南（更新版）》（2021）· 检索日期 2026-11-22</div></div>
@@ -2645,14 +2720,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">📱</span><h3>孩子的屏幕时间与运动：用公开指南当标尺</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：学龄家庭</span></div></div>
     <p>和孩子谈屏幕时间，引「官方口径」比引「爸妈的意见」冲突小得多。下面这张表可以直接贴在客厅：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对象</th><th>公开指南口径</th><th>来源</th></tr>
       <tr><td>5–17 岁 · 身体活动</td><td>每天平均至少 60 分钟中高强度活动，每周至少 3 天肌肉骨骼强化</td><td>WHO 指南（2020）</td></tr>
       <tr><td>成人 · 身体活动</td><td>每周 150–300 分钟中等强度，或 75–150 分钟高强度</td><td>WHO 指南（2020）</td></tr>
       <tr><td>中小学生 · 户外</td><td>日间户外活动每天至少 2 小时，校内校外各落实 1 小时</td><td>卫健委近视防控指南（2021 更新版）</td></tr>
       <tr><td>孩子 · 电子产品</td><td>非学习目的单次不超过 15 分钟；学习 30–40 分钟后休息远眺 10 分钟</td><td>同上</td></tr>
       <tr><td>孩子 · 睡眠</td><td>小学生 10 小时 / 初中生 9 小时 / 高中生 8 小时</td><td>同上</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>家庭健康数据的共享边界也要在此定好：孩子设备上的健康数据由家长代管，但「管什么」要最小化——共享作息与运动完成度即可，不公开敏感的身体与心理细节；孩子进入青春期后，逐步把查看权交还本人。数据管理的完整方法见第 26 章。</p>
   </div>
 
@@ -2695,13 +2770,13 @@
     <div class="card-head"><span class="icon">🧬</span><h3>敏感等级：为什么健康数据比位置和金融更敏感</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有人</span></div></div>
     <p>位置能看出你去过哪，金融能看出你花过多少，而健康数据能推断你<b>是谁、正在发生什么、未来可能发生什么</b>。我国《个人信息保护法》第二十八条把「医疗健康」明确定位为敏感个人信息——原文定义：一旦泄露或者非法使用，容易导致自然人的人格尊严受到侵害或者人身、财产安全受到危害的个人信息，范围包括生物识别、宗教信仰、特定身份、医疗健康、金融账户、行踪轨迹等，以及不满十四周岁未成年人的个人信息。处理敏感信息的前提是「特定的目的 + 充分的必要性 + 严格保护措施」，并且按第二十九条要取得<b>单独同意</b>。</p>
     <p>给你自己的数据画一条敏感线。下面四级框架（本手册的组织方式，法定依据见上一段）按「一旦泄露的伤害程度」排列：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>等级</th><th>典型数据</th><th>共享前想清楚</th></tr>
       <tr><td>5 · 基因与问诊</td><td>基因检测报告、病历、处方记录</td><td>默认不共享；确需共享先脱敏、限定对象</td></tr>
       <tr><td>4 · 诊断与慢病</td><td>慢病指标、心理与睡眠障碍记录</td><td>仅家人与主治医生；关闭应用内营销开关</td></tr>
       <tr><td>3 · 可穿戴行为</td><td>心率、睡眠时长、步数、运动轨迹</td><td>关闭广告追踪与第三方共享授权</td></tr>
       <tr><td>2 · 准标识</td><td>体重、身高、体检年份</td><td>单独泄露伤害有限，也应避免与身份信息绑定传播</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p class="sec-desc">另有两个常被忽略的点：孩子（14 岁以下）的所有个人信息都按敏感信息对待；体检报告随手发家庭群，等于把 4–5 级数据转发给了所有群成员的所有云端相册。</p>
   </div>
 
@@ -2722,11 +2797,11 @@
     <line x1="40" y1="170" x2="758" y2="170" stroke="#9aa1ae" stroke-width="2"/>
     <polygon points="758,164 774,170 758,176" fill="#9aa1ae"/>
     <g fill="#fbfaf5" stroke="#dcd7c9" stroke-width="1.5">
-      <rect x="35" y="56" width="150" height="88" rx="10"/>
-      <rect x="175" y="196" width="150" height="88" rx="10"/>
-      <rect x="315" y="56" width="150" height="88" rx="10"/>
-      <rect x="455" y="196" width="150" height="88" rx="10"/>
-      <rect x="595" y="56" width="150" height="88" rx="10"/>
+      <rect fill="#fbfaf5" x="35" y="56" width="150" height="88" rx="10"/>
+      <rect fill="#fbfaf5" x="175" y="196" width="150" height="88" rx="10"/>
+      <rect fill="#fbfaf5" x="315" y="56" width="150" height="88" rx="10"/>
+      <rect fill="#fbfaf5" x="455" y="196" width="150" height="88" rx="10"/>
+      <rect fill="#fbfaf5" x="595" y="56" width="150" height="88" rx="10"/>
     </g>
     <g stroke="#9aa1ae" stroke-width="1.5">
       <line x1="110" y1="144" x2="110" y2="163"/><line x1="250" y1="177" x2="250" y2="196"/><line x1="390" y1="144" x2="390" y2="163"/><line x1="530" y1="177" x2="530" y2="196"/><line x1="670" y1="144" x2="670" y2="163"/>
@@ -2737,14 +2812,14 @@
     <circle cx="530" cy="170" r="7" fill="#d3707f"/>
     <circle cx="670" cy="170" r="7" fill="#dfa63e"/>
     <g font-size="14" fill="#2f3345" font-weight="bold" text-anchor="middle">
-      <text x="110" y="78">2023 · 3</text><text x="250" y="218">2023 · 7</text><text x="390" y="78">2023 · 10</text><text x="530" y="218">2025 · 3</text><text x="670" y="78">2025 · 4</text>
+      <text fill="#2f3345" x="110" y="78">2023 · 3</text><text fill="#2f3345" x="250" y="218">2023 · 7</text><text fill="#2f3345" x="390" y="78">2023 · 10</text><text fill="#2f3345" x="530" y="218">2025 · 3</text><text fill="#2f3345" x="670" y="78">2025 · 4</text>
     </g>
     <g font-size="13" fill="#2f3345" text-anchor="middle">
-      <text x="110" y="98">FTC 宣布处罚</text><text x="110" y="116">BetterHelp 退款</text><text x="110" y="134">780 万美元</text>
-      <text x="250" y="238">FTC 最终批准</text><text x="250" y="256">禁止为广告共享</text><text x="250" y="274">敏感健康数据</text>
-      <text x="390" y="98">23andMe 泄露</text><text x="390" y="116">约 690 万用户</text><text x="390" y="134">资料被波及</text>
-      <text x="530" y="238">23andMe 破产</text><text x="530" y="256">基因数据随资产出售</text><text x="530" y="274">用户超 1500 万</text>
-      <text x="670" y="98">基因数据出境</text><text x="670" y="116">科技部安全审查 ＋</text><text x="670" y="134">网信办出境评估</text>
+      <text fill="#2f3345" x="110" y="98">FTC 宣布处罚</text><text fill="#2f3345" x="110" y="116">BetterHelp 退款</text><text fill="#2f3345" x="110" y="134">780 万美元</text>
+      <text fill="#2f3345" x="250" y="238">FTC 最终批准</text><text fill="#2f3345" x="250" y="256">禁止为广告共享</text><text fill="#2f3345" x="250" y="274">敏感健康数据</text>
+      <text fill="#2f3345" x="390" y="98">23andMe 泄露</text><text fill="#2f3345" x="390" y="116">约 690 万用户</text><text fill="#2f3345" x="390" y="134">资料被波及</text>
+      <text fill="#2f3345" x="530" y="238">23andMe 破产</text><text fill="#2f3345" x="530" y="256">基因数据随资产出售</text><text fill="#2f3345" x="530" y="274">用户超 1500 万</text>
+      <text fill="#2f3345" x="670" y="98">基因数据出境</text><text fill="#2f3345" x="670" y="116">科技部安全审查 ＋</text><text fill="#2f3345" x="670" y="134">网信办出境评估</text>
     </g>
   </svg>
   <div class="cap">图注：日期与数字来自 FTC 公告（2023-03 宣布、2023-07-14 最终批准）、加州总检察长警示的律所分析（2025-04-07）、安全内参法规解读（2025-04）· 检索日期 2026-11-22</div></div>
@@ -2812,28 +2887,28 @@
   <div class="chart"><h4>90 天重启路线图：从基线到年度节奏</h4>
   <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="90天重启四阶段路线图">
     <g fill="#fbfaf5" stroke="#dcd7c9" stroke-width="1.5">
-      <rect x="50" y="80" width="190" height="130" rx="10"/>
-      <rect x="260" y="80" width="190" height="130" rx="10"/>
-      <rect x="470" y="80" width="190" height="130" rx="10"/>
-      <rect x="680" y="95" width="92" height="100" rx="10"/>
+      <rect fill="#fbfaf5" x="50" y="80" width="190" height="130" rx="10"/>
+      <rect fill="#fbfaf5" x="260" y="80" width="190" height="130" rx="10"/>
+      <rect fill="#fbfaf5" x="470" y="80" width="190" height="130" rx="10"/>
+      <rect fill="#fbfaf5" x="680" y="95" width="92" height="100" rx="10"/>
     </g>
     <g stroke="#9aa1ae" stroke-width="2">
       <line x1="242" y1="145" x2="252" y2="145"/><line x1="452" y1="145" x2="462" y2="145"/><line x1="662" y1="145" x2="672" y2="145"/>
     </g>
     <g fill="#9aa1ae">
-      <polygon points="252,140 260,145 252,150"/><polygon points="462,140 470,145 462,150"/><polygon points="672,140 680,145 672,150"/>
+      <polygon fill="#9aa1ae" points="252,140 260,145 252,150"/><polygon fill="#9aa1ae" points="462,140 470,145 462,150"/><polygon fill="#9aa1ae" points="672,140 680,145 672,150"/>
     </g>
     <g font-size="14" fill="#2f3345" font-weight="bold" text-anchor="middle">
-      <text x="145" y="106">第 1–4 周 · 基线月</text>
-      <text x="355" y="106">第 5–8 周 · 干预月</text>
-      <text x="565" y="106">第 9–13 周 · 复评月</text>
-      <text x="726" y="121">90 天后</text>
+      <text fill="#2f3345" x="145" y="106">第 1–4 周 · 基线月</text>
+      <text fill="#2f3345" x="355" y="106">第 5–8 周 · 干预月</text>
+      <text fill="#2f3345" x="565" y="106">第 9–13 周 · 复评月</text>
+      <text fill="#2f3345" x="726" y="121">90 天后</text>
     </g>
     <g font-size="13" fill="#2f3345" text-anchor="middle">
-      <text x="145" y="130">基础体检建档</text><text x="145" y="148">7 日家庭血压</text><text x="145" y="166">作息与活动基线</text><text x="145" y="184">心理状态自评</text>
-      <text x="355" y="130">每周 150–300 分钟</text><text x="355" y="148">中等强度有氧</text><text x="355" y="166">＋2 次肌力训练</text><text x="355" y="184">睡眠与餐桌固定化</text>
-      <text x="565" y="130">复测关键指标</text><text x="565" y="148">带记录见医生</text><text x="565" y="166">三选一：继续/简化/停</text><text x="565" y="184">敲定年度节奏</text>
-      <text x="726" y="143">季度复评</text><text x="726" y="161">年度体检</text><text x="726" y="179">节奏＞强度</text>
+      <text fill="#2f3345" x="145" y="130">基础体检建档</text><text fill="#2f3345" x="145" y="148">7 日家庭血压</text><text fill="#2f3345" x="145" y="166">作息与活动基线</text><text fill="#2f3345" x="145" y="184">心理状态自评</text>
+      <text fill="#2f3345" x="355" y="130">每周 150–300 分钟</text><text fill="#2f3345" x="355" y="148">中等强度有氧</text><text fill="#2f3345" x="355" y="166">＋2 次肌力训练</text><text fill="#2f3345" x="355" y="184">睡眠与餐桌固定化</text>
+      <text fill="#2f3345" x="565" y="130">复测关键指标</text><text fill="#2f3345" x="565" y="148">带记录见医生</text><text fill="#2f3345" x="565" y="166">三选一：继续/简化/停</text><text fill="#2f3345" x="565" y="184">敲定年度节奏</text>
+      <text fill="#2f3345" x="726" y="143">季度复评</text><text fill="#2f3345" x="726" y="161">年度体检</text><text fill="#2f3345" x="726" y="179">节奏＞强度</text>
     </g>
     <g stroke="#9aa1ae" stroke-width="1.5">
       <line x1="260" y1="240" x2="660" y2="240"/><line x1="260" y1="234" x2="260" y2="246"/><line x1="660" y1="234" x2="660" y2="246"/>
@@ -2846,12 +2921,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">⏱</span><h3>分周执行：三阶段对比与每周时间预算</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：执行者</span></div></div>
     <p>每周时间预算控制在 3–4 小时以内——低于每周刷短视频的零头，却能覆盖全书的循证动作：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>阶段</th><th>核心动作</th><th>关键指标</th><th>时间预算/周</th><th>常见坑</th></tr>
       <tr><td>第 1–4 周 · 基线</td><td>基础体检、7 日家庭血压、作息与活动记录</td><td>家庭血压均值、周活动分钟数、睡眠规律度</td><td>2–3 小时</td><td>想一次测全所有指标，累到放弃</td></tr>
       <tr><td>第 5–8 周 · 干预</td><td>每周 150–300 分钟中等强度＋2 次肌力；餐桌与睡眠固定</td><td>完成率（完成周数÷目标周数）</td><td>3–4 小时</td><td>目标定太满；缺 1 天就弃</td></tr>
       <tr><td>第 9–13 周 · 复评</td><td>复测指标、医生复盘、敲定年度节奏</td><td>与第 4 周对比的变化区间</td><td>约 2 小时</td><td>只盯着体重一个指标</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p class="sec-desc">拆分示例（干预周）：快走 5 次 × 30 分钟＝150 分钟，放在通勤前后；肌力 2 次 × 20 分钟放周末；复盘点 20 分钟放周日晚上，只回答两个问题——「完成率多少」「下周砍掉什么」。</p>
   </div>
 
@@ -2879,7 +2954,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>90 天之后：年度节奏与下一个十年的清单</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：长线玩家</span></div></div>
     <p>90 天只是循环的第一圈。之后的年度节奏：每季度做一次小型复评（1 个指标 + 1 个习惯，半天搞定）；每年固定月份做基线体检，让数据可以纵向对比；每年 1 月更新家庭健康预算（见第 25 章）。下面的清单按公开指南口径整理，覆盖下一个十年——具体到每个人，以医生的个体化建议为准：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>节点</th><th>动作（公开指南口径）</th><th>来源</th></tr>
       <tr><td>35 岁起（所有人）</td><td>基层医疗机构每年免费测一次血压；血压偏高者每半年至少测一次</td><td>《国家基本公共卫生服务规范（第三版）》</td></tr>
       <tr><td>确诊慢病后</td><td>每年至少 4 次面对面随访＋1 次较全面体检</td><td>同上</td></tr>
@@ -2887,7 +2962,7 @@
       <tr><td>50–74 岁（肺癌高风险人群）</td><td>原则上每年 1 次低剂量螺旋 CT（LDCT）</td><td>卫健委《肺癌筛查与早诊早治方案（2024 年版）》</td></tr>
       <tr><td>65 岁起（老年人）</td><td>每年 1 次老年人健康管理（含认知功能与情感状态粗筛）</td><td>《国家基本公共卫生服务规范（第三版）》</td></tr>
       <tr><td>任何异常提示</td><td>遵医嘱复查；解读以医生为准，不自行诊断</td><td>—</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p class="sec-desc">「高危人群」的判定条件（如吸烟包年数、家族史等）见各方案的原文，别自己给家人贴标签——把条件表带给医生，让判定由专业人员完成。</p>
   </div>
 
@@ -2907,13 +2982,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>四个账户的复利框架</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有人</span></div></div>
     <p>健康资本分四个账户：<b>身体</b>（运动、睡眠、饮食、筛查）、<b>心理</b>（压力、情绪、休息）、<b>连接</b>（家人、朋友、社群）、<b>知识</b>（读懂体检单与公开指南的能力）。复利的公式很朴素：微小存入 × 时间 × 贴在日程上的习惯。书中前 27 章教的是「怎么存」，这一章回答「为什么值得长期存」。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>账户</th><th>今天存入的小事</th><th>十年后的复利</th><th>证据口径</th></tr>
       <tr><td>身体</td><td>每周 150–300 分钟中等强度活动</td><td>心肺与肌肉骨骼的底子</td><td>WHO 指南（2020）</td></tr>
       <tr><td>心理</td><td>固定的睡眠与休息节律</td><td>更稳的情绪基线</td><td>本手册睡眠与压力章</td></tr>
       <tr><td>连接</td><td>每周一次「一起做」的事</td><td>生存获益约 +50%</td><td>Holt-Lunstad 元分析（2010）</td></tr>
       <tr><td>知识</td><td>每年认真读懂一份体检报告</td><td>加入素养更高的人群</td><td>卫健委健康素养监测（2024）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p class="sec-desc">四个账户会互相加杠杆：一起散步同时存身体和连接；学会看报告同时存知识和身体。反过来，只重单一账户（比如只练身体不管睡眠）会让复利打折。</p>
   </div>
 
@@ -2933,10 +3008,10 @@
     <line x1="40" y1="170" x2="758" y2="170" stroke="#9aa1ae" stroke-width="2"/>
     <polygon points="758,164 774,170 758,176" fill="#9aa1ae"/>
     <g fill="#fbfaf5" stroke="#dcd7c9" stroke-width="1.5">
-      <rect x="55" y="52" width="170" height="96" rx="10"/>
-      <rect x="235" y="192" width="170" height="96" rx="10"/>
-      <rect x="415" y="52" width="170" height="96" rx="10"/>
-      <rect x="595" y="192" width="170" height="96" rx="10"/>
+      <rect fill="#fbfaf5" x="55" y="52" width="170" height="96" rx="10"/>
+      <rect fill="#fbfaf5" x="235" y="192" width="170" height="96" rx="10"/>
+      <rect fill="#fbfaf5" x="415" y="52" width="170" height="96" rx="10"/>
+      <rect fill="#fbfaf5" x="595" y="192" width="170" height="96" rx="10"/>
     </g>
     <g stroke="#9aa1ae" stroke-width="1.5">
       <line x1="140" y1="148" x2="140" y2="163"/><line x1="320" y1="177" x2="320" y2="192"/><line x1="500" y1="148" x2="500" y2="163"/><line x1="680" y1="177" x2="680" y2="192"/>
@@ -2946,13 +3021,13 @@
     <circle cx="500" cy="170" r="7" fill="#4aa583"/>
     <circle cx="680" cy="170" r="7" fill="#d3707f"/>
     <g font-size="14" fill="#2f3345" font-weight="bold" text-anchor="middle">
-      <text x="140" y="74">30 岁 · 建账户</text><text x="320" y="214">40 岁 · 管风险</text><text x="500" y="74">50 岁 · 早筛查</text><text x="680" y="214">60 岁+ · 护连接</text>
+      <text fill="#2f3345" x="140" y="74">30 岁 · 建账户</text><text fill="#2f3345" x="320" y="214">40 岁 · 管风险</text><text fill="#2f3345" x="500" y="74">50 岁 · 早筛查</text><text fill="#2f3345" x="680" y="214">60 岁+ · 护连接</text>
     </g>
     <g font-size="13" fill="#2f3345" text-anchor="middle">
-      <text x="140" y="94">「健康素养 66 条」打底</text><text x="140" y="112">习惯贴在日程上</text><text x="140" y="130">35 岁起每年测血压</text>
-      <text x="320" y="234">高血压·LDL·肥胖</text><text x="320" y="252">（痴呆 14 个可控因素）</text><text x="320" y="270">高危者结直肠筛查 40–74</text>
-      <text x="500" y="94">肺癌高危 50–74 岁</text><text x="500" y="112">每年 1 次 LDCT</text><text x="500" y="130">带上父母对表</text>
-      <text x="680" y="234">65 岁起年度健康管理</text><text x="680" y="252">含认知与情绪粗筛</text><text x="680" y="270">关注孤立与视力</text>
+      <text fill="#2f3345" x="140" y="94">「健康素养 66 条」打底</text><text fill="#2f3345" x="140" y="112">习惯贴在日程上</text><text fill="#2f3345" x="140" y="130">35 岁起每年测血压</text>
+      <text fill="#2f3345" x="320" y="234">高血压·LDL·肥胖</text><text fill="#2f3345" x="320" y="252">（痴呆 14 个可控因素）</text><text fill="#2f3345" x="320" y="270">高危者结直肠筛查 40–74</text>
+      <text fill="#2f3345" x="500" y="94">肺癌高危 50–74 岁</text><text fill="#2f3345" x="500" y="112">每年 1 次 LDCT</text><text fill="#2f3345" x="500" y="130">带上父母对表</text>
+      <text fill="#2f3345" x="680" y="234">65 岁起年度健康管理</text><text fill="#2f3345" x="680" y="252">含认知与情绪粗筛</text><text fill="#2f3345" x="680" y="270">关注孤立与视力</text>
     </g>
   </svg>
   <div class="cap">图注：各年龄段动作均为公开指南口径——卫健委 2024 年肺癌/结直肠癌筛查方案、《国家基本公共卫生服务规范（第三版）》、ADI 对 Lancet 委员会 2024 痴呆预防报告的摘要 · 不构成个体建议 · 检索日期 2026-11-22</div></div>
@@ -3065,10 +3140,47 @@ var KEY='长寿自我量化手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -3087,7 +3199,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

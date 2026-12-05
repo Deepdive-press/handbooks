@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/AI%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="28 章深度拆解：用 AI 把卖货做成一门生意。平台横评、AI 选品、Listing 与素材工厂、AI 客服、投流与达人分销，到 Agent 商务新流量——卖方视角全链路拆到门槛、费率与真实成本。四大板块：全景与平台、AI 选品与内容工厂、流量与投放、经营与防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 电商运营手册》 · 28 章深度版 · 2026-11","alternateName":"AI电商运营手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AI%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AI%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：用 AI 把卖货做成一门生意。平台横评、AI 选品、Listing 与素材工厂、AI 客服、投流与达人分销，到 Agent 商务新流量——卖方视角全链路拆到门槛、费率与真实成本。四大板块：全景与平台、AI 选品与内容工厂、流量与投放、经营与防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="桌面工厂变现手册.html">《桌面工厂手册》</a> · <a href="AI流量手册.html">《AI 流量手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="一人公司财务与合规手册.html">《一人公司手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分全景与平台解决「在哪卖、卖什么、从哪进货」：电商大盘与个人位置、七大平台横评、选品方法论、1688 与产业带供应链、开店实操、定价毛利、合规红线；第二部分 AI 选品与内容工厂是本手册的手艺核心：AI 选品工作流、Listing 工厂、视觉素材工厂、短视频带货、直播与数字人、AI 客服、私域复购；第三部分流量与投放补全增长引擎：平台流量逻辑、付费投流、素材测试纪律、达人分销、Agent 商务新流量、出海物流与关税、数据看板；第四部分经营与防线把店铺变成生意：全成本账本、爆款节奏、售后差评、平台风控、品牌升级、团队自动化与 90 天开店计划。所有平台费率与政策以 2026-11-18 检索口径为准，动手前请核对当期页面。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AI%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.0 MB</i></a><a class="dl" href="AI%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>8.0 MB</i></a><a class="dl" href="AI%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>362 KB</i></a><a class="dl" href="AI%20%E7%94%B5%E5%95%86%E8%BF%90%E8%90%A5%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>62 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/AI%E7%94%B5%E5%95%86_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.5 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分全景与平台解决「在哪卖、卖什么、从哪进货」：电商大盘与个人位置、七大平台横评、选品方法论、1688 与产业带供应链、开店实操、定价毛利、合规红线；第二部分 AI 选品与内容工厂是本手册的手艺核心：AI 选品工作流、Listing 工厂、视觉素材工厂、短视频带货、直播与数字人、AI 客服、私域复购；第三部分流量与投放补全增长引擎：平台流量逻辑、付费投流、素材测试纪律、达人分销、Agent 商务新流量、出海物流与关税、数据看板；第四部分经营与防线把店铺变成生意：全成本账本、爆款节奏、售后差评、平台风控、品牌升级、团队自动化与 90 天开店计划。所有平台费率与政策以 2026-11-18 检索口径为准，动手前请核对当期页面。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 平台 → AI 工厂 → 流量 → 经营</div></div>
@@ -432,13 +507,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎯</span><h3>个人与小团队的现实切入位</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>大盘很大，与你无关的部分更大。个人与小团队不比资本和供应链深度，比的是「贴近货源、贴近手艺、贴近服务」这三种贴近。结合全书读者画像，可行的切入位基本落在四类：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>切入位</th><th>谁适合</th><th>起手成本</th><th>核心能力</th><th>AI 最省力的环节</th></tr>
       <tr><td>白牌卖家</td><td>想副业起步的上班族</td><td>千元级（保证金+小批货）</td><td>选品与内容表达</td><td>标题、详情页、短视频脚本批量生成</td></tr>
       <tr><td>手作卖家</td><td>有手艺的创作者</td><td>百元级（现有手艺即货）</td><td>差异化的产品与人设</td><td>拍后剪辑、图文种草、客服问答</td></tr>
       <tr><td>源工厂家</td><td>工厂主与源工厂家</td><td>万元级（产线+团队）</td><td>货盘深度与交付稳定</td><td>多平台铺品素材、报价单、翻译出海</td></tr>
       <tr><td>服务电商</td><td>懂运营或工具的人</td><td>千元级（技能即商品）</td><td>把运营能力做成可交付服务</td><td>交付物批量生产、流程文档化</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这四类不是互相排斥的等级，而是四种资源禀赋的映射：手里有什么，就从哪一格进。第 03 章会给你一套从资源反推品类的决策框架，第 04 章解决货源与代发。</p>
   </div>
 
@@ -467,7 +542,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>七大平台对比：门槛、抽成与流量逻辑</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备开店的新手</span></div></div>
     <p>先记住一个框架：平台差异可以拆成三个问题——<b>谁能让货卖出去（流量逻辑）、平台从你身上拿走多少（抽成与费用）、进门要先押多少钱（保证金与月费）</b>。货架平台（淘宝/天猫、拼多多）用户带着明确购物意图搜索，转化确定性高；内容平台（抖店、小红书、视频号）靠算法把货推给可能感兴趣的人，爆发力强但要求你会做内容；跨境平台（TikTok Shop、Temu、亚马逊）把货卖到海外，多一道物流与合规门槛。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>准入与保证金</th><th>平台抽成</th><th>流量逻辑</th><th>品类气质</th></tr>
       <tr><td>淘宝/天猫</td><td>身份证可开淘宝店；天猫旗舰店保证金 R标5万/TM标10万，专营店更高；年费2024-09起免除</td><td>天猫基础软件服务费0.6%（年确收≤12万返还，2024-09起）+类目佣金0%-5%（多为2%-3%）</td><td>搜索+推荐</td><td>全品类，老牌货架，比价重</td></tr>
       <tr><td>拼多多</td><td>个人店/企业店可入驻；基础保证金500元（2024-09起，原1000元），不缴则提现与活动受限</td><td>平台0提点；技术服务费0.6%（普通订单与先用后付活动订单，2024-09口径）</td><td>低价+算法推荐</td><td>白牌通货，价格敏感</td></tr>
@@ -476,7 +551,7 @@
       <tr><td>TikTok Shop 美区</td><td>需美区资质（本土店）或跨境入驻通道，以卖家中心当期要求为准</td><td>标准推荐费8%（2026-08-04起由6%上调，已含支付处理）；无月费/刊登费；退款管理费为原推荐费的20%、每SKU上限5美元</td><td>短视频+直播+商城</td><td>新奇特、美妆、服饰</td></tr>
       <tr><td>Temu</td><td>全托管：国内企业执照+保证金1000元（销售额达标可抵扣）；半托管：保证金1万元，需海外仓履约</td><td>全托管0佣金+0.5%服务费（平台定价、买断供货）；半托管按类目佣金6%-15%，2026年新卖家前3个月减半（数据库口径）</td><td>平台统一定价+站外投放</td><td>低价日用，工厂货主战场</td></tr>
       <tr><td>亚马逊（美区）</td><td>专业销售计划39.99美元/月（按件计划0.99美元/件）；注册需企业或个人身份信息</td><td>推荐佣金多数品类15%（最低0.30美元），电子类8%，服饰按单价分档5%-17%；FBA仓储配送费另计</td><td>搜索+广告（A9算法）</td><td>标准化、有品牌溢价空间</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>淘宝 C 店保证金：</b>本次检索未获得可核实的当期公开数字，以卖家中心保证金页面为准，不在此编造。</p>
     <blockquote class="xq">💬 <span class="who">平台规则原文口径：</span>抖店现行《保证金管理规范》（2026-03-16 发布、2026-03-23 生效）写明：普通类目基础保证金按上个自然月支付 GMV 分三档——[0-5万]缴500元、(5-10万]缴2000元、(10万以上]缴5000元，满足「0元入驻」条件可免缴；退赔高风险或特殊类目商家还需按基础保证金的 2 倍或 10 倍缴纳体验保证金。也就是说：起步门槛低，但做得越大、押得越多。（抖音电商规则，经法规数据库检索，2026-11-18）</blockquote>
   </div>
@@ -561,14 +636,14 @@
       <li><b>商家后台数据（看自己的场）：</b>抖音电商罗盘官方免费，分罗盘·经营（单店铺货架/内容/服务三大场景）、罗盘·策略（品牌多店铺的行业与市场趋势）、罗盘·达人三版，其中「竞争分析」对所有满足基础门槛的商家免费开放，条件是体验分不低于 4.0。</li>
       <li><b>付费深挖（看对手）：</b>淘宝生意参谋市场洞察需信誉钻级以上、相关类目上架满 30 天方可订购，提供行业关键词、商品/店铺榜与竞店竞品分析（标准版 1180 元/年、专业版 9000 元/年为 2021 年口径，当期价格以订购页为准）——没有店铺的新手先用免费的指数类工具就够。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>数据源</th><th>费用</th><th>看什么</th><th>适合阶段</th></tr>
       <tr><td>Google Trends / 百度指数</td><td>免费</td><td>搜索热度趋势、地域与相关词</td><td>还没开店</td></tr>
       <tr><td>抖音指数（巨量算数）</td><td>免费</td><td>抖音热点、热词趋势、人群画像</td><td>还没开店</td></tr>
       <tr><td>亚马逊 Best Sellers 等平台榜</td><td>免费</td><td>已验证的畅销品与供给格局</td><td>还没开店</td></tr>
       <tr><td>抖音电商罗盘</td><td>免费（竞争分析需体验分≥4.0）</td><td>自己店铺+行业竞争数据</td><td>已开抖音店</td></tr>
       <tr><td>生意参谋·市场洞察</td><td>付费订阅（1180元/年起，2021口径）</td><td>行业关键词、竞店竞品</td><td>已开淘宝店且达钻级</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>选品漏斗：从「看到需求」到「敢下大货」</h4><svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="选品漏斗流程图：需求发现、竞品拆解、差异化定位、小单验证四步，验证数据回流">
       <rect x="20" y="70" width="170" height="100" fill="#fbfaf5" stroke="#dcd7c9" rx="10"/>
       <text x="105" y="105" text-anchor="middle" font-size="15" fill="#2f3345" font-weight="bold">① 需求发现</text>
@@ -681,7 +756,7 @@
       <rect x="240" y="275" width="300" height="28" fill="#dfa63e" rx="4"/>
       <text x="548" y="295" font-size="13" fill="#2f3345">60%</text>
     </svg><div class="cap">图注：许昌为全球口径（全球每 10 顶假发至少 6 顶产自许昌），其余为全国产量占比 · 数据经数据库检索 · 检索日期 2026-11-18</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>产业带</th><th>核心品类</th><th>关键数字（口径日期）</th><th>适合谁</th></tr>
       <tr><td>浙江义乌</td><td>小商品全品类</td><td>无缝内衣占全国80%、流行饰品70%、圣诞用品占全球80%以上（2025）</td><td>白牌卖家、节日品玩家</td></tr>
       <tr><td>浙江诸暨</td><td>袜业</td><td>袜子产量超250亿双，占全国70%、全球三分之一；2025年产值超750亿元</td><td>白牌、工厂店</td></tr>
@@ -689,7 +764,7 @@
       <tr><td>广东澄海（汕头）</td><td>玩具</td><td>上万家玩具企业，90%零件就地采购，2025年前三季度汕头玩具出口85.55亿元</td><td>跨境、白牌</td></tr>
       <tr><td>山东曹县（大集镇）</td><td>汉服/演出服</td><td>全国近半数汉服产地；2026年前10个月汉服销售额超34亿元</td><td>服饰卖家</td></tr>
       <tr><td>江苏丹阳</td><td>眼镜</td><td>年产镜片4亿余副，约占全国70%、全球约50%（2025）</td><td>白牌、配件卖家</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>产地直采的姿势：1688 上按「所在地」筛选产业带城市卖家，条件允许就去一趟产业带跑市场、验厂房、谈模具——源工厂家的护城河就是这么建立起来的。</p>
   </div>
 
@@ -732,12 +807,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>第一步：选对开店主体</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>开店主体决定你能开什么店、能享受什么权益。以抖店官方入驻页（检索日 2026-11-18）公示的口径为准，三类主体需要的材料差别很大：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>主体类型</th><th>需要准备什么（官方口径）</th><th>可享权益</th></tr>
       <tr><td><b>个体工商户</b></td><td>营业执照、经营者身份证、店铺名称</td><td>六大权益 + 0 元开店</td></tr>
       <tr><td><b>企业 / 公司</b></td><td>营业执照、法人身份证、店铺名称、品牌资质等</td><td>六大权益 + 0 元开店；可开旗舰店、专卖店、专营店</td></tr>
       <tr><td><b>个人（无营业执照）</b></td><td>个人身份证、店铺名称、经营地址</td><td>仅两大权益（平台服务费减免、0 保证金开店）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>怎么选：<b>想认真做、预算在几千元以内，优先办个体工商户。</b>去户籍地或经营地的市场监管所办理（多数地区可网上申办），经营范围记得包含「互联网销售」。个体户注销比公司简单得多，副业试错用它最省心。公司主体只在三种情况下的确需要：要做品牌旗舰店、要开发票给企业客户、要接品牌授权。完全没有执照、只想先试试水，可以用个人身份开店，但要清楚权益少一半，后期转回企业/个体户会折腾。</p>
     <p>入驻流程官方给了明确时长：<b>提交材料约 30 分钟 → 平台审核约 1-3 个工作日 → 账户验证（实名认证或对公账户打款）约 1-3 个工作日。</b>一周内可以全部走完，比大多数人想象的快。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>抖店入驻页原文列明新商权益——「万元流量补贴、百单运费补贴、一证可开20家、新商流量扶持」，并有「0保证金试运营」「先发品后缴保证金」「部分类目0佣金」「商品卡订单，平台不收服务费」的表述（检索日 2026-11-18，权益随时可能调整，以入驻页当期展示为准）。</blockquote>
@@ -796,7 +871,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧮</span><h3>一件商品的完整成本：六项一个都不能少</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">示例参数可替换</span></div></div>
     <p>售价 39.9 元的包邮小件（假设义乌发货），一件货的真实成本有六项。下面示例参数中，快递费按义乌小件行情放大取整：2025 年 3 月公开行情显示义乌市场小件快递价格中通约 1.5 元、圆通约 1.4 元、韵达约 1.35 元、申通与极兔约 1.3 元（新浪财经转市场资讯，检索日 2026-11-18）；平台费按抖店非标类目 5% 技术服务费口径（见下文）；退货摊销按 10% 退货率估算。这不是标准答案，是给你的算账模板：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>成本项</th><th>示例金额</th><th>说明与口径</th></tr>
       <tr><td><b>货款成本</b></td><td>10.0 元</td><td>出厂价/拿货价，问 supplier 要阶梯价</td></tr>
       <tr><td><b>包材</b></td><td>1.0 元</td><td>气泡袋+面单纸+胶带，量大可压到 0.5 元内</td></tr>
@@ -805,17 +880,17 @@
       <tr><td><b>推广/达人佣金</b></td><td>6.0 元</td><td>按 15% 佣金或投流摊销计，可高可低，但必须有这一项</td></tr>
       <tr><td><b>退货摊销</b></td><td>2.4 元</td><td>按 10% 退货率 × 逆向运费与包损分摊；运费险单笔常见口径约 5 元</td></tr>
       <tr><td><b>合计</b></td><td><b>23.4 元</b></td><td>售价 39.9 − 23.4 = 单件税前净贡献约 16.5 元（41%）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>39.9 元示例商品：六项成本构成（示例口径）</h4>
       <svg viewBox="0 0 800 250" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="成本构成横条图：货款10元、包材1元、快递2元、平台费2元、推广6元、退货摊销2.4元，合计23.4元，售价39.9元">
         <g font-size="13" fill="#2f3345">
-          <text x="120" y="32" text-anchor="end">货款成本</text><rect x="130" y="18" width="396" height="18" fill="#7d76cf" rx="4"/><text x="532" y="32" fill="#6b7280">10.0 元</text>
-          <text x="120" y="66" text-anchor="end">包材</text><rect x="130" y="52" width="39.6" height="18" fill="#4aa583" rx="4"/><text x="176" y="66" fill="#6b7280">1.0 元</text>
-          <text x="120" y="100" text-anchor="end">快递</text><rect x="130" y="86" width="79.2" height="18" fill="#6fa8c9" rx="4"/><text x="216" y="100" fill="#6b7280">2.0 元</text>
-          <text x="120" y="134" text-anchor="end">平台费 5%</text><rect x="130" y="120" width="79.2" height="18" fill="#dfa63e" rx="4"/><text x="216" y="134" fill="#6b7280">2.0 元</text>
-          <text x="120" y="168" text-anchor="end">推广/佣金</text><rect x="130" y="154" width="237.6" height="18" fill="#d3707f" rx="4"/><text x="374" y="168" fill="#6b7280">6.0 元</text>
-          <text x="120" y="202" text-anchor="end">退货摊销</text><rect x="130" y="188" width="95" height="18" fill="#9aa1ae" rx="4"/><text x="232" y="202" fill="#6b7280">2.4 元</text>
+          <text fill="#2f3345" x="120" y="32" text-anchor="end">货款成本</text><rect x="130" y="18" width="396" height="18" fill="#7d76cf" rx="4"/><text x="532" y="32" fill="#6b7280">10.0 元</text>
+          <text fill="#2f3345" x="120" y="66" text-anchor="end">包材</text><rect x="130" y="52" width="39.6" height="18" fill="#4aa583" rx="4"/><text x="176" y="66" fill="#6b7280">1.0 元</text>
+          <text fill="#2f3345" x="120" y="100" text-anchor="end">快递</text><rect x="130" y="86" width="79.2" height="18" fill="#6fa8c9" rx="4"/><text x="216" y="100" fill="#6b7280">2.0 元</text>
+          <text fill="#2f3345" x="120" y="134" text-anchor="end">平台费 5%</text><rect x="130" y="120" width="79.2" height="18" fill="#dfa63e" rx="4"/><text x="216" y="134" fill="#6b7280">2.0 元</text>
+          <text fill="#2f3345" x="120" y="168" text-anchor="end">推广/佣金</text><rect x="130" y="154" width="237.6" height="18" fill="#d3707f" rx="4"/><text x="374" y="168" fill="#6b7280">6.0 元</text>
+          <text fill="#2f3345" x="120" y="202" text-anchor="end">退货摊销</text><rect x="130" y="188" width="95" height="18" fill="#9aa1ae" rx="4"/><text x="232" y="202" fill="#6b7280">2.4 元</text>
         </g>
         <line x1="727" y1="14" x2="727" y2="210" stroke="#d3707f" stroke-dasharray="4 3"/>
         <text x="727" y="228" text-anchor="middle" font-size="13" fill="#d3707f">售价 39.9 元</text>
@@ -880,12 +955,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>特殊类目资质对照：食品、化妆品、医疗器械</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">先查后卖</span></div></div>
     <p>这三类目是新手误入最多的雷区。一张表说清「卖之前要办什么」：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类目</th><th>卖之前要办什么</th><th>依据（检索日 2026-11-18）</th></tr>
       <tr><td><b>食品（含食用农产品）</b></td><td>销售食用农产品、<b>仅销售预包装食品不需要食品经营许可</b>（预包装做备案即可）；从事网络经营的，开展经营之日起 <b>10 个工作日内</b>向县级市场监管部门报告</td><td>《食品经营许可和备案管理办法》（总局令第 78 号，2023-12-01 施行）第 4、16 条</td></tr>
       <tr><td><b>化妆品</b></td><td>平台实名登记；经营活动主页面<b>全面、真实披露与注册/备案资料一致的标签信息</b>，产品名称与产品执行的标准编号在展示页显著位置以文字展示</td><td>《化妆品监督管理条例》（国务院令第 727 号，2021-01-01 施行）第 41 条；《化妆品网络经营监督管理办法》（2023-09-01 施行）第 21 条</td></tr>
       <tr><td><b>医疗器械</b></td><td>按风险类别取得许可或办理备案，网络销售须<b>展示备案凭证/注册证</b>并如实宣传</td><td>《医疗器械网络销售监督管理办法》（总局令第 38 号，2017）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>实操建议：上架特殊类目前，先在平台「类目资质」入口查该类目的资质清单（抖店官网设有全类目入驻条件汇总页），把证办齐再上品——资质不齐不仅会被下架，还可能被职业打假人盯上。<b>功效宣称永远以注册/备案资料为准</b>，页面上的任何卖点都不能超出这份资料的范围。</p>
   </div>
 
@@ -907,13 +982,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>三类数据工具，三种用途</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">新手先免费用好官方的</span></div></div>
     <p>先纠正一个常见误区：选品工具不是越多越好。你真正需要的是三层各一个——<b>平台内的自己人（看自己的店铺与行业大盘）、看全网的望远镜（看需求趋势）、看对手的显微镜（看竞品与达人）</b>。三家主流平台的官方数据工具在 2021 年后陆续对商家免费开放：淘宝官方宣布生意参谋 14 个版本免费（2021 年 5 月 19 日实施），抖店商家用「抖音电商罗盘」看经营诊断，巨量算数提供免费的搜索趋势与人群洞察。第三方工具（蝉妈妈、飞瓜等）按会员制收费，具体价格以官网为准。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>归属</th><th>费用口径</th><th>选品时用它干什么</th></tr>
       <tr><td><b>生意参谋</b></td><td>淘宝/天猫官方</td><td>2021-05-19 起 14 个版本对商家免费开放（官方公告口径）</td><td>市场洞察：类目大盘、搜索词人气、竞品成交指数</td></tr>
       <tr><td><b>抖音电商罗盘</b></td><td>抖店官方</td><td>商家后台自带</td><td>经营诊断：自己店铺的商品排行、流量结构与转化漏斗</td></tr>
       <tr><td><b>巨量算数</b></td><td>巨量引擎官方</td><td>开放查询</td><td>趋势验证：关键词搜索/内容热度、人群画像交叉对比</td></tr>
       <tr><td><b>蝉妈妈等第三方</b></td><td>独立数据服务商</td><td>会员制，价格以官网为准</td><td>竞品与达人：爆品榜单、直播间带货数据、达人对标</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>「淘宝官方宣布：生意参谋免费」——2021 年 5 月起生意参谋 14 个版本对商家免费开放，此前付费订购的商家可退差价（搜狐科技报道官方公告，2021-05）。数据工具的第一优先级是把免费的官方工具用透，再考虑为第三方付费。</blockquote>
     <p>分工原则一句话：<b>官方工具回答「这个类目值得做吗、我的店健康吗」，第三方工具回答「谁在赚钱、爆款长什么样」，趋势工具回答「这个需求是昙花还是常青」。</b>LLM 不产生新数据——它负责把这三层工具导出的表格、榜单和上千条评论，压缩成你能做决定的几个结论。</p>
   </div>
@@ -973,11 +1048,11 @@
     <div class="card-head"><span class="icon">🏷️</span><h3>标题公式与关键词布局</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：新手卖家</span></div></div>
     <p>平台对标题的硬规则先记牢。亚马逊多数类目的商品标题不超过 <b>200 字符</b>（含空格），官方建议控制在 80 字符以内——手机端大约只显示前 80 字符，核心词要放在前半段。2025 年 1 月 21 日起生效的新规进一步收紧：禁用 !、$、?、_、{、} 等特殊字符（品牌名组成部分除外），同一词组重复不得超过两次，禁止促销用语和主观评价用语，不得全部大写；提交不合规标题会被报错或抑制展示，亚马逊会通知卖家并给出 AI 推荐标题，有 14 天宽限期，逾期自动采用 AI 版本。抖音电商的标题则是 <b>8 个汉字起、30 个汉字（60 字符）封顶</b>，要求写明品牌、品名、基本属性和规格参数，禁止堆砌品类词、用拼音字母代号替代、出现错别字，也不能用"百货""好物""秒杀专项"这类泛称，官方建议平均 28–30 字、前 10 字就出现重点。</p>
     <p>标题公式的通用骨架是：<b>品牌 + 核心关键词 + 关键属性（材质/规格/数量）+ 场景或人群词</b>。关键词从三个地方挖：竞品标题和评论区高频词（把几十条评论丢给 AI，让它提取反复出现的痛点词）、平台搜索下拉框、广告后台的搜索词报告。挖到的词按优先级落位：最重要的进标题，其次进五点和详情页，剩余的填后台关键词和属性字段——顺序是标题 &gt; 五点 &gt; 后台词，别在标题里堆同一个词。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>长度上限</th><th>官方建议</th><th>重点禁项</th></tr>
       <tr><td>亚马逊</td><td>多数类目 ≤200 字符（含空格）</td><td>≤80 字符，核心词前置</td><td>特殊符号、词组重复&gt;2 次、促销语、主观夸赞、全大写（2025-01-21 新规）</td></tr>
       <tr><td>抖音电商</td><td>8–30 个汉字（60 字符）</td><td>平均 28–30 字，前 10 字放重点</td><td>堆砌品类、拼音字母代号、错别字、无关符号、泛称</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>把 30–50 条竞品差评丢给 AI，让它输出"高频痛点词表"——这是标题和五点最值钱的原料。</li>
       <li>让 AI 把品牌词、成分词、功效暗示词单独列出来，人工逐一核对：品牌名不能写错，没有依据的功效暗示直接删。</li>
@@ -1068,12 +1143,12 @@
       <li>批量任务用批量工具：Photoroom 的批量编辑按档位每月给 1,000–10,000 次导出额度，铺多平台很省时间。</li>
       <li>生成图逐张放大检查：AI 最容易在瓶身文字、按钮、纹理上出错，这些细节买家一眼就能看见。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>定位</th><th>费用口径（2026-11-18 检索）</th></tr>
       <tr><td>Photoroom（网页/手机）</td><td>抠图、AI 场景背景、批量编辑</td><td>Pro 档 8,000 AI 积分/月、1,000 次导出；Max 25,000 积分、3,000 次导出；Ultra 75,000 积分、10,000 次导出；价格以当期页面为准</td></tr>
       <tr><td>即梦 AI（字节）</td><td>文生图/图生图、多角度、智能打光、最高 8K 超清</td><td>生成按积分消耗，官网未公示统一定价页，以站内当期提示为准</td></tr>
       <tr><td>剪映（网页/客户端）</td><td>智能抠像、AI 音效、解说词生成与粗剪</td><td>基础功能免费，会员功能以当期页面为准</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">工具口径：</span>Photoroom 官方定价页显示，其 AI 场景生成按积分计费：Pro 档每月 8,000 积分、1,000 次导出，Max/Ultra 档分别给到 25,000 与 75,000 积分，AI 背景生成次数随档位递增（4,000 / 12,500 / 37,500 次）——按年付更省，价格以当期页面为准。（来源：Photoroom Pricing，检索日期 2026-11-18）</blockquote>
   </div>
 
@@ -1122,13 +1197,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🕵️</span><h3>侵权排查与多平台适配</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：工厂主与选品者</span></div></div>
     <p>侵权排查三步走：<b>① 商标查重</b>——产品名、Logo、图案先查，美国市场用 USPTO 商标检索系统（tmsearch.uspto.gov），中国市场用国家知识产权局的商标查询入口（sbj.cnipa.gov.cn/trademark-query）；<b>② 形象与著作权</b>——卡通形象、名人脸、影视截图不碰，AI 生成的"撞脸"形象同样有法律风险；<b>③ 素材授权</b>——工厂给的图和视频，让供应商出一纸书面授权，写清使用范围与期限；网上的图一律不拿。多平台适配则遵循"一母图、多裁切"：把高分辨率透明底母图存好，按下方尺寸表导出，导出后逐张检查文字有没有被裁掉、水印有没有出画。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台 / 位置</th><th>尺寸规格</th><th>要点</th></tr>
       <tr><td>亚马逊主图</td><td>最长边 ≥1,600px（≤10,000px），JPEG 优先</td><td>纯白 RGB(255,255,255)，产品占约 85%，不裁切</td></tr>
       <tr><td>淘宝/天猫主图</td><td>1:1，800×800 起，放大镜建议 ≥1,000×1,000</td><td>最多 5 张，第 5 张纯白底图，无 logo/水印/文字</td></tr>
       <tr><td>抖音图文首图</td><td>1:1 或 3:4</td><td>正面实物图，商品占画面 ≥50%，禁大字报/二维码</td></tr>
       <tr><td>详情页（移动端）</td><td>宽 750px</td><td>单张 ≤3MB，高度 ≤2,000px（淘宝口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span><a href="https://www.cac.gov.cn/2025-03/14/c_1743654684782215.htm" target="_blank">《人工智能生成合成内容标识办法》官方发布页（2025-09-01 施行）</a><a href="https://www.photoroom.com/pricing" target="_blank">Photoroom 官方定价页（2026-11-18 检索）</a><a href="https://jimeng.jianying.com/ai-tool/home" target="_blank">即梦 AI 官方站点（图片多角度、智能打光等能力）</a><a href="https://www.capcut.cn/" target="_blank">剪映官网（智能抠像等 AI 工具列表）</a><a href="https://artificialintelligenceact.eu/article/50/" target="_blank">EU AI Act 第 50 条透明度义务（2026-08-02 适用）</a><a href="https://tmsearch.uspto.gov/" target="_blank">USPTO 商标检索系统</a><a href="https://sbj.cnipa.gov.cn/trademark-query" target="_blank">国家知识产权局·商标查询</a></div>
@@ -1183,13 +1258,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛒</span><h3>开通挂车与商品卡图文种草</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：想做电商副业的上班族</span></div></div>
     <p>挂车（商品分享功能）的开通门槛按带货方式分档，先看清楚再定路线：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>带货方式</th><th>个人号有效粉丝门槛</th><th>企业号（2025-08-10 后开通/升级）</th></tr>
       <tr><td>商品橱窗</td><td>0 粉即可开通</td><td>≥500</td></tr>
       <tr><td>直播带货</td><td>≥200</td><td>≥200</td></tr>
       <tr><td>短视频带货</td><td>≥500</td><td>≥500</td></tr>
       <tr><td>图文带货</td><td>≥1,000</td><td>≥1,000</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>统一前提是实名认证且年满 18 周岁；平台支持 0 元入驻试运营，部分用户开通时需缴纳保证金（早期规则中作者保证金为 500 元，以页面提示为准）；连续 180 天未成交，平台有权释放带货权限。自己有货的，直接开抖店：个体工商户、企业、个人三类主体都能入驻，个人凭身份证即可开店，新商 0 元入驻试运营，基础保证金按主体、类目和上月 GMV 档位确定，0 元入驻商家按 500 元计算；<b>店铺的官方账号/授权号完成实名认证即拥有商品分享功能，无粉丝要求</b>——有店的优先走这条链路。</p>
     <p>图文种草是低成本的补充位：首图用商品正面实物图，商品占画面 50% 以上，比例 1:1 或 3:4；标题写足 20 字以上，讲材料、用法、教程、穿搭主题这类"有用信息"；平台对"相同图片重复发布、导流站外、图文与商品无关、侵权、违规批量投稿"是明确红线，AI 生成的图要加真实拍摄混排，别一次发十张一样的。</p>
   </div>
@@ -1260,12 +1335,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚫</span><h3>无人直播的封号红线</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有人必读</span></div></div>
     <p>抖音电商对<b>「内容作弊：录播与挂机直播」有专门处置细则</b>：录播指直播中播放录制好的音视频——只放录像或直播回放、无真人出镜用短视频轮播/PPT/背景布循环代替直播、录像当背景但人物商品不显著出镜，都算；挂机直播指长时间不说话不互动、黑屏静音挂播，<b>甚至真人出镜但长时间无互动同样违规</b>。处罚按情节阶梯升级：轻微警告；一般情节下架全部商品；严重情节关闭商品分享权限 3 天（可缴 500 元违约金替代）；特别严重——引发大量投诉、多账号恶意违规——<b>永久关闭电商权限</b>，平台还可封禁账号、冻结保证金和未结算佣金。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方式</th><th>合规性</th><th>成本投入</th><th>适用场景</th></tr>
       <tr><td>真人实时直播</td><td>合规，遵守话术红线即可</td><td>人力成本最高</td><td>日销店播、答疑转化</td></tr>
       <tr><td>合规数字人（实名＋审核＋标识＋真人驱动）</td><td>有条件合规，边界在收紧</td><td>中：软件＋认证与维护</td><td>在线时长补充、深夜时段</td></tr>
       <tr><td>录播 / 挂机（无人直播）</td><td>违规，处罚阶梯明确</td><td>看似最低，实则风险最大</td><td>——不要碰</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1296,13 +1371,13 @@
     <div class="card-head"><span class="icon">🤖</span><h3>第一步：先用免费的平台机器人，再考虑外接</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>三家主流平台都送"官方机器人"，新卖家完全不必先花钱。淘宝天猫的<b>店小蜜</b>已由大模型驱动，2024年4月起免费向商家提供，店铺日均接待低于2000人次的直接免费用；官方口径称截至2026年3月底覆盖超100万商家、商家转人工率降低45%以上，机器人能自动创建退款工单、打通售后物流系统，还能识别买家发来的图片"带图找款"。京东的<b>京小智</b>提供"机器优先"和"辅助人工"两种模式，每晚23:00至次日9:00机器优先接待免费，正好补上你雇不起夜班的空档。抖音的<b>飞鸽</b>是平台自带客服工作台，不另收费，快捷短语最多建1200条、单条500字，会话里按"/"就能唤起，私信自动回复上限300字。</p>
     <p>外接的第三方方案（晓多、智齿等）强在<b>多平台聚合接待、会话质检、SCRM和外呼</b>：晓多官网自称服务80000+商家、AI可减少85%以上重复性咨询；智齿提供15天免费试用。注意两家官网都没有公开报价，签约前先问清"按坐席还是按量计费"。我们的建议顺序：<b>单店小咨询量→平台自带够用；多店多平台、要质检报表→再谈外接。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>产品与入口</th><th>费用口径（2026-11-18检索）</th><th>亮点与上限</th></tr>
       <tr><td>淘宝/天猫</td><td>店小蜜（xiaomi.taobao.com，需登录）</td><td>2024年4月起免费；日均接待超2000人次才有定制增值服务</td><td>智能托管、带图找款、自动建工单</td></tr>
       <tr><td>京东</td><td>京小智（京麦后台）</td><td>夜间23:00–次日9:00机器优先免费；基础/轻量版已停订，专业版在售</td><td>大模型升级，赠全链跟单包（500条咚咚+100条短信/月）</td></tr>
       <tr><td>抖音</td><td>飞鸽（抖店后台）</td><td>平台自带，不另收费</td><td>快捷短语≤1200条、单条≤500字；私信自动回复≤300字</td></tr>
       <tr><td>外接</td><td>晓多 / 智齿等 SaaS</td><td>官网未公开报价，需询价或试用</td><td>多平台聚合、质检、SCRM；智齿15天免费试用</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="chart"><h4>人机衔接：机器人接住标准问题，人工只接四类触发</h4>
@@ -1427,12 +1502,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎫</span><h3>会员与复购券机制：用平台现成的轮子</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：开始积累老客后</span></div></div>
     <p>淘宝天猫的会员工具已经把轮子造好了：<b>0元入会</b>降低门槛，新会员专享礼包最多3张优惠券加1个礼品、注册24小时内可领；<b>人群优惠券</b>支持给不同人群挂不同券——新客专享券拉首单、老客复购券促二单、高门槛满减券抬客单；会员运营中心覆盖邀请入会、收藏浏览未购、流失召回等场景，还有免费的会员AI助手做诊断和策略托管（2026-03-06口径）。这套组合拳的本质是：让"第二单"有明确的理由和更短的路径。执行顺序建议：先开0元入会→再把老客复购券挂上→每月固定一个会员日→用人群券数据决定下一步给谁发什么。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>私域容器</th><th>人数/容量口径</th><th>触达频控</th><th>典型玩法</th></tr>
       <tr><td>抖店粉丝群</td><td>以平台当期规则为准（群主配置门槛）</td><td>群发单条触达建议≤20群</td><td>进群问候语、群发小程序券、定时群消息</td></tr>
       <tr><td>淘宝会员体系</td><td>会员运营中心承载，全店会员</td><td>智能短信/卡片消息按人群投放</td><td>0元入会、新会员礼包（≤3券+1礼）、人群券、会员日专享价</td></tr>
       <tr><td>企业微信</td><td>客户群≤500人；外部联系人≤20000/成员；已验证企业免费额度2000（全公司共享）</td><td>企业群发每客户每天1条；员工单独发≤200客户/天</td><td>标签分层、群发、朋友圈、群直播</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>抖音电商《【诱导第三方】处置细则》（2026-05-12生效）原文要点："诱导第三方指明示或暗示发布、展示、推送第三方商品、服务、交易信息或其他交易引导信息，引导消费者脱离平台至第三方网站、客户端、小程序、社交媒体、即时通讯工具、电话、线下等非平台场景浏览、咨询、下单、支付或完成交易"；常见手段包括"私下联系方式、外部链接、福利口令、二维码、截图、水印、暗号、隐藏信息等"（原文经数据检索核对，2026-11-18；规则全文见抖音电商学习中心·规则中心）。</blockquote>
   </div>
 
@@ -1490,7 +1565,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚫</span><h3>不刷单的自然流量打法：先看刷单的账单</h3><div class="badges"><span class="badge r4">难度 ★★★</span><span class="badge">适合：想走正路的每一天</span></div></div>
     <p>刷单不叫打法，叫负债。《淘宝网虚假交易的认定和处罚的实施细则》写得很直白：亲友代购、内部反复购买、马甲小号自买、第三方炒作团伙都属于虚假交易；涉事商品直接<b>30天搜索降权</b>，多次发生滚动计算，虚假的销量、评分、信用积分、评论一律删除。抖音侧同样把"虚假交易风险"写进新品激励的终止条件——刷出来的单不但买不来流量，还会把你本来该拿的扶持直接清零。不刷单的自然流量清单只有五件事：<b>踩准新品任务阶梯</b>（用平台扶持替代假单）、<b>热搜词标题</b>、<b>优质短视频供给</b>、<b>价格力与稳定在线</b>、<b>砍掉差SKU</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>虚假交易情形（淘宝网口径）</th><th>违规笔数</th><th>处理</th></tr>
       <tr><td>第一次或第二次</td><td>未达96笔</td><td>仅纠正，不扣分</td></tr>
       <tr><td>第一次或第二次</td><td>达96笔及以上</td><td>每次一般违规扣12分</td></tr>
@@ -1498,7 +1573,7 @@
       <tr><td>第三次</td><td>达96笔及以上</td><td>视为情节严重，每次扣48分</td></tr>
       <tr><td>第四次及以上</td><td>不论笔数</td><td>每次扣48分；涉事商品30天搜索降权</td></tr>
       <tr><td>短期内大规模虚假交易</td><td>不论次数笔数</td><td>情节严重扣48分，删除虚假数据，严重者下架全店商品</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>抖音新品激励规则的效果描述——"获得完整周期激励的新品，激励期间最高较激励前订单曝光增长9倍，订单增长超8倍"（原文经数据检索核对，2026-11-18）。平台把扶持名额留给的是"质量分≥85、库存≥50、7日内订单＞4单"的正装新品，而不是有销量记录的链接。</blockquote>
   </div>
 
@@ -1512,14 +1587,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗣️</span><h3>投流的通用语言：五个词就够了</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p><b>①计划</b>：一条投放设置就是一个计划（预算、出价、人群、素材的组合），测试时"一次只改一个变量"就是以计划为单位。<b>②出价</b>：常见两种——控成本出价（你给目标成本/目标投产比，系统尽量不超过）与放量类工具（一键起量等，代价是不享受成本保障）。<b>③计费模式</b>：抖音系（巨量千川、小店随心推）按展示竞价计费，即 oCPM；亚马逊 Sponsored Products 是<b>按点击付费（CPC）</b>，官方原文："you pay only when shoppers click your ad"，且自助服务无最低预算——"No minimum — you set your own bids and budgets"。<b>④ROI/投产比</b>：抖音全域口径的支付ROI=整体支付GMV÷消耗，注意它<b>不区分自然与付费流量</b>，自然流量不单独收费；亚马逊常用 ACOS=广告花费÷广告销售额（通用口径），数值越低越省。<b>⑤成本保障</b>：达标但成本超标的计划，平台用"赠款"补差价——这是新手敢试错的底气，但有限制条件。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台·产品</th><th>计费方式</th><th>出价方式</th><th>起投/门槛（2026-11-18检索）</th><th>成本保障</th></tr>
       <tr><td>巨量千川·全域投放</td><td>oCPM 按展示竞价</td><td>整体支付ROI目标；系统出价优先</td><td>按账户预算充值</td><td>保障期首投起3个自然日（推直播间通投为1天）；通投/商城转化≥10单且实际ROI＜目标80%可获赠款</td></tr>
       <tr><td>小店随心推</td><td>oCPM 按展示竞价</td><td>系统智能出价 / 手动出价（ROI 0.01-10000）</td><td>100元起投（10的倍数，上限500万）</td><td>实际ROI＜目标80% 且订单≥10单；金额=消耗-出价，赠款发放</td></tr>
       <tr><td>拼多多·全站推广</td><td>按曝光计费</td><td>目标投产比出价（低客单适用）/按成交出价</td><td>商家后台开通</td><td>净成交高级版剔除到货前退款（非商家原因）</td></tr>
       <tr><td>多多进宝（CPS）</td><td>按成交付费</td><td>佣金率1%-50%自设</td><td>0门槛、无需充值，不出单不收费</td><td>—</td></tr>
       <tr><td>亚马逊 Sponsored Products</td><td>CPC 按点击付费</td><td>关键词/商品定位，自设出价与预算</td><td>自助无最低预算；托管服务通常要求最低5万美元投入</td><td>—（新卖家最高$1000广告金）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>亚马逊官方页面称，使用 Sponsored Products 的卖家"销售增长平均高出34%"（"sellers who used Sponsored Products saw 34% more sales growth"），新卖家激励计划含最高1000美元 SP 广告金——这是厂商口径的均值，不代表小预算新店必然结果（检索于2026-11-18）。</blockquote>
   </div>
 
@@ -1617,14 +1692,14 @@
       <div class="cap">图：单变量测试矩阵示意（结构无行业统一标准，为通行做法整理 · 依据 A/B 测试方法论文献与平台投放实践 · 检索日期 2026-11-18）</div>
     </div>
     <p><b>一个新手最容易踩的统计坑：中途偷看、见好就收。</b>Evan Miller 在《How Not To Run an A/B Test》里算过：如果你没有事先固定样本量，而是每天看一眼数据、看到显著就停，即使软件显示「95% 置信」，结论也可能是错的——极端场景下（每次观测都检验一次），错误判定「显著」的概率高达 26.1%，是名义 5% 的五倍多。偷看次数越多，可信度越低：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>实验中途查看数据的次数</th><th>要让结论真可信，报告的显著性需要低于</th></tr>
       <tr><td>1 次</td><td>2.9%</td></tr>
       <tr><td>2 次</td><td>2.2%</td></tr>
       <tr><td>3 次</td><td>1.8%</td></tr>
       <tr><td>5 次</td><td>1.4%</td></tr>
       <tr><td>10 次</td><td>1.0%</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>结论很朴素：<b>事先定好「跑到多少样本、跑满几天」，跑完之前不许提前下结论</b>；想随时停、随时判，就得用贝叶斯方法或序贯设计，而不是普通报表上的显著性数字。</p>
   </div>
 
@@ -1802,14 +1877,14 @@
     </ul>
     <p>内容侧的动作和传统 SEO 相通，但侧重不同：Agent 需要的是<b>可以被直接引用的「事实」</b>——材质克重、尺寸适配、适用人群、保修与退换条款这类确定性信息，而不是形容词堆出来的营销话术。真实评价的原文尤其容易被引用为推荐理由，所以「把评价沉淀到商品页」本身就是 GEO 动作；按 GEO 论文的提醒，不同品类的有效策略不同，先用三五个典型提问测一测自家商品页会被怎样转述，再决定优化顺序。</p>
     <p>和传统电商 SEO 的区别，用一张表看清楚：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>传统电商 SEO</th><th>电商版 GEO（Agent 推荐）</th></tr>
       <tr><td>排序机制</td><td>搜索权重，可投付费流量</td><td>纯相关性自然排序，无赞助位</td></tr>
       <tr><td>入口形态</td><td>用户主动搜索关键词</td><td>对话式提问，用户描述需求</td></tr>
       <tr><td>承接方式</td><td>跳转商品落地页</td><td>会话内结账，不离开对话</td></tr>
       <tr><td>商家角色</td><td>平台托管或自履约</td><td>merchant of record，订单履约退款归商家</td></tr>
       <tr><td>数据门槛</td><td>商品页即可</td><td>认领资料＋身份验证＋结构化 Feed</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1880,12 +1955,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>VAT、关税与申报：三大市场的合规门槛速查</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：有点基础</span></div></div>
     <p>合规不是可选项，而是「能不能继续卖」的开关。三个市场最要紧的门槛如下（全部为官方来源，2026-11-18 检索）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>市场</th><th>关键规则</th><th>数字/状态</th><th>官方来源</th></tr>
       <tr><td>英国</td><td>VAT 强制注册门槛</td><td>12 个月应税营业额超 <b>£90,000</b> 须在 30 天内注册</td><td>GOV.UK《Register for VAT》</td></tr>
       <tr><td>欧盟</td><td>低值包裹进口 VAT</td><td>IOSS 简化 <b>≤€150</b> 货值申报；<b>€22 豁免已取消</b>，所有进口货均须缴 VAT；欧盟内远程销售统一门槛 <b>€10,000</b></td><td>欧盟委员会 VAT e-Commerce 官网</td></tr>
       <tr><td>美国</td><td>de minimis 免税待遇</td><td><b>已全面暂停</b>：EO 14324（2025-07-30）暂停所有国家的小额免税，EO 14388（2026-02-20）延续；邮寄渠道新非正式入境流程合规期延至 2027-01-20</td><td>联邦公报 / CBP 电商专页</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这意味着什么：<b>「小额免税直邮零关税」的时代在美国已经结束</b>——CBP 官网写明每天有近 400 万件低值包裹入境美国并需要甄别放行，监管只会收紧。做美国市场的卖家要把关税与清关成本直接放进价格模型；做欧盟市场的卖家走 IOSS（或由平台作为 deemed supplier 代缴）时，务必核对代缴范围与你的申报责任。给小团队的提醒：注册 VAT、申报 IOSS 属于专业事务，<b>用税务代理，别自己硬扛</b>；但门槛数字你要自己记住，因为要不要注册的判断权在你。</p>
 <p>按 GOV.UK 的规则，超门槛后必须在「跨过门槛那个月结束后的 30 天内」完成注册，注册生效日为跨门槛后第二个月的第一天——也就是说<b>门槛是滚动 12 个月统计的，很多卖家是「突然」跨过去的</b>，月月盯一下营业额是基本动作。欧盟侧，欧盟委员会给出的官方口径是：用 OSS 统一申报最多可减少约 95% 的行政负担，在任一成员国注册一次即可申报全欧盟的远程销售——对同时卖多个欧盟国家的小卖家，OSS 几乎是必选项。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>英国 GOV.UK《Online and distance selling》指南原文：「You must tell the customer they can cancel their order up to 14 days after their order is delivered.」（必须告知消费者在签收后 14 天内可无理由取消）；若未告知该项权利，「they can cancel at any time in the next 12 months」——漏写一句退货政策，冷静期从 14 天变成 12 个月。来源：GOV.UK（2026-11-18 检索）。</blockquote>
@@ -1951,19 +2026,19 @@
       <li><b>第三步：人工复核。</b>AI 归因会编故事：它可能把转化下滑归因于「详情页文案弱」，而真实原因是上周换了低价流量渠道。核对它引用的每个数字是否真的出自你的表格，再决定动作。</li>
     </ul>
     <p>AI 读数的价值在省时间，不在替你决策。据 36氪报道，阿里新版 AI 客服标准版定价 0.2 元/次、高级版 0.5 元/次，而人工客服约 2 元/次——客服咨询的分流与数据整理，已经是被官方 AI 产品吃掉的第一块：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>客服成本口径（36氪报道，2026-11）</th><th>人工客服</th><th>AI 客服</th></tr>
       <tr><td>单次咨询成本</td><td>约 2 元/次</td><td>标准版 0.2 元/次 · 高级版 0.5 元/次</td></tr>
       <tr><td>月 1 万次咨询</td><td>约 2 万元/月</td><td>「AI + 30% 人工转接」约 8000 元/月</td></tr>
       <tr><td>年化差额</td><td>—</td><td>约省 14.4 万元/年（报道测算口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">研究者口径：</span>同一篇报道还给出对照数据：AI 混剪短视频点击率 10.25%、为人工的 2.4 倍，但转化率只有人工的 67.3%——AI 优化的是点击这类中间指标，最终转化必须回到你的看板上复核，这正是周报存在的意义。<b>（来源：36氪，2026-11-12）</b></blockquote>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>从数据到动作：一张决策表</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">周会后 10 分钟过一遍</span></div></div>
     <p>把这张表贴在周报模板末尾，让 AI 按异常清单自动对号入座，你只保留「本周必须动的一件事」：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>数据信号</th><th>先查什么</th><th>本周动作</th></tr>
       <tr><td>访客涨、转化率跌</td><td>流量来源结构是否被低价渠道稀释</td><td>收敛预算到高转化渠道；检查详情页与价格带</td></tr>
       <tr><td>转化率稳、UV 价值跌</td><td>客单价是否被引流款拉低</td><td>上关联销售；换利润款做主推</td></tr>
@@ -1971,7 +2046,7 @@
       <tr><td>广告消耗涨、GMV 不涨</td><td>出价是否越过 UV 价值盈亏线</td><td>降出价或换素材；停掉超线计划（见第 16 章）</td></tr>
       <tr><td>加购高、支付低</td><td>运费、时效、优惠结构是否劝退</td><td>测邮费与优惠券组合（见第 6 章定价）</td></tr>
       <tr><td>访客、转化都稳但利润薄</td><td>是否漏算退货与平台费</td><td>搬到第 22 章的全成本账本里重算</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>最后一行是新手最常见的坑：看板上的「销售额」看着漂亮，搬到成本表里才发现退款和推广费早把利润吃光了。数据看板负责发现异常，全成本账本（第 22 章）负责裁决这门生意还能不能做。</p>
   </div>
 
@@ -2026,7 +2101,7 @@
     </div>
 
     <p>钉死可核实单价后，套进这张全成本表（以 100 元客单为例；标「示例假设」的行请换成你自己的真实数字）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>#</th><th>成本项</th><th>计价方式</th><th>口径与参考（检索日期 2026-11-18）</th></tr>
       <tr><td>1</td><td><b>货本</b></td><td>供货价/件</td><td>按品类差异极大，本表测算按示例假设 45 元（拿货与验货见第 4 章）</td></tr>
       <tr><td>2</td><td><b>包材</b></td><td>元/单</td><td>示例假设 1–2 元（纸箱、填充、面单）</td></tr>
@@ -2037,19 +2112,19 @@
       <tr><td>7</td><td><b>推广费</b></td><td>GMV 占比</td><td>每 100 元 GMV 综合支出：抖音 30–60 元、淘天 10–22 元、京东 6–20 元（艾瑞口径）</td></tr>
       <tr><td>8</td><td><b>退货损耗</b></td><td>退货率×(运费+货损)</td><td>女装：货架电商 35–40%、行业常规 50–60%、直播渠道最高 80%（详见第 24 章）</td></tr>
       <tr><td>9</td><td><b>售后人工</b></td><td>工时摊销</td><td>示例假设：小团队按兼职人力折算</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">💀</span><h3>单件真实毛利、盈亏平衡，以及退货率如何吞掉七成利润</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：已开单的卖家</span></div></div>
     <p><b>单件真实毛利</b> = 客单价 ×(1−平台费率) − 货本 − 包材 − 快递 − 单均退货损耗 − 推广费。<b>广告盈亏平衡 ROI = 客单价 ÷ 扣掉广告之外一切可变成本（含退货摊销）后的单件毛利</b>——ROI 高于这条线才值得投（投流入口见第 16 章）。</p>
     <p>下面用一个标注清晰的测算示例，看退货率的真实杀伤力。<b>除退货率外，以下均为示例假设：</b>客单价 100 元、货本 45 元、发货运费+包材 3 元、淘宝基础服务费 0.6 元（0.6% 口径）、推广费 15 元/单（落在淘天区间内）；一单退货损失 = 沉没的推广费 15 元 + 不退还的服务费 0.6 元 + 往返运费约 3 元 + 货损处理约 9 元（按货本两成折旧，示例）≈ 27.6 元。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>情景</th><th>退货率（来源见第 24 章）</th><th>每成交单期望净利</th><th>相对「表面毛利」</th></tr>
       <tr><td>零退货</td><td>0%（对照）</td><td>约 36.4 元</td><td>100%</td></tr>
       <tr><td>货架女装上沿</td><td>40%（淘宝女装 35–40% 区间上沿）</td><td>60%×36.4 − 40%×27.6 ≈ <b>10.8 元</b></td><td>剩约三成</td></tr>
       <tr><td>直播女装</td><td>80%（直播渠道峰值口径）</td><td>20%×36.4 − 80%×27.6 ≈ <b>−14.8 元</b></td><td>每单倒贴</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>同一家店、同一批货，退货率从 0% 走到 40%，利润被吞掉约七成；走到 80% 就是卖一单亏一单。顺带一提：服务费「退款部分不退还」、推广费照扣，意味着每一笔退货都是纯损失——这正是第 21 章把退款率列为三张核心读数之一的原因。对应到广告上，本示例的盈亏平衡 ROI ≈ 100 ÷ 40.4 ≈ <b>2.5</b>，ROI 低于它的计划直接停。</p>
     <p><b>砍品与换供应商的信号</b>（出现两条以上就该动）：</p>
     <ul>
@@ -2222,13 +2297,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛡️</span><h3>运费险的账：保费就是平台给你的退货率计分卡</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：服饰等高退货类目</span></div></div>
     <p>运费险把退货的运费风险转移给保险公司，但保费不是固定价——<b>它直接按你的历史退货率定价</b>，退货率越高保费越贵。三家平台的公开口径（经数据检索核对，以保单页面为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台 · 险种</th><th>保费怎么定</th><th>赔付</th><th>时效与期限</th></tr>
       <tr><td>淘宝/天猫 · 太平退货运费险（卖家版）</td><td>按卖家前三个月交易与退货情况厘定风险率：0.15 元/单起，风险率 28% 档约 3.3 元</td><td>按同路线最低首重赔，最高 25 元</td><td>审核后 72 小时划入支付宝</td></tr>
       <tr><td>抖音 · 小件退换货运费险</td><td>按前三个整自然月平均退货率定档：退货率 ≤0.05% 时 0.01 元/单，53%–80% 时 4.01 元/单</td><td>自行寄回理赔最高 24 元（2025-07 口径）；升级版最高 50 元</td><td>退款成功后 72 小时内自动理赔；发货后 90 天内有效</td></tr>
       <tr><td>抖音 · 大件退换货运费险</td><td>按件计收</td><td>线上寄件/自行寄回最高 1000 元（2026-03 口径）</td><td>同上，发货后 90 天内</td></tr>
       <tr><td>京东 · 第三方商家退换货运费险</td><td>按商品投保</td><td>上门取件赔给物流公司；自行寄回按同路线最低首重补偿基础运费</td><td>出库起 90 天；每商品最多赔 1 次</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>这笔账怎么算：</b>不开运费险，每单退货你自担寄回运费（可参照两家平台「按最低首重赔、上限 24–25 元」的赔付口径理解其量级）；开了运费险，用保费换赔付上限。粗略判断：预期退货率 ×（自担运费 − 保费）明显为正就值得开；反之退货率低、包邮成本低，保费就是纯支出。更关键的是反过来读——<b>你的保费档位就是平台给你的退货率计分卡</b>，保费涨了，等于平台在提醒你品况恶化（对照下图的类目退货率区间自查）。</p>
     <div class="chart"><h4>2025 年行业口径：女装退货率区间对比</h4>
       <div class="hbar-row"><span>货架电商女装</span><div class="hbar-track"><div class="hbar-fill" style="width:38%"></div></div><span class="hbar-val">35–40%</span></div>
@@ -2273,13 +2348,13 @@
       </svg>
       <div class="cap">图注：A 类一般违规节点处罚口径，B/C 类同以 48 分为封顶线 · 经规则数据库核对（检索日 2026-11-18）· 原文以 rule.taobao.com 规则中心当期版本为准</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>记分/评级体系</th><th>封店或清退线</th><th>申诉窗口与恢复</th></tr>
       <tr><td><b>淘宝</b></td><td>A/B/C 三类各 48 分/年</td><td>B/C 类 48 分：删除店铺、查封账户（售假三振出局）</td><td>按后台违规记录页提示申诉；12-31 清零（A 类全清，B 类未达 48 清零）</td></tr>
       <tr><td><b>抖店</b></td><td>A 类一般违规 / B 类严重违规</td><td>B 类满 12 分：清退店铺并扣全部应缴保证金</td><td>收到违规处理通知 7 日内申诉；节点考试可反复参加</td></tr>
       <tr><td><b>TikTok Shop</b></td><td>违规分 12/24/36/48 节点，180 日重置</td><td>48 分永久封禁（36 分先封 30 天）</td><td>每项违规最多 2 次：首次 30 日内，驳回后 15 日内</td></tr>
       <tr><td><b>亚马逊</b></td><td>AHR 0–1000，新卖家初始 200 分</td><td>红色 ≤99 停用；严重违规一次即停</td><td>停用前 3 天宽限期；经商品政策合规性控制面板申诉</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2374,7 +2449,7 @@
     <div class="card-head"><span class="icon">🏷</span><h3>品牌名与视觉的最小建设：一张表定店铺类型</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">一周能做完</span></div></div>
     <p>最小品牌包只要四件东西：<b>一个能读能写能注册的名字</b>（先用商标局官网的网上申请入口做近似检索，查不到近似再提交）；<b>一句卖点</b>（写进主图第一屏，别人抄不走的那个差异点）；<b>一套固定视觉</b>（主图版式、包装配色、字体统一，先做成模板再谈设计感）；<b>一个唯一的对外账号</b>（店铺名、账号名、包装印字三者一致，买家搜得到你）。不要做的：先花几千块做 LOGO 大稿、拍品牌大片——先让「商标证 + 固定版式」落地，视觉随销量迭代。</p>
     <p>店铺类型决定品牌资质的门槛。以抖店公示口径（2026-03/05 检索）为例：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>店铺类型</th><th>入驻主体</th><th>商标/品牌要求</th><th>同一主体数量上限</th></tr>
       <tr><td><b>个人店</b></td><td>自然人</td><td>不支持上传品牌资质</td><td>1 家（同身份证）</td></tr>
       <tr><td><b>个体店</b></td><td>个体工商户</td><td>入驻时不可选品牌，入驻后可增加</td><td>3 家（第 3 家需考核）</td></tr>
@@ -2382,7 +2457,7 @@
       <tr><td><b>专卖店</b></td><td>企业</td><td>R 标，或受理满 6 个月且无驳回复审的 TM 标</td><td>5 家</td></tr>
       <tr><td><b>专营店</b></td><td>企业</td><td>同上；经营 2 个及以上品牌</td><td>5 家</td></tr>
       <tr><td><b>旗舰店/官方旗舰店</b></td><td>企业</td><td>自有品牌 R 标或满 6 个月 TM 标；授权品牌须 R 标</td><td>5 家（含官方旗舰店）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>对应到亚马逊：品牌注册只接受文字商标，或由文字、字母、数字组成的设计商标；商标必须以<b>永久性标识</b>出现在商品或包装上——贴纸、标签、吊牌不算，印上去或织进去才算；美国商标必须由持美国执业资格的律师提交。备案通过后才能用品牌店铺、A+ 页面等品牌工具，所以「先有商标，再有品牌店」这个顺序在两个平台是通用的。</p>
   </div>
 
@@ -2470,13 +2545,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧑‍💼</span><h3>外包与雇人：先算月成本，再看占用工时</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">涉及用工预算</span></div></div>
     <p>自动化之后还剩的活，按「标准动作」和「品牌动作」分流：售前咨询、催付、发货通知这类标准动作可以外包；选品、供应链、客诉处理、内容人设是品牌动作，自己留。客服外包的公开报价口径（2026 年第三方外包商行情，检索日 2026-11-18，以实际询价为准）：共享坐席拼席包月约 <b>600–3500 元/月</b>（适合日均咨询 50 条以下的小店），专属坐席约 <b>3500–8000 元/月</b>；按咨询量计费约 0.3–1.2 元/条；按成交计费约 0.8–1.5 元/单或成交额 1%–3% 提成；大促临时客服 150–250 元/天（较日常上浮 50%–100%）。美工、运营类外包未见统一公开行情，按实际询价与作品集议价。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>岗位</th><th>第一步：平台/AI 工具（口径 2026-11-18）</th><th>第二步：外包（行情口径）</th><th>第三步：雇人（触发条件）</th></tr>
       <tr><td><b>客服</b></td><td>店小蜜/京小智/飞鸽等官方机器人，多数免费（第 13 章）</td><td>拼席 600–3500 元/月；专席 3500–8000 元/月；按量 0.3–1.2 元/条</td><td>连续 3 个月人工会话量超出外包报价上限</td></tr>
       <tr><td><b>美工</b></td><td>即梦等订阅制 AI（官网连续包月基础档首月 33 元、次月 69 元；单月 79 元不自动续费）</td><td>暂无公开行情，按件议价</td><td>每周产出稳定超过你审核能力的 2 倍</td></tr>
       <tr><td><b>文案</b></td><td>通用大模型起稿（DeepSeek API 非高峰输出 $0.6/百万 tokens 量级）</td><td>按篇/按月议价</td><td>需要稳定品牌口吻与长线栏目</td></tr>
       <tr><td><b>数据/对账</b></td><td>n8n 社区版自托管免费；云版 Starter 20 欧元/月起</td><td>按项目议价</td><td>多平台多店、报表口径需要专人维护</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>雇第一个人的三条前置条件（三条全中才雇，缺一条就先用兼职/外包过渡）：<b>①钱够</b>——连续 3 个月净利润稳定覆盖其月度用工总成本（月薪+依法应缴的社保等法定成本，按当地标准算）的 1.5 倍；<b>②省得出</b>——该岗位每天占用你 3 小时以上，且自动化试过两轮仍替代不了；<b>③换得来</b>——你的时间有更高价值的事可做（选品、谈供应商、看数据）。用工形式上，兼职与合作先于全职，全职意味着社保与劳动关系的法定义务，这笔钱不要省也不要侥幸。</p>
   </div>
 
@@ -2519,7 +2594,7 @@
       </svg>
       <div class="cap">图注：作者框架 · 各阶段使用的官方工具与口径见正文及对应章节 · 检索日 2026-11-18</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>检查点</th><th>产出物</th><th>自评通过标准（建议阈值）</th><th>未达标动作</th></tr>
       <tr><td><b>W2</b></td><td>候选品定稿 + 样品到手</td><td>3–5 家比价完成、样品验收合格、全成本表（第 22 章）填完</td><td>回第 3 章漏斗重选，不跳过拿样</td></tr>
       <tr><td><b>W4</b></td><td>店铺上线、首批 5–10 个 SKU</td><td>后台五处设置核对完（第 5 章）、资质齐全</td><td>砍 SKU，先过审再谈内容</td></tr>
@@ -2527,18 +2602,18 @@
       <tr><td><b>W8</b></td><td>小额投放开跑</td><td>≥2 个投放计划、日预算在计划下限档、素材双版本对照</td><td>先修素材（第 17 章）再谈加预算</td></tr>
       <tr><td><b>W10</b></td><td>盈亏平衡复盘</td><td>单件真实毛利为正（第 22 章算法），退款率在类目常见区间</td><td>退货率超标→换供应商或砍款（第 22 章信号清单）</td></tr>
       <tr><td><b>W12</b></td><td>复购通道成型</td><td>包裹卡/回购券上线，私域沉淀首批买家（第 14 章）</td><td>先补私域动作，再考虑第二平台</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>三条产品策略的适配与卡住时的降级方案</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">对应第 1 章切入位</span></div></div>
     <p>第 1 章把卖家分成白牌、手作、源工厂、服务电商四类切入位；落到「卖货」上，可执行的产品策略是三条，90 天里只能深耕一条。怎么选，一句话决策：手里有现货供应链选 A，有手艺选 C，都没有就选 B 起步、同时按第 26 章在 90 天里把品牌资质补齐；三条策略 90 天内不中途切换——切换一次，前面几周的投入基本清零。服务电商（把运营能力做成可交付的服务）不属卖货策略，不适用本表。自评标准均为作者建议阈值而非平台规定，数值按自己的类目调整。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>策略</th><th>适合谁</th><th>起步资金（第 1 章口径）</th><th>90 天最该投入的环节</th><th>卡住信号 → 降级方案</th></tr>
       <tr><td><b>A 自有货源/源工厂</b></td><td>工厂主、有现货库存的厂家</td><td>万元级</td><td>店铺运营与内容（货不是瓶颈）</td><td>SKU 铺开都卖不动 → 砍到 1–2 个款做单品深度；再卡 → 转为代发模式清库存</td></tr>
       <tr><td><b>B 白牌一件代发</b></td><td>上班族副业、零库存起步</td><td>千元级</td><td>选品验证与客服响应</td><td>品控差、退货高 → 按第 4 章换供应商或转半定制（选 1 个品做包装/组合差异化）</td></tr>
       <tr><td><b>C 手作/差异化定制</b></td><td>手作者、有手艺的创作者</td><td>百元级</td><td>人设内容与复购</td><td>产能跟不上订单 → 定制降级为「预设选项的半定制现货」，产能外包给产业带代工（第 4 章产业带）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>共同的底线：任何时候不通过刷单、虚假交易去「救数据」——第 25 章的记分牌体系会把小店的侥幸放大成清退和扣保证金。卡住时正确的降级路径永远是「缩品类、换供给、降投入」，而不是「买流量造假」。</p>
     <blockquote class="xq">💬 <span class="who">一线提醒：</span>新手期是新店的第一道坎：平台对新手店铺做动态考核与单量限制（第三方口径常见为日订单上限 1000 单，以官方《新手期商家管理规范》为准，入口见来源区）——W6 之前拿不到爆发单量是常态，别把新手期的自然流量当成长期均值。</blockquote>
   </div>
@@ -2619,10 +2694,47 @@ var KEY='AI电商运营手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2641,7 +2753,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

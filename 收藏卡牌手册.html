@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -283,6 +348,15 @@
 <meta name="twitter:image" content="https://deepdive-press.github.io/handbooks/covers/%E6%94%B6%E8%97%8F%E5%8D%A1%E7%89%8C%E6%89%8B%E5%86%8C.webp?v=1795344400">
 <meta name="description" content="28 章深度拆解：从第一张卡到第一笔交易。市场全景与价值逻辑、评级公司的规则与送评实战、买卖渠道与直播拆卡、批量化与跨境——每个环节拆到动作、数据源与防坑。四大板块：认知与市场、买入与收藏、交易与变现、长线与防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《收藏卡牌与评级手册》 · 28 章深度版 · 2026-11","alternateName":"收藏卡牌手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E6%94%B6%E8%97%8F%E5%8D%A1%E7%89%8C%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E6%94%B6%E8%97%8F%E5%8D%A1%E7%89%8C%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：从第一张卡到第一笔交易。市场全景与价值逻辑、评级公司的规则与送评实战、买卖渠道与直播拆卡、批量化与跨境——每个环节拆到动作、数据源与防坑。四大板块：认知与市场、买入与收藏、交易与变现、长线与防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="互联网赚钱避坑手册.html">《互联网赚钱避坑手册》</a> · <a href="AI电商运营手册.html">《AI 电商运营手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌与知识变现手册》</a> · <a href="Web3赚钱手册.html">《Web3 赚钱手册》</a> · <a href="AI赚钱手册.html">《AI 赚钱手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与市场回答「这个市场是什么、价格从哪来」：2026 市场全景与热度口径、品类地图、价值逻辑、评级行业、国产卡牌与监管、行情数据工具、防骗雷区；第二部分买入与收藏是上手手艺：第一张卡怎么买、品相学、送评实战、收藏组合、保管仓储、孩子与卡牌、社区信息源；第三部分交易与变现是赚钱核心：卖卡渠道横评、呈现手艺、直播与内容卖卡、生意化、海外跨境、大额交易安全、评级周边生意；第四部分长线与防线回答「热过了之后怎么办」：行情周期与泡沫识别、泛收藏品类、持有心态、卡牌文化体验、法律税务、风险清单与 90 天入门计划。所有价格与行情数据以 2026-11-22 检索口径为准，只给区间不预测。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E6%94%B6%E8%97%8F%E5%8D%A1%E7%89%8C%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.5 MB</i></a><a class="dl" href="%E6%94%B6%E8%97%8F%E5%8D%A1%E7%89%8C%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>6.4 MB</i></a><a class="dl" href="%E6%94%B6%E8%97%8F%E5%8D%A1%E7%89%8C%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>396 KB</i></a><a class="dl" href="%E6%94%B6%E8%97%8F%E5%8D%A1%E7%89%8C%E4%B8%8E%E8%AF%84%E7%BA%A7%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>65 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E5%8D%A1%E7%89%8C_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>7.0 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与市场回答「这个市场是什么、价格从哪来」：2026 市场全景与热度口径、品类地图、价值逻辑、评级行业、国产卡牌与监管、行情数据工具、防骗雷区；第二部分买入与收藏是上手手艺：第一张卡怎么买、品相学、送评实战、收藏组合、保管仓储、孩子与卡牌、社区信息源；第三部分交易与变现是赚钱核心：卖卡渠道横评、呈现手艺、直播与内容卖卡、生意化、海外跨境、大额交易安全、评级周边生意；第四部分长线与防线回答「热过了之后怎么办」：行情周期与泡沫识别、泛收藏品类、持有心态、卡牌文化体验、法律税务、风险清单与 90 天入门计划。所有价格与行情数据以 2026-11-22 检索口径为准，只给区间不预测。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 认知 → 买入 → 交易 → 长线</div></div>
@@ -431,13 +506,13 @@
       <li><b>监管环境不同</b>：欧美以平台规则为主；中国有明确监管文件——市场监管总局 2023 年 6 月印发《盲盒经营行为规范指引（试行）》，要求公示抽取概率、不得虚假宣传，并规定不得向未满 8 周岁未成年人销售盲盒。</li>
       <li><b>人均支出差距还很大</b>：据卡游招股书转引的灼识咨询数据（经钛媒体转述），2022 年人均卡牌支出日本约 92.3 元、美国约 50.7 元、中国约 8.6 元——这常被用来解释「为什么中国卡牌还有空间」，但人均数字不构成任何买入理由。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>欧美／日市场口径</th><th>中国市场口径</th></tr>
       <tr><td><b>核心产品</b></td><td>宝可梦卡牌：累计制造 850 亿+ 枚（2026/3末）</td><td>卡游 2024 年收入 100.57 亿元，卡牌约 48 亿包（单包确认收入约 1.7 元）</td></tr>
       <tr><td><b>交易场所</b></td><td>eBay、TCGplayer、拍卖行（Goldin/Heritage）</td><td>千岛、集换社、闲鱼、直播拆卡间</td></tr>
       <tr><td><b>价格锚点</b></td><td>评级分（PSA/BGS/CGC）+ 成交记录</td><td>稀有度等级 + 直播间与二手平台实时热度</td></tr>
       <tr><td><b>监管抓手</b></td><td>平台规则、拍卖行自律</td><td>《盲盒经营行为规范指引（试行）》+ 未成年人保护</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线提醒：</span>两家公司的财报数字也不宜混用——卡游的 100.57 亿是「卖出去的出厂流水」，泡泡玛特的 371.2 亿是集团全品类收入，宝可梦的 850 亿枚是「印了多少张」。三个口径各说各的事。</blockquote>
   </div>
 
@@ -547,13 +622,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>每品的价位带、流动性与入门门槛</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备入坑的人</span></div></div>
     <p>同样的 500 元预算，投在四个品类里是完全不同的体验。下表把「价格从哪来、卡卖给谁」讲清楚——<strong>退出流动性要在买入环节就想好</strong>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>主力价位带（公开口径）</th><th>流动性来源</th><th>入门门槛</th></tr>
       <tr><td><b>集换式 TCG</b></td><td>官方套牌约 550 日元（日版）；单卡由二手成交决定，普通卡与顶级卡差距可达千倍以上</td><td>eBay/TCGplayer 单卡成交；简中在集换社、千岛</td><td>需学规则才能对战；只收不玩也可以</td></tr>
       <tr><td><b>球星卡</b></td><td>从几十元到百万美元级（乔丹/科比双 Logoman 2025-08 拍出 $12.932M）</td><td>拍卖行＋eBay 体育卡类目</td><td>要懂发行商、年代、平行卡体系</td></tr>
       <tr><td><b>国产收藏卡</b></td><td>1–99 元/包（卡游建议零售价）；闲鱼 7 日成交均价约 76 元（小马宝莉，2024-12 口径）</td><td>千岛、集换社、闲鱼、直播间</td><td>门槛最低，但炒作波动大</td></tr>
       <tr><td><b>影视文创 IP 卡</b></td><td>跟随上映档期剧烈波动；普通款常在热度退潮后回落至零售价附近</td><td>档期内直播间与二手平台</td><td>门槛最低，风险最高</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>2024 年中国集换式卡牌市场集中度（按商品交易总额，灼识咨询，转引自卡游招股书·国信证券整理）：</p>
     <div class="hbar-row"><span>卡游</span><div class="hbar-track"><div class="hbar-fill" style="width:71.1%"></div></div><span class="hbar-val">71.1%</span></div>
     <div class="hbar-row"><span>公司E（2019年成立）</span><div class="hbar-track"><div class="hbar-fill" style="width:4.7%"></div></div><span class="hbar-val">4.7%</span></div>
@@ -565,13 +640,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛒</span><h3>中外平台对照与品类选择框架</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：小卖家与副业者</span></div></div>
     <p>平台费率直接决定你倒卡的毛利空间。以下全部取自平台官方页面（检索日期 2026-11-22）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>费率口径（官方）</th><th>适合品类</th><th>特点</th></tr>
       <tr><td><b>eBay</b></td><td>卡牌类目成交费 13.25%（≤$7,500 部分）＋2.35%（超出部分）＋每单 $0.30（订单≤$10）/ $0.40；每月前 250 条免费刊登，其后 $0.35/条</td><td>球星卡、海外 TCG</td><td>买家覆盖最广，Sold 记录可查</td></tr>
       <tr><td><b>TCGplayer</b></td><td>普通卖家佣金 10.75%＋支付处理费 2.5%＋$0.30（Pro/Direct 账户另有 8.95%–9.25% 档）</td><td>宝可梦/万智牌/游戏王</td><td>市价（Market Price）行业引用最多</td></tr>
       <tr><td><b>千岛／集换社</b></td><td>平台展示成交数据与排名；交易以卡牌拍卖、供需撮合为主（具体费率以平台内规则为准）</td><td>国产卡、简中 TCG</td><td>国内价格发现主阵地</td></tr>
       <tr><td><b>闲鱼</b></td><td>个人二手交易为主，平台不设统一成交佣金（活动期规则以官方公告为准）</td><td>全部品类零散单</td><td>流动性大、争议也多，走平台担保交易</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>算一笔小卖家的账。TCGplayer 官方「费用计算示例」页给过一个真实算例：一张价值 $65.31、运费 $0.99 的订单（含税共 $70.94），普通市场卖家要付商品佣金 $7.02＋运费佣金 $0.11＋支付处理费 $2.07，合计 $9.20——约占售价 14%。在 eBay 上卖同类卡牌还要加上 13.25% 的成交费。所以<strong>任何「倒卡赚差价」的计划，先把平台费＋运费＋包材＋退款损耗加起来，再决定要不要做</strong>；这本手册的卖卡实务章节会沿用这张算账模板。</p>
     <p>品类选择的匹配框架，按三个问题排序：<strong>① 预算</strong>——每月可投入的钱决定品类：300 元以下先玩国产卡或官方套牌；300–3000 元可以开始碰 TCG 单卡；更高预算再考虑评级卡与球星卡。<strong>② 时间</strong>——每周能花几小时：只想周末拆两包，选国产卡；愿意学对战规则、追赛事环境，选 TCG；能读拍卖图录、查发行年代，再碰球星卡。<strong>③ 兴趣</strong>——只买你真心喜欢的 IP。兴趣是唯一的「持有收益」，市场下跌时它不会归零。三个问题若互相冲突（比如预算高但时间少），优先按「兴趣」定品类、按「预算」定单价——宁可少买几张真喜欢的，也不要囤一堆说不出喜欢理由的卡。</p>
     <blockquote class="xq">💬 <span class="who">数据旁注：</span>小红书话题「#小马宝莉」浏览量达 107.5 亿次（证券时报转引，2025-04），是国产卡社交热度的量级参照——热度可以量化，但热度不是价值。</blockquote>
@@ -606,14 +681,14 @@
       <li><b>版本与错版</b>：首刷、预组限定、活动赠品、印刷错版，都是「同一张卡的不同身份」。错版卡的价值来自官方错误 + 数量稀少，但新手很难辨别真伪错版——遇到「错版溢价」先当风险处理，别当机会。</li>
       <li><b>流通盘深度</b>：同样稀有的两张卡，在市流通 10 张和 1,000 张，成交速度完全不同。评级公司自己的数据就能说明问题：据 CGC 母公司 CEO 向 The Athletic 举例（经 Sportscard Monthly 报道），2018 Bowman Chrome 大谷翔平新秀卡 CGC 10 自当年 10 月起仅成交 2 笔（$1,320 与 $2,000），而同期 PSA 10 成交了 160 笔、$3,000 起价、最高 $7,625——流通盘深度加上分数品牌的认可度，共同决定价格天花板。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>变量</th><th>查什么</th><th>一手数据源</th></tr>
       <tr><td>稀缺度</td><td>各分数存量（POP）</td><td>PSA Population Report（每日更新、公开可查）</td></tr>
       <tr><td>品相</td><td>评级分与子评分</td><td>评级公司标签 / POP 报告分布</td></tr>
       <tr><td>IP 热度</td><td>发行方财报、话题量级</td><td>公司公告（如泡泡玛特季度业务公告）</td></tr>
       <tr><td>版本错版</td><td>系列编号与印刷标记</td><td>官方卡表与卡图库</td></tr>
       <tr><td>流通盘</td><td>近期成交笔数</td><td>eBay Sold、TCGplayer 成交市价</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>PSA POP 报告页面自述为「PSA 评级过的所有卡片、票、卡包、硬币和徽章的记录」，数据每日更新，可按卡组或球员检索每个分数的确切数量——这是新手最容易上手的免费稀缺度工具。</blockquote>
   </div>
 
@@ -742,7 +817,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">💵</span><h3>费用结构与周期：分档价格表的公开口径</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：小卖家与送评者</span></div></div>
     <p>以下数字全部抄自各家官方页面（检索日期 2026-11-22）。注意三件事：价格会随产能调整；「最高价值」是<b>申报价值上限</b>，超出会加价（PSA 称 upcharge）；周期全部只是估算。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>机构（口径）</th><th>档位</th><th>单张费用</th><th>申报价值上限</th><th>预估周期</th></tr>
       <tr><td rowspan="5"><b>PSA</b><br>（美国直送，2026-02 官方调价）</td><td>Value Bulk</td><td>$24.99</td><td>低值散卡</td><td>较长（会变动）</td></tr>
       <tr><td>Value</td><td>$32.99</td><td>以官方送评页为准</td><td>以官方送评页为准</td></tr>
@@ -759,7 +834,7 @@
       <tr><td>Standard / Express / WalkThrough</td><td>¥275 / ¥450 / ¥1,300</td><td>¥22,000 / ¥72,500 / 不限</td><td>10 / 8 / 5 个工作日</td></tr>
       <tr><td rowspan="2"><b>国内本土机构</b><br>（保粹 BCTC / CGA 官方收费页）</td><td>国产卡普评</td><td>¥8–36/张（机构不同）</td><td>按卡值分档另计</td><td>15–20 个工作日</td></tr>
       <tr><td>竞技卡普评 / 球星卡</td><td>¥30–60 / ¥98</td><td>同上</td><td>15 个工作日（球星卡）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>选档的三条经验（只谈成本，不谈回报）：<b>第一</b>，申报价值要诚实——CGC 明确写着，若判定实际公允价值高于申报值将升级档位并由送评人补差价；<b>第二</b>，把来回运费和保价算进成本，散卡评级「费用>卡价」很常见；<b>第三</b>，国内送评走 CGC 上海官方提交中心或本土机构，省去跨境物流，但分数的市场认可度因品类而异，送评前先去二手平台看该品类买家认什么标。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>Beckett 官网价格页特别声明「无会员费即可获得最低价、不按卡值加价」——这是它与 PSA「按价值分档」模式的直接差异，也是很多人选 BGS 评中低值卡的原因。</blockquote>
   </div>
@@ -855,14 +930,14 @@
       <li><b>第二十一条（反赌博）：</b>"盲盒经营者不得以盲盒名义从事或者变相从事赌博活动。"</li>
     </ul>
     <p>条文之外，执法与消费提示已经在跟进：2026 年 9 月 11 日，市场监管总局公布六起盲盒经营违法典型案例，其中江苏淮安某公司因宣称"89 元抽手机、100% 必中"构成虚假广告，被罚款 20 万元；中消协 2026 年 3 月 9 日发布盲盒消费提示——"全国消协智慧 315"平台 2025 年受理的盲盒投诉中，消费者平均涉诉金额高达 <b>4427 元</b>，单起最高达 <b>30 万元</b>，并点名盲盒消费的"投资化"倾向与"内部渠道价""必中""超高概率"话术；2026 年 5 月 21 日的"六一"提示则专门提醒家长警惕盲盒卡牌"概率陷阱"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>条款</th><th>条文要求（口径）</th><th>对买卡家庭与小卖家意味着什么</th></tr>
       <tr><td>第二十三条</td><td>不向未满 8 周岁销售；8 周岁以上须监护人同意</td><td>孩子独自买卡被拒有法规依据；卖家应主动询问并留痕</td></tr>
       <tr><td>第九条</td><td>抽取概率、限量投放数量须购买前公示</td><td>看不到概率公示的"抽卡机"可以直接不玩</td></tr>
       <tr><td>第九条</td><td>禁止后台操纵抽取结果、随意调概率、设空盒</td><td>"整箱好卡集中在最后几盒"类操作有违规范口径</td></tr>
       <tr><td>第十条</td><td>概率设定记录留存不少于 3 年</td><td>争议时可要求商家提供概率依据</td></tr>
       <tr><td>第二十一条</td><td>不得变相从事赌博活动</td><td>押注式"福袋""爆头"玩法属高风险区，见本章第三卡</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>"盲盒消费不能'盲规则'……拒绝为概率买单、为攀比透支，让盲盒消费回归娱乐本质。"——中国消费者协会盲盒消费提示（央视网 2026-03-09 转发）。中消协同一条提示里还有一句更直白的：切勿抱持"再试一次或许就能回本"的赌博心态。</blockquote>
   </div>
 
@@ -895,7 +970,7 @@
     <p><b>TCGPlayer（卡牌成交均值）：</b>官方帮助文章明确：Market Price 基于近期<b>真实成交</b>、取多笔成交平均、剔除离群值，不含运费，与"当前挂牌价"是两回事——挂牌是卖家的期望，成交才是市场。</p>
     <p><b>Card Ladder（全市场指数）：</b>官网称收录 1 亿+ 笔历史成交、覆盖 2000 年至今所有公开成交，数据来自 eBay、Goldin、Heritage、Fanatics 等平台，研究团队每日人工复核；提供 Card Ladder 指数与 CL Value 估值。2021 年 12 月 2 日被 PSA 母公司 Collectors Universe 收购（官方新闻稿）；Pro 订阅自 2025 年 2 月起为 20 美元/月（第三方评测口径），免费档可看指数与前一日成交。</p>
     <p><b>国内侧：</b>千岛——闪购集中竞价、App 称"实时最低价"，行情页显示"近三天成交均价"；媒体报道确认剧烈波动时标价有滞后性。闲鱼——C2C 为主、群众基础最大，验货宝由第三方机构鉴别、覆盖品类有限，卡牌专类未见公开规则页（以 App 内规则中心为准）。WatchCount——第三方 eBay 已售查询，可作为 130point 的交叉备胎。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>数据类型</th><th>费用</th><th>强项</th><th>局限</th></tr>
       <tr><td>eBay Sold</td><td>真实成交价</td><td>免费</td><td>国际大盘的成交基准</td><td>议价成交价不直显；约 90 天窗口</td></tr>
       <tr><td>130point</td><td>eBay 已售聚合</td><td>免费</td><td>议价成交价、免账号</td><td>官网有反爬；聚合可能延迟</td></tr>
@@ -904,7 +979,7 @@
       <tr><td>Card Ladder</td><td>全市场成交+指数</td><td>免费档；Pro 20 美元/月</td><td>回溯 2000 年、人工复核</td><td>CL Value 是模型推算，不是新成交</td></tr>
       <tr><td>千岛</td><td>国内成交与在售</td><td>免费</td><td>国产卡牌流动性最好的行情页之一</td><td>近三天均价有滞后；福袋类玩法有争议</td></tr>
       <tr><td>闲鱼</td><td>C2C 挂牌为主</td><td>免费</td><td>覆盖面大、便于找卡</td><td>价格口径混乱；验货宝卡牌类目公开规则缺位</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>"Instead of relying on currently listed prices, Market Price uses the value at which a product has recently been selling."（TCGplayer 官方帮助文章：不依赖当前挂牌价，Market Price 用的是近期真实成交价。）这句话值得贴在所有查价动作的开头。</blockquote>
   </div>
 
@@ -995,7 +1070,7 @@
       <li><b>⑥ 老鼠会式炒作群：</b>识别信号是"承诺稳赚回收、拉人头返利"。中消协盲盒提示直指部分商家"营造买盲盒能赚钱的假象"诱导投机；千岛创始人对晚点 LatePost 承认专业玩家整体收益率"必然是亏的"——把"稳赚"写在门口的组织，你就是它们的货。</li>
       <li><b>⑦ 盲盒名义引流私下转账：</b>识别信号是"跳过平台加微信"。总局典型案例：湖北武穴某经营部以手机盲盒为名引流，诱导 9 名消费者私聊转账后拉黑失联，共计损失 11932 元。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>骗局类型</th><th>一眼可见的识别信号</th><th>公开口径来源</th></tr>
       <tr><td>假卡</td><td>整张透光、远低于零售价、跳蚤市场高发</td><td>Pokémon 官方支持页；徐汇法院判决（上海法治报）</td></tr>
       <tr><td>改卡</td><td>口头保证品相、拒绝送评级</td><td>PSA 新闻稿（改卡检测技术）</td></tr>
@@ -1004,7 +1079,7 @@
       <tr><td>虚高成交/刷单</td><td>离奇高价无佐证、"必中""超高概率"</td><td>总局典型案例（罚 20 万元）；中消协提示</td></tr>
       <tr><td>老鼠会式炒作群</td><td>承诺稳赚回收、拉人头返利</td><td>中消协"投资化"警示；晚点采访口径</td></tr>
       <tr><td>引流私下转账</td><td>跳过平台加微信、收款拉黑</td><td>总局典型案例（9 人损失 11932 元）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart">
       <h4>公开判例里的涉案金额（万元）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="三起公开判例涉案金额柱状图：64.8万、71万、96万">
@@ -1131,14 +1206,14 @@
       </svg>
       <div class="cap">图注：渠道风险为本书基于公开报道与官方口径的定性归纳，非统计数据 · 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>价格口径</th><th>主要风险</th><th>建议动作</th></tr>
       <tr><td>官方渠道（品牌官网/旗舰店/卡游中心等）</td><td>源头零售体系</td><td>热门系列常态缺货、热门款二手溢价</td><td>从官网进旗舰店与门店信息；截至 2024 年末卡游有 351 个卡游中心、32 家直营旗舰店、13 家线上自营店（招股书口径）</td></tr>
       <tr><td>电商平台</td><td>旗舰店同官方；第三方店铺自行定价</td><td>公开判例显示售假集中在第三方网店（黄浦案淘宝店销售 64.8 万余元、徐汇案网店销售 71 万余元，均获刑）</td><td>认准官方旗舰店，看店铺资质与成交评价，收货按本章初筛清单过一遍</td></tr>
       <tr><td>线下卡店/展会</td><td>通常高于电商，换来当面验卡</td><td>个别摊位与个人卖家资质不一</td><td>当场验卡、保留凭证；上海等地已有卡牌展常态化举办（如 2026 年 8 月 MOJO FEST 趣藏嘉年华，现场有评级服务等业内企业参与）</td></tr>
       <tr><td>二手平台（千岛/闲鱼等）</td><td>市场实时竞价；千岛闪购另有约成交价 2% 服务费 + 0.6% 手续费（晚点报道口径）</td><td>个人闲置交易纠纷平台"无法强制"（千岛 2025-10 回应口径）；福袋类玩法有争议</td><td>优先走平台担保与验货通道，全程录屏，不留平台外转账记录</td></tr>
       <tr><td>海外直邮（eBay/TCGPlayer 等）</td><td>联动国际行情，需自行换算</td><td>汇率波动、国际运费与关税、售后与真伪纠纷跨境处理成本高</td><td>小额试单、留存全部凭证；本书不给任何汇率与价格预测</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>本书只覆盖新手第一笔的决策；更完整的渠道全景见第 15 章。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>"if the price of a pack seems too good to be true, it probably is."（Pokémon 官方支持页：如果一包卡的价格好到不真实，它多半不真实。）官方还提到，他们收到假卡举报最多的来源是跳蚤市场——便宜得反常的地方，就是坑最深的地方。</blockquote>
   </div>
@@ -1214,14 +1289,14 @@
       </svg>
       <div class="cap">图注：BGS 各档数字来自第三方整理的 BGS 居中度对照表（BinderAI，2026 年抓取）；PSA 10 来自 PSA 官方评级标准页。口径为「正面较松一轴允许的最大留白占比」。检索日期 2026-11-22。</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>评级</th><th>正面居中度</th><th>背面居中度</th><th>口径来源</th></tr>
       <tr><td>BGS 10 Pristine</td><td>50/50 或更好</td><td>55/45 或更好</td><td>第三方整理（BinderAI）</td></tr>
       <tr><td>BGS 9.5 Gem Mint</td><td>一轴 50/50，另一轴不低于 55/45</td><td>60/40 或更好</td><td>第三方整理（BinderAI）</td></tr>
       <tr><td>BGS 9 Mint</td><td>55/45 或更好</td><td>70/30 或更好</td><td>第三方整理（BinderAI）</td></tr>
       <tr><td>BGS 8 NM-MT</td><td>60/40 或更好</td><td>80/20 或更好</td><td>第三方整理（BinderAI）</td></tr>
       <tr><td>PSA 10 Gem Mint</td><td>约 55/45 以内</td><td>75/25 以内</td><td>PSA 官方评级标准页</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1324,7 +1399,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>费用与周期：算总账再决定</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：副业卖卡者</span></div></div>
     <p>总成本口径 = 评级费 + 寄送运费 + 运输保险 + 汇率与手续费 +（走代理时）代理费与国内往返运费。第三方指南给过一笔示例账：Standard 档 $59.99 加约 $15 运费，单卡总成本约 $75——这还没算你的时间成本。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>公司 · 档次</th><th>每张费用（美元）</th><th>申报价值上限</th><th>预计周期</th><th>口径来源</th></tr>
       <tr><td>PSA Value</td><td>$39.99</td><td>$500</td><td>90–100 个工作日</td><td>PSA 官方页</td></tr>
       <tr><td>PSA Standard</td><td>$59.99</td><td>$1,000</td><td>70–80 个工作日</td><td>PSA 官方页</td></tr>
@@ -1334,7 +1409,7 @@
       <tr><td>CGC Economy</td><td>$20</td><td>$1,000</td><td>约 90 个工作日</td><td>CGC 官方页</td></tr>
       <tr><td>CGC Standard</td><td>$55</td><td>$3,000</td><td>约 10 个工作日</td><td>CGC 官方页</td></tr>
       <tr><td>CGC Express</td><td>$100</td><td>$10,000</td><td>约 5 个工作日</td><td>CGC 官方页</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>值不值得送评：一个测算框架（非预测、非承诺）。</b>动手前算这道题：预估净增益 =（评后预期成交价 − 评前价值）× 达到目标等级的概率 − 总成本 − 平台成交费率。第三方指南的经验口径是「评级费用低于卡未评级价值的 10% 时几乎总值得送评」；公开统计口径下 PSA 10 只占提交量约 8.88%、BGS 9.5 约 12–18%——把「评出满级」当作唯一剧本，是新手最常见的算错方式。</p>
     <p><b>送评前后价格变化的公开数据口径与例外：</b>公开可比对的口径有三层——第三方整理的评级溢价区间（PSA 8 约 +10–20%、PSA 9 约 +20–40%、PSA 10 约 +50–200%，稀有度越高区间越宽）；标志性卡的 BGS Black Label 相对 PSA 10 的 2–10 倍；普通现代卡的 1.5–3 倍（均转引自评级对比指南与 Black Label 解析，2026-11-22 抓取）。例外情况同样要记住：评出的等级低于预期时，评级卡可能卖不过原本的高品相裸卡；同款同等级的成交价随平台、时间与买卖双方构成波动，任何「保涨」的说法都不可信。本手册不预测任何价格走势，以上区间只作算账时的参考口径。</p>
     <ul>
@@ -1355,12 +1430,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>三种收藏策略：目标与代价</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：刚入坑的收藏者</span></div></div>
     <p>常见的三条路线各有利弊：<b>单 IP 深耕</b>把预算集中在一个IP（如宝可梦、海贼王、球星卡），乐趣来自知识壁垒——你比市场更懂这个系列的版式、活动卡与历史发行背景，代价是行情波动时整个组合同涨同跌；<b>多品类对冲</b>把仓位摊到不同品类（TCG、球星卡、影视卡），波动更平缓，代价是精力被摊薄、每条线都浅；<b>系列完整性收藏</b>以集齐一套为目标，目标清晰、成就感强，但套内普卡散卡的出手速度通常远慢于热门单卡，要有长期持有 packs 心理准备。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>策略</th><th>核心目标</th><th>主要代价</th><th>流动性特征</th><th>适合谁</th></tr>
       <tr><td>单 IP 深耕</td><td>知识壁垒 + 收藏纵深</td><td>品类集中、波动同向</td><td>热门单卡快、冷门慢</td><td>时间多、爱研究的人</td></tr>
       <tr><td>多品类对冲</td><td>分散兴趣与波动</td><td>精力摊薄、样样浅</td><td>整体更稳、节奏不一</td><td>预算分散的副业者</td></tr>
       <tr><td>系列完整性</td><td>集齐一套的成就感</td><td>普卡散卡出手慢</td><td>单卡弱、整卡批量偶尔成交</td><td>目标型收藏者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>三条路线的起步做法：</b>单 IP 深耕，先把该 IP 的发行目录、版式差异和活动卡脉络整理成自己的「体系笔记」，每次买入前问一句「这卡在我的体系里缺不缺」；多品类对冲，从两三个品类起步就够，每个品类各留一份日志，别一上来铺满；系列完整性收藏，先集「便宜的骨架」（普卡与常见度高的散卡），高价单卡放最后补，避免一开局就被一张单卡锁死预算。</p>
     <p>拆卡（盲盒式抽卡）也是组合的常见来源，但请记住监管口径：市场监管总局《盲盒经营行为规范指引（试行）》（国市监稽发〔2023〕39号，2023 年 6 月 8 日印发）第二十三条规定不得向未满 8 周岁未成年人销售盲盒，向 8 周岁以上未成年人销售须取得监护人同意；第九条要求显著公示抽取概率、不得后台操纵、不得设空盒。孩子买卡，家长用家庭预算规则管住总量，比追概率更有效。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>「鼓励盲盒经营者自觉承诺不囤货、不炒作、不直接进入二级市场，并通过设定抽取时间、抽取金额和抽取次数上限等保底机制引导理性消费。」——《盲盒经营行为规范指引（试行）》第十一条（市场监管总局官网，2026-11-22 抓取）。</blockquote>
@@ -1424,13 +1499,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛡️</span><h3>保管分层与环境口径</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>保管体系分四层，越往上越适合高价值卡：<b>卡册</b>负责浏览与整理，适合普卡与散卡，缺点是翻页摩擦伤角；<b>卡砖（toploader）加卡夹</b>是单卡防护的基本盘，注意粗卡要用加厚款；<b>卡盒</b>负责批量收纳，塞满但别挤压；<b>密封箱加干燥剂</b>是防潮的最后一层，让环境波动被箱体吸收。已评级卡（slab）同样要避光防摔，壳不能防湿气。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>主要用途</th><th>防护重点</th><th>短板</th></tr>
       <tr><td>卡册</td><td>浏览、整理普卡</td><td>远离阳光直晒</td><td>翻页摩擦、内页老化</td></tr>
       <tr><td>卡砖 + 卡夹</td><td>单卡防护</td><td>配合卡袋防划</td><td>不防潮、粗卡装不进</td></tr>
       <tr><td>卡盒</td><td>批量收纳</td><td>直立放置、塞紧防晃</td><td>取用时要整盒倒腾</td></tr>
       <tr><td>密封箱 + 干燥剂</td><td>防潮防尘</td><td>定期更换干燥剂</td><td>成本略高、占用空间</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>环境口径（数值全部注来源）：</b>加拿大保护研究所（CCI）的综合设定值是相对湿度 <b>50%，允许 ±5% 波动</b>；「潮湿」的实际界线是 <b>75% RH</b>——约 25°C、相对湿度 80% 时约 10 天即可见霉；把湿度<b>稳定控制在 55% 以下可阻止霉生长</b>。偏干同样有害：不控湿的冬季室内可低至约 5% RH，纸料发脆开裂。光照方面，敏感纸质材料的传统照度上限是 <b>50 lux</b>，紫外线旧规上限 75 µW/lm，但 CCI 特别提醒：UV 通常只占褪色的一小部分，<b>减少曝光总量才有效</b>，日光约 30,000 lux 且直射可让表面升温至 40°C——别把卡摆窗台。</p>
     <div class="chart">
       <h4>相对湿度安全区示意（0–100% RH）</h4>
@@ -1550,7 +1625,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛡️</span><h3>监管要求下的商家义务清单</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：家长对照使用</span></div></div>
     <p>《盲盒经营行为规范指引（试行）》共二十九条，与家长最相关的义务列在下表。投诉时直接引用条款，比笼统说「孩子被骗」有效得多：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>商家义务</th><th>依据</th><th>家长可以核对什么</th></tr>
       <tr><td><b>不得向未满 8 周岁未成年人销售盲盒</b></td><td>指引第 23 条</td><td>店员是否过问年龄，小程序是否做身份核验</td></tr>
       <tr><td><b>向 8 周岁及以上未成年人销售，须依法确认取得监护人同意</b></td><td>指引第 23 条</td><td>有无监护人同意流程，还是「扫码就买」</td></tr>
@@ -1558,7 +1633,7 @@
       <tr><td><b>不得后台操纵抽取结果、随意调整概率、设置空盒</b></td><td>指引第 9 条</td><td>投诉时引用此条，要求平台介入核查</td></tr>
       <tr><td><b>保留抽取概率设定，记录留存一般不少于 3 年</b></td><td>指引第 10 条</td><td>争议时可要求商家或平台调取抽取记录</td></tr>
       <tr><td><b>采取有效措施防止未成年人沉迷盲盒消费</b></td><td>指引第 23 条</td><td>青少年模式、消费限额提示是否存在</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>未成年人买盲盒的合规判断与维权流程</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="依据盲盒指引与民法典的未成年人购卡合规判断与维权流程图">
         <defs><marker id="arw13" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#9aa1ae"/></marker></defs>
@@ -1666,7 +1741,7 @@
       </svg>
       <div class="cap">图注：分层为本书整理的方法论框架，非统计数据 · 各层示例均见本章正文 · 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>强项</th><th>注意点</th></tr>
       <tr><td><b>千岛</b></td><td>社区+担保交易+鉴别一体</td><td>部分品类走寄售，留意仓储规则（第 15 章）</td></tr>
       <tr><td><b>小红书</b></td><td>晒卡与避坑帖密集</td><td>带货内容多，先查发帖人是否在卖</td></tr>
@@ -1676,7 +1751,7 @@
       <tr><td><b>X（Twitter）</b></td><td>官方公告流转最快</td><td>中文圈发言情绪化</td></tr>
       <tr><td><b>Discord</b></td><td>细分主题深度讨论</td><td>私下交易风险高</td></tr>
       <tr><td><b>YouTube</b></td><td>开箱与收藏内容、卡展 vlog</td><td>只剪高光，勿当收益预期</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1760,7 +1835,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>渠道横评总表：费率、门槛、回款</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：对照使用</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>费率口径（2026-11-22 检索）</th><th>门槛与资质</th><th>回款与售后要点</th><th>适合</th></tr>
       <tr><td><b>闲鱼 · 个人</b></td><td>0.6%，单笔封顶 60 元；高频高额（月超10件且超1万）超出部分 1%</td><td>实名认证即可</td><td>买家确认后到账（以平台规则为准）；鱼小铺规则口径下退款不退已扣服务费</td><td>零散出手、新人起步</td></tr>
       <tr><td><b>闲鱼 · 鱼小铺</b></td><td>1.6%，无封顶，基数含运费与平台补贴</td><td>开通鱼小铺工具</td><td>同上；退款不退费已写入规则</td><td>稳定出卡的半专业卖家</td></tr>
@@ -1771,7 +1846,7 @@
       <tr><td><b>eBay</b></td><td>卡类 13.25%（≤$7,500 部分）+ 每单 $0.30/$0.40</td><td>注册免费；境外收款账户</td><td>结账周期按账户设置；纠纷走平台流程</td><td>评级卡、海外买家</td></tr>
       <tr><td><b>TCGplayer</b></td><td>10.75%（封顶 $75/件）+ 交易费 2.5%+$0.30</td><td>注册免费；国际单另有费率</td><td>平台放款；订单含税计费</td><td>万智牌/宝可梦单卡</td></tr>
       <tr><td><b>Whatnot</b></td><td>佣金 8% 起（量大低至 3%）+ 支付处理费 2.9%+$0.30</td><td>官网申请卖家资格，具体条件以官方审核为准</td><td>拍卖成交后按平台结算</td><td>直播卖卡</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>诚实声明：<b>各渠道「纠纷率」没有统一公开统计</b>（本书检索未见任何平台公布该口径），不要相信任何「某平台纠纷率百分之几」的转述。可行的替代做法：全程走平台担保交易、留全聊天与发货凭证、贵重卡选择保价物流——纠纷率的下限是自己挣出来的。</p>
   </div>
 
@@ -1808,13 +1883,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📝</span><h3>品相描述：术语准确、瑕疵前置</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：开始卖卡者</span></div></div>
     <p>描述的原则是「<b>术语准确、不夸大、瑕疵前置</b>」。卡圈通用的品相分级（TCGplayer 条件指南口径，中文说明为本书整理）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>术语</th><th>外观特征</th><th>描述写法示例</th></tr>
       <tr><td><b>NM（Near Mint，近新）</b></td><td>无明显磨损，一臂距离外看不出瑕疵，可有极小白点</td><td>「近新，边缘一处极小白点（图3）」</td></tr>
       <tr><td><b>LP（Lightly Played，轻玩）</b></td><td>边缘少量白点、浅划，近看才见</td><td>「轻玩：两处边缘白点、卡面一道浅划（图3/4）」</td></tr>
       <tr><td><b>MP（Moderately Played，中玩）</b></td><td>白边较广、划痕明显，卡面完整无结构损伤</td><td>「中玩：三边白边，卡面两道浅划，无折痕」</td></tr>
       <tr><td><b>HP / DMG（重玩/受损）</b></td><td>折痕、水渍、起皮、重划等结构性损伤</td><td>「折痕一道，斜对光可见（图4），价格按受损卡定」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三条写作纪律：<b>第一句就说最大的问题</b>（不要藏在第五张图里）；<b>白边明显的卡不要写「近新」</b>（ downgrade 一次换来的是退货与差评）；<b>每处文字描述的瑕疵都要有对应特写图</b>。对自己拿不准的卡，写「自评状态 NM，供参考」比硬给等级更安全。</p>
     <blockquote class="xq">💬 <span class="who">官方标准：</span>PSA 对最高分的定义原文是「A PSA Gem Mint 10 card is a virtually perfect card」，要求「four perfectly sharp corners, sharp focus and full original gloss」，正面中心化不超过约 55/45、背面不超过约 75/25。——PSA 官方评级标准页（2026-11-22 检索）。写「适合送评」时心里装着这个标准，就不会乱许诺；评级流程细节见第 10 章。</blockquote>
   </div>
@@ -1952,12 +2027,12 @@
     <p><b>未成年人保护是第一红线。</b>市场监管总局 2023 年 6 月印发的《盲盒经营行为规范指引（试行）》明确：不得向未满 8 周岁的未成年人销售盲盒；向 8 周岁及以上未成年人销售，应当依法确认已取得监护人同意。卡牌盲盒的随机性使其在监管口径上与盲盒高度相似，直播间同样适用。你不要针对未成年人做任何营销，这也贯穿本书所有章节。</p>
     <p><b>赌博式玩法是第二红线。</b>法律分析（竞天公诚律所专栏，2026-03）把常见玩法分了类：卡密玩法（拆中预设卡号即得奖励）、组队玩法、PK 玩法、自制盲盒（拆开原盒重新封装再卖）。其中卡密类最危险；盈科律所律师在接受法治日报采访时提出的判断标准是"资金闭环"——一旦形成"充值投注—概率玩法—资金反向兑换"的链条，就可能涉嫌赌博。而主播承诺"保底必出""倍率返还"，则突破了正常营销范畴。有媒体报道平台已将"加菜""实物奖励"等认定为以小博大的涉赌行为并清退违规店铺与达人（媒体报道口径，检索 2026-11-22）。</p>
     <p><b>诚实披露是第三条线。</b>故意隐瞒中奖概率、后台操控拆卡结果，侵犯消费者知情权与公平交易权；虚拟奖励可兑换货币的玩法还可能触碰代币发行融资的监管红线。给普通卖家的操作建议只有一句话：概率能公示就公示，玩法越简单越安全，奖励不要能用钱换回去。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>入驻主体口径</th><th>类目与资质要点（检索 2026-11-22）</th></tr>
       <tr><td><b>抖音电商</b></td><td>企业 / 个体工商户 / 个人均可申请</td><td>类目须与营业执照经营范围一致；多数类目保证金 500 元起，0 元试运行后按 200 单或 1 万元门槛补缴；收藏卡牌多为定向招商</td></tr>
       <tr><td><b>微信视频号</b></td><td>依托微信小店体系</td><td>卡牌类目公开细则暂未查到，以微信小店后台实际可选项为准</td></tr>
       <tr><td><b>B 站</b></td><td>内容社区+电商带货</td><td>卡牌类目公开细则暂未查到，以官方后台与招商公告为准</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">专家观点：</span>上海政法学院讲师周陈认为，拆卡与赌博的本质区别在于"是否以营利为目的建立资金输赢机制"，拆卡价值通过二级市场交易形成，不应简单认定为法律意义上的赌博——但主播若以诱导充值突破营销范畴，性质就变了（法治日报，2025-09）。</blockquote>
   </div>
 
@@ -1991,13 +2066,13 @@
     <p><b>路径三：评级代理。</b>替人送评赚服务费，核心能力是卡况预判、申报价值填写与物流打包。看官方定价：PSA 于 2026 年 2 月 10 日起调整价格，Value Bulk 档 $24.99/张（原 $21.99，该档已与 TCG Bulk 合并为面向 Collectors Club 会员、全卡类通用）、Value $32.99、Value Plus $49.99、Value Max $64.99、Regular $79.99，其中三档时效延长至 45/35/25 个工作日（PSA 官方公告，检索 2026-11-22）。评级费只是明面成本，代理的利润藏在"少出废分"里——送评前预判能过几分的准确率，才是这门生意的技术含量。</p>
     <p><b>路径四：跨境代购。</b>利用版本发行差异与汇率波动做两地价差，细节在第 19 章展开。共同前提只有一句：先把汇率、国际运费、破损风险算进成本，再谈利润。</p>
     <p><b>四条路怎么选第一条？</b>从你已有的资源出发，而不是从别人的成果出发：手里有店铺人脉的，先谈卡店寄售；自己懂卡况、会打包的，评级代理上手最快；有海外同学朋友的，跨境代购省去信息差；四样都不占的，从批量收售的小单练起——先给自己定"首月只进三张卡"的额度，把选卡、验卡、出货的完整流程跑顺再加量。副业者的常见起点错误，是第一天就把全部积蓄变成一箱卡。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>赚的是什么钱</th><th>主要成本</th><th>主要风险</th></tr>
       <tr><td><b>批量收售</b></td><td>急售折价与零售价之差</td><td>进货资金、筛选时间、物流包装</td><td>压货砸手里、收贵了</td></tr>
       <tr><td><b>卡店合作</b></td><td>供货差价（扣分成）</td><td>货源组织、与店对接时间</td><td>结算周期拖长、责任不清</td></tr>
       <tr><td><b>评级代理</b></td><td>服务费+废分率控制</td><td>官方评级费、往返物流、打包耗材</td><td>分数不符预期、寄丢寄损</td></tr>
       <tr><td><b>跨境代购</b></td><td>两地价差+汇率</td><td>国际运费、关税行邮税、收款手续费</td><td>海关查验、行情变动</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>PSA 在 2026 年 2 月的公告中提到，其目前每天评级的卡约 9 万张，而 2021 年约为 1.5 万张——评级需求的扩张速度，本身就是这轮卡牌热度的注脚（PSA 官网，2026-02-10）。</blockquote>
   </div>
 
@@ -2092,13 +2167,13 @@
     <div class="card-head"><span class="icon">📦</span><h3>eBay 卖卡流程、物流申报与收款</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：已能稳定发货的卖家</span></div></div>
     <p><b>Listing 怎么写。</b>英文关键词照实写：系列名、卡名、编号、稀有度、卡况（评级卡写清评级公司与分数+证书号）。实拍图正面、背面、边角特写各一张，比任何形容词都管用。定价参考 eBay 已成交记录（可按"已售出"筛选），给区间不给玄学。</p>
     <p><b>费用看官方表。</b>eBay 集换式卡牌（trading cards）成交费：非店铺卖家按买家支付总额的 13.25% 计收（单件 7,500 美元以内部分），超出部分 2.35%；另有每单固定费 0.30-0.40 美元；店铺订阅卖家为 2,500 美元以内 12.35%、超出部分 2.35%（eBay 官方卖家费用页，检索 2026-11-22）。注意费用基数是"买家支付总额"，含运费与销售税，报利润时别只按卡价算。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>eBay 档位</th><th>成交费率（单件计）</th><th>每单固定费</th></tr>
       <tr><td>非店铺 · 7,500 美元以内部分</td><td>13.25%</td><td>≤$10 的订单 $0.30；＞$10 的订单 $0.40</td></tr>
       <tr><td>非店铺 · 超出 7,500 美元部分</td><td>2.35%</td><td>同上</td></tr>
       <tr><td>店铺订阅 · 2,500 美元以内部分</td><td>12.35%</td><td>同上</td></tr>
       <tr><td>店铺订阅 · 超出 2,500 美元部分</td><td>2.35%</td><td>同上</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>物流与海关申报的边界。</b>从中国往境外寄卡基本不受进境限值约束，但反方向（海外买家寄给国内买家、海外代购回寄）必须清楚：海关总署公告 2024 年第 176 号（2024-11-29 发布、12 月 1 日施行）将个人寄自境外进境物品每次限值调整为 2,000 元人民币；应征税额 50 元（含）以下免征、单件不可分割物品超限经海关审核确属个人自用可照章缴税等规则出自配套的《进境物品关税、增值税、消费税征收办法》（税委会公告 2024 年第 11 号）口径。完税价格以实际购买价格为基础，海关认为必要时纳税义务人须提供真实交易凭证；收藏卡因市场溢价与评级差异，估价争议较多（锦天城律所 2024-11 分析口径）。媒体还报道过无锡海关对 11 万元卡牌盲盒未申报暂扣的案例——超出"合理自用"范围就该按货物报关。未如实申报可能面临暂扣、退运甚至处罚，这是跨境的红线。含贵金属成分的纪念卡按更严格的口径对待，具体税目与认定以海关现场口径为准（暂无针对收藏卡的公开专门税目细则）。</p>
     <p><b>汇率与收款。</b>eBay 通过平台内置收款（Managed Payments）结算，第三方钱包作补充：媒体报道对比口径下，PayPal 商业收款约 3.9%-4.4% 加固定费，Wise 按中间价换汇加低固定费，Payoneer/PingPong 类账户提现约 1% 封顶（检索 2026-11-22，以各官网实时费率为准）。两个实务习惯：收款账户用实名一致的主体开，提现留好水单；汇率给每一单单独记账，别用"大概汇率"算利润。</p>
     <p><b>日本中古市场的参与方式。</b>海外买家最常用代购服务（如 Buyee 官方介绍可代购 Mercari、Yahoo! 拍卖并集中打包国际直邮）；想把自己手里的卡卖给日本卡店，通常需要日本地址与身份，海外卖家多走"代买取"服务商（媒体报道的阶梯费率口径：10 万日元以内抽 10%，满 20 万抽 9%，满 50 万另议——以服务商实际公示为准）。日本卡店热门时期会暂停收购受理，别把"随时能卖给日本店"当成退出方案。</p>
@@ -2180,14 +2255,14 @@
     <p><b>面交有面交的规矩。</b>公开的玩家攻略口径一致：选人流量大、有监控的公共场所，银行大厅（有保安、能当场转账验款）、百货公司服务台旁、连锁快餐店明亮位置；白天交易、带一位陪同、卡不过闸机不离手。香港蓝田站的教训就一条：卡一旦递过闸机给陌生人"检查"，你就同时失去了卡和谈价的筹码。部分卡店明文禁止店内交易，先问再进门。当面验款再看卡、点清再离开，顺序不能反。</p>
     <p><b>高值卡寄递：保价与签收流程。</b>公开报道口径：顺丰保价费一般为申报价值的 0.5%（因品类而异），保价快件按实际价值损失赔付且需提供价值证明，未保价快件最高赔付 7 倍运费；京东保价费率为申报价值的 3% 口径（均以各快递公司现行规则为准，检索 2026-11-22）。两个关键认知：保价≠必然全额赔付，理赔时快递公司会核验实际价值，价值证明（成交记录、发票、评级证书）要提前备好；申报不实会被按未保价处理。签收流程建议固定成习惯：发货前全程录像装包、贴单拍照；收件人当面拆箱录像、称重对比；任何异常立刻停手拍照并联系快递员书面记录。</p>
     <p><b>纠纷发生后，靠证据链不靠嗓门。</b>平台规则口径：闲鱼纠纷处理规则明确"买卖双方应当自行对证据的真实性、完整性、准确性和及时性负责"，平台以普通大众认知判断证据并认定责任（平台规则，媒体报道转引口径）。要留的证据五件套：聊天记录（别删）、交易快照、发货打包视频、物流记录、开箱视频。小法庭/客服介入的结果不满意，还有阶梯：向平台提交新证据申请重新审理 → 12315 投诉 → 涉嫌犯罪的直接报警（如合同诈骗罪）→ 民事诉讼。证据链越完整，每往上一级越有力。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>费用口径（检索 2026-11-22）</th><th>保障逻辑</th><th>边界</th></tr>
       <tr><td><b>平台内担保交易</b></td><td>按平台类目费率（以平台页为准）</td><td>资金托管+申诉仲裁通道</td><td>私下绕过平台则全部失效</td></tr>
       <tr><td><b>持牌 escrow 服务</b></td><td>约 0.89%-3.25%（媒体报道口径，以官网为准）</td><td>买家验收后放款</td><td>防钓鱼网站，认官方域名</td></tr>
       <tr><td><b>卡牌中介/代售</b></td><td>以服务方公示为准（暂无统一公开口径）</td><td>居间验货验款</td><td>无资质个人中介风险高</td></tr>
       <tr><td><b>面交</b></td><td>无平台费</td><td>当面验卡验款</td><td>公共场合+陪同，不离视线</td></tr>
       <tr><td><b>直接转账/到付</b></td><td>无</td><td>无担保</td><td>风险最高，高值卡不建议</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">平台规则：</span>闲鱼纠纷处理规则要求买卖双方"自行对证据的真实性、完整性、准确性和及时性负责"——翻译成大白话：纠纷桌上只认你拿得出来的东西，不认你记得的事情（平台规则第七十一条口径，媒体报道转引，2024）。</blockquote>
   </div>
 
@@ -2235,12 +2310,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚠️</span><h3>送评代理：利润三块，风险三样</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：已跑通交易的卖家</span></div></div>
     <p>代理的利润来自三块：批量折扣与门市价的差价、多人拼团摊薄的运费、以及加固、保价、代拍开箱视频这类增值服务。但三样风险同样对称，接单前就该写进口头约定：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>风险</th><th>典型表现</th><th>接单前的防御动作</th></tr>
       <tr><td>丢件与损毁</td><td>跨境物流链路长、转运环节多，媒体报道过「跨境送评流转不畅或致藏品损毁」</td><td>收卡时逐张拍照录像留底；全程保价；与客户书面约定丢件赔偿上限</td></tr>
       <tr><td>周期延误</td><td>官方周期是估计值且可能变动；公开报道显示 2021 年 4 月 PSA 曾因积压暂停大部分评级服务</td><td>按最慢档预留资金（Value 档 90–100 个工作日，约四五个月）；不同时接超出现金流的订单</td></tr>
       <tr><td>纠纷与责任界定</td><td>卡在代理环节出问题后，评级公司与代理各说各话，买家两头找不到责任方</td><td>交接清单＋开箱视频；拒收超出自己赔付能力的高价卡；明确「谁对谁的什么时间负责」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一句话版本：<b>代理赚的是服务费，赔的可能是本金。</b>周期延误不只是慢——资金占用半年，行情一旦转冷，手里的在途卡就可能变成负资产。买卡时想退出流动性，接单时同样要想资金周期。</p>
     <p>接单顺序也有讲究：第一批客户最好是社群里认识超过一年的熟人，第一批卡必须是「丢了也赔得起」的中低价卡；跑通三五单、把交接视频和赔偿条款固化成流程之后，再谈扩量。评级周边生意的门槛从来不是钱，而是<b>把丑话说在前面的能力</b>——书面约定越冷冰冰，合作关系越热乎乎。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>做跨境代送的服务者提醒：个人收藏家初次跨境送评容易出现卡牌损毁、流转不畅等问题——物流和海外流转体系远比国内复杂（搜狐「拾贰刻度」专栏，检索 2026-11-22）。</blockquote>
@@ -2314,7 +2389,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚨</span><h3>泡沫的六个信号：看什么、去哪看、历史怎么对应</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：想看懂行情的观察者</span></div></div>
     <p>没有仪器能测出泡沫，但历史把症状留下了。下面六个信号每一个都对应可查的公开渠道，它们只提示「该冷静看看自己的仓位和心态了」，不预测任何价格：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>信号</th><th>观察渠道</th><th>历史对应（公开口径）</th></tr>
       <tr><td>① 成交量结构</td><td>大众基础款是否主导成交、稀有度是否被稀释</td><td>垃圾蜡时代整套印约 20 亿张；如今部分现代新秀卡的 PSA 10 已超 2 万张（老卡社区称之「junk slab era」）</td></tr>
       <tr><td>② 新玩家与总量激增</td><td>送评量、二手平台成交同比</td><td>集换社 2023 年成交超 3400 万张、同比 +145%（21经济网）；PSA 单月评级超百万张</td></tr>
@@ -2322,7 +2397,7 @@
       <tr><td>④ 回收广告密度</td><td>高价回收、上门回收、闪电变现广告的多寡</td><td>暂无公开统计，仅作观察指标：回收广告最密集时，往往是流动性最好的时候，也是接盘方最多的时候</td></tr>
       <tr><td>⑤ 评分溢价过高</td><td>同一张卡 PSA 10 与 9 分的成交价差</td><td>学术口径：PSA 10 对 8 分溢价约 339%（Krause, 2026）；SSRN 有专文研究宝可梦评级溢价与繁荣-衰退周期</td></tr>
       <tr><td>⑥ 供给端加印</td><td>厂商扩产、新系列密集发售的公告</td><td>垃圾蜡时代的直接教训：供给没有上限，稀缺就会消失——行业后来被迫用限量重建</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>六个信号里，①②⑤能查到数字，③④看氛围，⑥看公告。日常不必天天盯，每月给自己固定一个「十分钟体检」：翻一次评级公司的送评量与官方公告（产能扩张、暂停档位都是公开信息），翻一次常用平台的成交榜，数一数最近刷到的回收广告有没有变密，最后问自己有没有动过「借钱补仓」的念头。<b>四个以上信号同时出现时，最该做的不是买卖动作，而是重新确认自己的预算和持有理由。</b></p>
   </div>
 
@@ -2364,7 +2439,7 @@
       <rect x="380" y="232.9" width="130" height="37.1" fill="#4aa583" rx="4"/><text x="445" y="226" font-size="14" fill="#2f3345" text-anchor="middle">371.2</text><text x="445" y="292" font-size="13" fill="#2f3345" text-anchor="middle">泡泡玛特营收</text><text x="445" y="308" font-size="13" fill="#6b7280" text-anchor="middle">2025 年实际（公司业绩会）</text>
       <rect x="580" y="101.1" width="130" height="168.9" fill="#d3707f" rx="4"/><text x="645" y="94" font-size="14" fill="#2f3345" text-anchor="middle">1689</text><text x="645" y="292" font-size="13" fill="#2f3345" text-anchor="middle">中国谷子经济</text><text x="645" y="308" font-size="13" fill="#6b7280" text-anchor="middle">2024 年（艾媒咨询口径）</text>
     </svg><div class="cap">图注：三组数字来自不同机构、不同年份、不同统计口径（预测值/上市公司收入/市场规模估计），仅作量级参考，不可直接相除比较 · 检索 2026-11-22</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>公开口径的规模/热度</th><th>主要变现渠道</th><th>品相与流通要点</th></tr>
       <tr><td>集换/收藏卡牌</td><td>2027 年中国市场约 351 亿元（预测口径）</td><td>千岛、集换社、闲鱼、卡店</td><td>边角、表面、对位；评级改变定价</td></tr>
       <tr><td>谷子（吧唧/立牌等）</td><td>2024 年约 1689 亿元，同比 +40.63%</td><td>闲鱼、谷子店、社群</td><td>氧化、掉漆、包装完好度</td></tr>
@@ -2372,7 +2447,7 @@
       <tr><td>手办/模型</td><td>暂无独立公开规模口径（检索未获可核实数据）</td><td>闲鱼等二手平台</td><td>盒况、涂装、正版防伪</td></tr>
       <tr><td>球鞋</td><td>平台未披露 GMV；2024 年得物估值 710 亿元（胡润口径）</td><td>鉴定交易平台</td><td>鞋标、中底、鉴定证书</td></tr>
       <tr><td>邮票钱币</td><td>暂无公开整体规模口径</td><td>钱币市场、拍卖行</td><td>真伪、评级封装</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「截至 2025 年 1 月，全国至少 39 个城市拥有 30 家以上谷子专门店，总数 3239 家」——雷报的门店统计被 21 世纪经济报道引用，谷子是从门店长出来的生意，不是从App长出来的。</blockquote>
   </div>
 
@@ -2406,14 +2481,14 @@
     <div class="card-head"><span class="icon">🧭</span><h3>收藏者与投机者：同一张卡，两种活法</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>收藏与投机的分界不在钱包厚度，而在行为模式。行为金融学里的「处置效应」（Disposition Effect）由 Shefrin 和 Statman 在 1985 年命名，指投资者<b>过早卖出盈利资产、却长期抱着亏损资产</b>的现象；Odean 1998 年发表于《金融学杂志》的研究用约一万个个人券商账户证实了它。中国的证据同样硬：《金融研究》2020 年的论文用某券商 2007–2009 年近 177 万个个人账户数据发现，中国投资者<b>盈利时卖出的概率比亏损时高约 20%</b>。放到卡圈，它就是那两个熟悉的场景：涨了 30% 手痒想卖，跌了 30% 反而发誓言不回本不出。</p>
     <p>把差异落到日常里更具体。同样的月薪预算，收藏者先问「这套里哪几张我喜欢」，投机者先问「这套里哪张能涨」；同样看到暴跌，收藏者先核对「我持有的理由变了吗」，投机者先问「要不要割」；同样遇到限量款，收藏者算的是「放进预算后还剩多少」，投机者算的是「借多少能多抢几盒」。这些微小差别累积两三年，就是两种完全不同的结果——不是评判谁对谁错，而是让你在下单前知道：自己此刻站在哪条路上。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>收藏者</th><th>投机者</th></tr>
       <tr><td>买什么</td><td>自己喜欢、会反复拿出来看的</td><td>只看热度榜与「必涨清单」</td></tr>
       <tr><td>何时卖</td><td>有计划：换藏、降级、预算调整时</td><td>情绪驱动：涨了怕回吐，跌了不敢卖</td></tr>
       <tr><td>情绪反应</td><td>波动是噪音，乐趣在卡本身</td><td>每天盯盘，涨跌都焦虑</td></tr>
       <tr><td>看待亏钱</td><td>当成学费，写进日志</td><td>不认账，苦等「回本」</td></tr>
       <tr><td>时间观</td><td>以年计</td><td>以天计</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>为什么情绪总往坏的这边偏？前景理论给出的参数是：损失厌恶系数约 2.25（Tversky & Kahneman, 1992）——亏 100 元的痛感，大约相当于赚 225 元的快感。<b>痛感天然是快感的两倍多，所以持有中的每次波动都让你更想「做点什么」。</b>识别这一点，就是心态系统的第一块地基。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「投资者过早卖出盈利股票而长期持有亏损股票」——《金融研究》2020 年第 2 期论文摘要对处置效应的定义。它被反复验证于股票、期货、房地产市场，卡牌作为「情绪定价」的资产只会更明显。</blockquote>
   </div>
@@ -2451,13 +2526,13 @@
     </svg><div class="cap">图注：处置效应（Disposition Effect）行为机制示意，系数 2.25 取自 Tversky & Kahneman（1992）· 示意图仅描述行为规律，不涉及任何价格预测 · 检索 2026-11-22</div></div>
     <p>破解工具是两本日志。<b>收藏日志</b>：何时买入、当时价格区间、为什么买（喜欢还是怕错过）、当时心情——一行都行，坚持写就有用。<b>决策日志</b>：卖出前三问（我的原定持有理由变了吗？我是在执行计划还是在执行情绪？这笔钱亏光影响生活吗？）。<b>季度复盘三问</b>：这个季度最满意的一笔是什么？最冲动的一笔是什么？如果重来一次我会怎么做？日志的目的不是省钱，是把「情绪做的决定」和「你做的决定」分开归档。</p>
     <p>日志的写法给个最小模板，别追求完美。<b>收藏日志一行记四格</b>：日期、卡名与版本、买入价格区间、一句话理由（喜欢/补套/怕错过——诚实写）。<b>决策日志在卖出前写</b>：计划卖出价或继续持有的理由、当下情绪（1–5 分打分）、卖出后的预算安排。<b>季度复盘写三行</b>：最满意的交易、最冲动的交易、下次怎么做。三个月后回看，你会第一次清楚地看到「情绪做的决定」长什么样——多数人的冲动交易，都发生在情绪打 4–5 分的那几天。这套方法不保证赚钱，它保证的是：你做的每个决定都有出处。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>研究/口径</th><th>样本</th><th>发现</th></tr>
       <tr><td>Odean（1998，《金融学杂志》）</td><td>约 1 万个个人折扣券商账户，1987–1993</td><td>卖出盈利股的相对频率显著高于亏损股</td></tr>
       <tr><td>武佳薇等（《金融研究》2020）</td><td>中国某券商近 177 万个人账户，2007–2009</td><td>盈利时卖出概率比亏损时高约 20%；情绪越高，处置效应越弱</td></tr>
       <tr><td>Tversky & Kahneman（1992）</td><td>实验参数估计</td><td>损失厌恶系数 λ≈2.25</td></tr>
       <tr><td>中消协（2026-05 发布的 2025 年数据）</td><td>全国消协智慧 315 平台</td><td>盲盒投诉平均涉诉金额 4427 元，单起最高 30 万元</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2528,12 +2603,12 @@
       </svg>
       <div class="cap">图注：阶梯结构依宝可梦中国官网赛事页与官方积分赛事表述整理；报名规则引自 2026 年第四赛季城市赛页 · 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>报名渠道</th><th>年龄/资格门槛</th><th>费用口径</th><th>适合谁</th></tr>
       <tr><td><b>宝可梦城市赛</b></td><td>「宝可梦卡牌会员」小程序，随机抽选+现场补录</td><td>比赛日年满 8 周岁；未满 14 周岁需监护人陪同签确认书</td><td>官方页明确免费参赛</td><td>新手第一场正式比赛</td></tr>
       <tr><td><b>游戏王 YCS</b></td><td>registration.yugioh-card.com 在线预报名</td><td>主赛无年龄下限；Dragon Duel 限 2013 年及以后出生</td><td>入场需购买现行补充包（数量与价格依举办国而定）</td><td>想体验大型赛场的进阶玩家</td></tr>
       <tr><td><b>本地店赛/道馆赛</b></td><td>卡店店内通知、道馆小程序</td><td>以店内规则为准</td><td>多为低门槛报名或消费换参赛</td><td>每周想摸牌的所有人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一个常被忽略的现场纪律：YCS 官方 FAQ 明确<b>场内禁止选手之间买卖（含卡以外的物品），违规可能被取消资格并逐出会场</b>——赛场是比赛的地方，交易回到平台与卡店。</p>
   </div>
 
@@ -2593,14 +2668,14 @@
       </svg>
       <div class="cap">图注：流程为本书依据公开法规整理的判断框架，非官方认定标准 · 法条口径见下方来源 · 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>级数</th><th>全年应纳税所得额</th><th>税率</th><th>速算扣除数</th></tr>
       <tr><td>1</td><td>不超过 30,000 元</td><td>5%</td><td>0</td></tr>
       <tr><td>2</td><td>超过 30,000 元至 90,000 元</td><td>10%</td><td>1,500</td></tr>
       <tr><td>3</td><td>超过 90,000 元至 300,000 元</td><td>20%</td><td>10,500</td></tr>
       <tr><td>4</td><td>超过 300,000 元至 500,000 元</td><td>30%</td><td>40,500</td></tr>
       <tr><td>5</td><td>超过 500,000 元</td><td>35%</td><td>65,500</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>表：经营所得个人所得税税率表（按年计算，应纳税所得额=收入总额−成本−费用−损失）。来源：《个人所得税法》经营所得税率条款（检索日期 2026-11-22）。</p>
   </div>
 
@@ -2609,12 +2684,12 @@
     <p><b>个体工商户：</b>到经营场所所在地的市场监管部门（或省级一网通办平台）申请名称与开业登记，提交经营者身份证明与经营场所证明，审核通过后领《个体工商户营业执照》，再完成税务信息确认（多证合一地区可一次办结）。账务与税务按《个体工商户个人所得税计税办法》（国家税务总局令第 35 号）执行。<b>适合：</b>闲鱼/千岛出卡量渐增、开始有稳定进货渠道、直播拆卡兼职起步的个人卖家。</p>
     <p><b>公司（有限公司）：</b>登记流程类似但涉及注册资本、章程、对公账户与更多申报义务，缴纳企业所得税。<b>适合：</b>批量囤货、雇人拆卡直播、跨境多平台销售（衔接第 18、19 章）的业务形态。若一年卖出规模小、以自用处置为主，<b>先不注册</b>、保持偶发交易的口径，是最省事的合规姿势。</p>
     <p><b>进口卡牌的申报口径：</b>2024 年 12 月 1 日起施行的《进境物品关税、增值税、消费税征收办法》（国务院关税税则委员会公告 2024 年第 11 号）规定：寄递渠道总值 2,000 元以内的进境物品按简易办法合并征税，<b>「对应征税额在五十元人民币以内的寄递物品，海关予以免税放行」</b>；进境居民旅客携带境外获取总值 5,000 元以内行李物品免税放行。超过限值的寄递物品需办理退运或按货物报关——为「多囤一箱日版补充包」走个人邮递通道省钱，行不通。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>进境方式</th><th>关键限值/免税线</th><th>超限后怎么办</th></tr>
       <tr><td><b>寄递（邮递/快递）</b></td><td>总值 2,000 元以内简易征收；应征税额 ≤50 元免征</td><td>办理退运手续，或按货物规定办理通关报关</td></tr>
       <tr><td><b>行李携带（居民旅客）</b></td><td>境外获取总值 5,000 元以内免税放行</td><td>超出部分征税；不可分割单件物品全额征税</td></tr>
       <tr><td><b>商业性进货</b></td><td>不属于「个人自用」简易征收范围</td><td>按货物贸易报关纳税，经经营者主体操作</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2660,27 +2735,27 @@
       </svg>
       <div class="cap">图注：Card Ladder CL50 指数（50 张高知名度球星卡）2022 年 -23%、2023 年 -9%，为媒体援引 Card Ladder 数据的公开口径 · 指数构成与计算方法见 Card Ladder 官方说明 · 检索日期 2026-11-22 · 历史数据，不构成任何买卖依据</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>风险</th><th>触发信号（自查）</th><th>预案动作（发现即执行）</th></tr>
       <tr><td>流动性</td><td>挂出 30 天无人问价；比价工具成交记录间隔拉长</td><td>降价至近期成交价而非参考价；切换渠道；把「卖不掉」纳入持有成本</td></tr>
       <tr><td>品相降级</td><td>卡面出现新划痕/白边；存放点温湿度异常</td><td>重新入卡砖封口；复查存放点；高值卡拍照留档（衔接第 12 章）</td></tr>
       <tr><td>平台规则</td><td>平台公告调费率/改鉴定与退货政策</td><td>重算到手价公式；启用备用渠道；新政策生效前不赶单</td></tr>
       <tr><td>被盗与保险</td><td>藏品总值超保单覆盖上限</td><td>拍照+证书编号存档；询问附加承保；实物安全（锁柜、不开箱直播定位）</td></tr>
       <tr><td>家庭挤占</td><td>月卡支出连续 3 个月超预算；动用生活资金</td><td>冻结买入 1 个月；只出不进；下季度预算重新协商</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🚪</span><h3>退出机制设计：分批、备份、接受紧急折扣</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：持仓者</span></div></div>
     <p><b>分批退出：</b>真要离场时，把想清仓的卡按价值分成三批——主力值钱的评级行、中坚裸卡、散张杂卡，分别匹配拍卖/平台寄售、平台直售、打包出售，而不是一股脑挂一个链接。<b>渠道备份：</b>主渠道之外常备一条应急渠道（平台寄售 + 本地面交群 + 卡店回收三选二），渠道信息每季度核验一次还活着。</p>
     <p><b>紧急变现的折扣代价：</b>速度与到手价永远成反比。平台直售按市场价走但要付费率（eBay 卡牌类目 13.25% + 每单固定费，超 $7,500 部分再收 2.35%；店铺卖家 $2,500 以内 12.35%——均为 2026-11-22 官方口径）；卡店回收与面交成交快，但报价通常低于公开市场零售价（行业常识口径，暂无统一公开数据，本书不给具体折扣区间）；拍卖行适合高值单卡，佣金与周期要提前问清。结论一句话：<b>预留 10%–20% 的「应急折价」心理空间</b>，比急售那天现想靠谱——这是本书的行为建议，不是市场保证。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>退出渠道</th><th>速度</th><th>明确成本（公开口径）</th><th>适用</th></tr>
       <tr><td>平台直售（eBay 等）</td><td>中（看类目热度）</td><td>成交费 13.25% + 每单固定费（$7,500 以上部分 2.35%）</td><td>常规单卡、主力出货</td></tr>
       <tr><td>本地卡店回收/寄售</td><td>快</td><td>报价低于市场零售价（无统一公开数据，先比价）</td><td>紧急变现、散张清理</td></tr>
       <tr><td>社区面交/群内转让</td><td>不稳定</td><td>无平台费；信任靠人（衔接第 20 章安全边界）</td><td>同好圈内的中低值卡</td></tr>
       <tr><td>拍卖行/专场</td><td>慢（排期）</td><td>佣金按拍品阶梯，需事先确认</td><td>高值评级卡</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>PSA 官方服务页原文提醒：「Turnaround Times may change rapidly without notice as conditions change.」「All terms & conditions are subject to change.」——连评级服务条款都明示随时可变，你的退出预案凭什么可以一成不变？</blockquote>
   </div>
 
@@ -2688,7 +2763,7 @@
     <div class="card-head"><span class="icon">🧮</span><h3>止损规则与自查表：把最坏情况写在买入之前</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有读者</span></div></div>
     <p><b>价格跌破成本的处理框架（本书建议版）：</b>第一，买入当天在跟踪表里写下三行——成本价、目标持有期、「跌破成本 X% 时的决策日」；第二，决策日只做选择，不做加仓（<b>不要用补仓摊薄成本来安慰自己</b>，除非你买它纯粹因为喜欢）；第三，到期先问三个问题——卡是否还能带来乐趣、是否占用家庭预算、持有它 sleep quality 如何，答案决定继续持有或按退出预案分批离场。止损线设多少没有标准答案，重要的是<b>止损线写在价格上、不写在情绪里</b>。</p>
     <p><b>最坏情况备忘录（买入前 5 分钟写完）：</b>如果这张卡明天跌 50%，我会难受吗？如果我急用钱，它属于第几批变现资产？它占我卡牌预算的百分之多少？三个答案都过得去，再付款。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>#</th><th>自查问题（每季度过一遍）</th><th>通过标准</th></tr>
       <tr><td>1</td><td>每张主要持仓都能答出「跌了卖给谁」吗？</td><td>至少两条可行渠道</td></tr>
       <tr><td>2</td><td>跟踪表里有没有成本价与持有日期？</td><td>100% 覆盖主力持仓</td></tr>
@@ -2698,7 +2773,7 @@
       <tr><td>6</td><td>保险/存放安排与藏品总值匹配吗？</td><td>书面确认或按不覆盖对待</td></tr>
       <tr><td>7</td><td>最近一次「冲动加购」离现在多久？</td><td>超过 72 小时冷静期</td></tr>
       <tr><td>8</td><td>持仓里有没有「只为涨」而买、自己并不喜欢的卡？</td><td>有——列入第一批退出名单</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>自查全过，不代表没有风险，只代表<b>风险来的时候你有台阶</b>。收藏的第一性是乐趣，防线的作用是让乐趣不要变成负担——带着这份清单，下一章我们从零开始走一遍 90 天。</p>
   </div>
 
@@ -2766,7 +2841,7 @@
       </svg>
       <div class="cap">图注：周数与每周时间预算为本书建议的执行框架；涉及的费率与评级费口径见正文与来源 · 检索日期 2026-11-22</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>动作</th><th>产出</th><th>时间预算</th></tr>
       <tr><td>1</td><td>读行情（PriceCharting/CL50）</td><td>能看懂成交价与挂单价区别</td><td>2–3 小时</td></tr>
       <tr><td>2</td><td>建跟踪表</td><td>五行起步的持仓表</td><td>2 小时</td></tr>
@@ -2780,7 +2855,7 @@
       <tr><td>10</td><td>渠道实测</td><td>主渠道+备份各一次</td><td>3–4 小时</td></tr>
       <tr><td>11</td><td>送评决策</td><td>送评/不送评清单</td><td>2 小时</td></tr>
       <tr><td>12</td><td>下季度计划</td><td>三条季度约束</td><td>2 小时</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2861,10 +2936,47 @@ var KEY='收藏卡牌手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2883,7 +2995,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E4%B8%8E%E5%8F%91%E8%A1%8C%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="24 章深度拆解：一个人也能做完并卖出一款游戏。从立项、引擎选型、美术音频，到 Steam 愿望单运营、TapTap/WeGame 国产端、发行商谈判与众筹融资，再到收入分成、合规与失败复盘——每一步拆到门槛、成本与真实数据。四大板块：入场与立项、Steam 上线与渠道、发行商与增长、财务与生存。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《独立游戏开发与发行手册》 · 24 章深度版 · 2026-11","alternateName":"独立游戏开发与发行手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E4%B8%8E%E5%8F%91%E8%A1%8C%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E4%B8%8E%E5%8F%91%E8%A1%8C%E6%89%8B%E5%86%8C.webp","abstract":"24 章深度拆解：一个人也能做完并卖出一款游戏。从立项、引擎选型、美术音频，到 Steam 愿望单运营、TapTap/WeGame 国产端、发行商谈判与众筹融资，再到收入分成、合规与失败复盘——每一步拆到门槛、成本与真实数据。四大板块：入场与立项、Steam 上线与渠道、发行商与增长、财务与生存。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"24 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="独立开发出海手册.html">《独立开发出海手册》</a> · <a href="AI编程从零到接单手册.html">《AI 编程接单手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a> · <a href="一人公司财务与合规手册.html">《一人公司手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分入场与立项解决「做不做、做什么、用什么做」——市场全景、选题规模控制、引擎对比、设计基础、美术音频与开发节奏；第二部分上线与渠道覆盖 Steam 生态：商店页打磨、愿望单运营、定价与首周、TapTap/WeGame 国产端与主机移植；第三部分发行与增长讲自发行与找发行的抉择、融资路径、榜单奖项、社区运营、主播媒体与长线运营；第四部分财务与生存算清分成与成本、讲透版号与合规、拆解失败模式并给出第一年路线图。所有平台规则与数据以 2026-11-07 检索口径为准，动手前请核对当期页面。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E4%B8%8E%E5%8F%91%E8%A1%8C%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>7.8 MB</i></a><a class="dl" href="%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E4%B8%8E%E5%8F%91%E8%A1%8C%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>7.6 MB</i></a><a class="dl" href="%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E4%B8%8E%E5%8F%91%E8%A1%8C%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>320 KB</i></a><a class="dl" href="%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F%E5%BC%80%E5%8F%91%E4%B8%8E%E5%8F%91%E8%A1%8C%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>58 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E7%8B%AC%E7%AB%8B%E6%B8%B8%E6%88%8F_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>5.9 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分入场与立项解决「做不做、做什么、用什么做」——市场全景、选题规模控制、引擎对比、设计基础、美术音频与开发节奏；第二部分上线与渠道覆盖 Steam 生态：商店页打磨、愿望单运营、定价与首周、TapTap/WeGame 国产端与主机移植；第三部分发行与增长讲自发行与找发行的抉择、融资路径、榜单奖项、社区运营、主播媒体与长线运营；第四部分财务与生存算清分成与成本、讲透版号与合规、拆解失败模式并给出第一年路线图。所有平台规则与数据以 2026-11-07 检索口径为准，动手前请核对当期页面。</div>
   <div class="stats">
     <div class="stat p"><div class="num">24</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 立项 → 上线 → 发行 → 生存</div></div>
@@ -425,7 +500,7 @@
     <div class="card-head"><span class="icon">📉</span><h3>收入分布：中位数 1136 美元与头部效应</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：决定投入多少时间的人</span></div></div>
     <p>市场规模大不等于<b>你</b>能赚钱。Steam 收入分布是典型的极端右偏：Steam 市场研究者 Chris Zukowski 基于 Video Game Insights 数据的分析（统计对象为 2019 年全年发布的付费 Steam 游戏，2022 年 11 月发布）显示，这些游戏的中位数终身收入只有 <b>1,136 美元</b>——一半游戏一辈子赚的钱不够一部手机。VGI 更早的市场报告还发现，Steam 收入最高的前 100 款游戏曾一度拿走全部销售额的约一半，头部效应长期存在。</p>
     <p>下面这张阶梯表建议你截图存着，它是后面所有章节（定价、宣发、预期管理）的坐标系：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>终身收入档位</th><th>超过了多少 Steam 游戏</th><th>直白解读</th></tr>
       <tr><td>$1,136（中位数）</td><td>50%</td><td>一半游戏终生收入低于它，多数只够买几次咖啡</td></tr>
       <tr><td>$10,000</td><td>约 68%</td><td>进入前 1/3，但通常仍难覆盖开发加宣发成本</td></tr>
@@ -433,7 +508,7 @@
       <tr><td>$198,000</td><td>90%</td><td>前 10%，独立游戏里算"小成"</td></tr>
       <tr><td>$250,000</td><td>91.5%</td><td>Zukowski 的"金档"分界：Steam 算法开始主动给更多曝光</td></tr>
       <tr><td>$1,000,000+</td><td>96%</td><td>前 4%，"钻石档"，多数团队一辈子遇到一次</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>这不是劝退，而是<b>定价你的预期</b>：如果第一款游戏收入达到 1-3 万美元区间，你就已经超过了大多数同行。</li>
       <li>头部效应意味着策略要"可失败"：第一款游戏的目标是学会全流程，而不是财务自由。</li>
@@ -483,14 +558,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>用"能做完"反推选题的决策框架</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：正在挑选第一个项目的人</span></div></div>
     <p>传统选题问"这个点子够不够新颖"，能做完的选题反过来问"我的预算装不装得下这个点子"。先算你的<b>总人时预算</b>：每周真正能投入的小时数 × 计划月数 × 人数，再打七折（会议、生病、bug、生活）。第一款游戏建议这个数不超过 <b>1,000 人时</b>——大约等于一个人每周 10 小时、干两年，或两人全职半年。然后拿候选点子过下面这张自查表，<b>任何一项亮红灯就换选题</b>，不是"再努力一点"，是换。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>自查项</th><th>绿灯（通过）</th><th>红灯（换题）</th></tr>
       <tr><td>一句话玩法</td><td>"在___里___，战胜___" 30 秒内讲清，别人听完能复述</td><td>需要"要先玩过___就懂了"或讲满五分钟还在铺垫</td></tr>
       <tr><td>内容量</td><td>第一个可玩版本 4 周内能出现</td><td>需要先做引擎、编辑器、网络架构才谈得上"玩"</td></tr>
       <tr><td>素材依赖</td><td>灰盒素材（方块人、贴图占位）就能验证乐趣</td><td>乐趣依赖海量美术/剧情/授权 IP 才能成立</td></tr>
       <tr><td>技能匹配</td><td>核心系统落在你现有技能带内，短板有成熟素材库兜底</td><td>必须先学会一门新技术（如联网、3D 动画）才能开工</td></tr>
       <tr><td>可裁剪性</td><td>砍到 20% 内容它仍是个完整游戏</td><td>砍哪块都塌，属于"整体才成立"的巨型结构</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>"可裁剪性"是独立游戏和商业项目最大的差别：你要的不是巨大而脆弱的大教堂，而是<b>砍剩一半还能玩的小房子</b>。</li>
       <li>内容量的检验锚点：如果你的点子必须靠"50 张地图、300 种卡牌"才好玩，先怀疑这个点子，而不是怀疑自己的肝。</li>
@@ -565,12 +640,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">📜</span><h3>授权条款：三家引擎的三本合同</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有签约前的人</span></div></div>
     <p>2023 年 9 月 Unity 推出"运行时费（Runtime Fee）"引发的全行业反弹，教会了所有人一个道理：<b>引擎条款会变，你的项目生命周期比任何一款 SDK 的现行价格都长</b>。选引擎前先读懂合同，比比较功能列表更重要。下面是截至检索日的现行条款（细节以各家官方页面与 EULA 原文为准，本节不构成法律意见）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>引擎</th><th>基础授权</th><th>从什么时候开始花钱</th><th>花什么钱</th></tr>
       <tr><td>Godot 4.x</td><td>MIT 开源许可，引擎免费</td><td>永远不用付引擎钱</td><td>唯一义务：再分发引擎时保留版权声明——官方明确说在游戏文档或制作名单里链接 godotengine.org/license 页即可满足；你游戏内容的版权完全归你</td></tr>
       <tr><td>Unity</td><td>Personal 免费（收入/融资 ≤ $200,000）</td><td>收入/融资超过 $200K，按席位订阅</td><td>Pro $2,200/席/年（2025-01-01 起），2025-11-10 官方宣布再涨 5%，2026-01-12 续订起 $2,310/席/年（定价页现行价）；运行时费已于 2024-09-12 官方取消</td></tr>
       <tr><td>Unreal Engine 5</td><td>免费下载与开发（含源码）</td><td>单个产品终身总收入超过 $1,000,000 的部分</td><td>官方授权页现行条款：超出部分抽 5%（按季申报）；在 Epic Games Store 的销售免抽成；非游戏行业（影视/建筑等）年收入超 $1M 的公司改用 $1,850/席/年订阅</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>Godot 的 MIT 意味着最抗风险的合同：没有收入门槛、没有抽成、没有"哪天改条款"的追缴机制——代价是官方服务生态（云服务、官方支持）相对少。</li>
       <li>Unity 的 $200K 门槛对"副业起步"的个人几乎总是免费，但要留意：<b>上限算的是收入或融资</b>，接外包收入也算在公司/个人盘子里。</li>
@@ -630,7 +705,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧮</span><h3>按项目类型反推引擎的决策表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：已过立项自查的团队</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>你的项目</th><td><b>默认推荐</b></td><td>理由</td></tr>
       <tr><td>2D 像素 / 横版 / roguelike，个人或两人小队，预算敏感</td><td>Godot</td><td>2D 原生管线 + MIT 零成本零抽成，小项目风险最低</td></tr>
       <tr><td>2D/3D 混合，或你希望将来进游戏公司工作</td><td>Unity</td><td>生态与简历价值最高，C# 是行业通用技能，中文资料最多</td></tr>
@@ -638,7 +713,7 @@
       <tr><td>手机端休闲 / 混合变现小游戏</td><td>Unity 或 Godot</td><td>移动端导出与广告 SDK 生态成熟；Godot 省授权成本</td></tr>
       <tr><td>网页小游戏 / 快速玩法试错（配合第 02 章两周检验）</td><td>Godot 或 Construct</td><td>Web 导出即时可分享，试错成本低</td></tr>
       <tr><td>视觉小说 / 文字冒险</td><td>Ren'Py 等专用工具</td><td>专用引擎把无关系统（物理、3D）全部裁掉，做完概率最高</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>决策表只覆盖"默认情况"：如果你已有深度使用某引擎的经验，<b>熟悉度永远压过一切纸面优势</b>。</li>
       <li>所有授权数字都是检索日的现行条款，签约或发版前请到官方页面重读一遍——尤其是收入接近各门槛（$200K / $1M）的时候。</li>
@@ -711,14 +786,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">✨</span><h3>游戏感（game feel）：把"说不清"拆成清单</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：原型已经能跑的团队</span></div></div>
     <p>"手感不好"是新手最常见的抱怨，但它不是玄学，而是<b>一串可以逐项排查的工程问题</b>。Vlambeer 联合创始人 Jan Willem Nijman 在 INDIGO Classes 2013 的演讲《The Art of Screenshake》（Dutch Game Garden 官方频道可完整观看）里演示了一个著名实验：给一个朴素的双人射击游戏加上震屏、枪口火光、后座位移、粒子这些"便宜特效"后，同一个玩法立刻从"能玩"变成"想玩"。手感的设计原料基本就是这几类，按投入产出比排序：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>症状（玩家反馈）</th><th>排查方向</th><th>常用解法（按便宜到贵）</th></tr>
       <tr><td>"打中没感觉"</td><td>反馈缺位</td><td>命中停顿（hitstop）→ 粒子与火花 → 音效 → 击杀抖动</td></tr>
       <tr><td>"操作黏/漂"</td><td>输入处理</td><td>输入缓冲（提前按也算）→ coyote time（离台边缘宽限帧）→ 调加速度曲线</td></tr>
       <tr><td>"不知道自己变强了"</td><td>状态外显</td><td>数值飘字 → 模型/颜色变化 → 新动作解锁的专属演出</td></tr>
       <tr><td>"画面糊成一团"</td><td>信息层级</td><td>震屏只给重事件 → 轻微景深/描边强调目标 → 音频分层</td></tr>
       <tr><td>"玩十分钟就累"</td><td>节奏</td><td>压缩循环时长 → 高低强度交替 → 每个循环留一个"标志性瞬间"</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>验证手感的纪律：<b>每次只改一项</b>，改完立刻录屏前后对比，让没玩过的人盲选"哪个更舒服"——你的适应速度比你想象得快，很快你就再也无法客观评估自己的手感了。</li>
       <li>震屏、hitstop 这类强反馈要克制：给命中和重事件留，滥用会让玩家晕、也会让"重"失去含义。Jan Willem 演讲的核心恰恰是"便宜的特效用对地方"。</li>
@@ -773,13 +848,13 @@
       <li><b>Freesound</b>：音效库，三种许可（CC0、CC-BY、CC-BY-NC）。卖钱的游戏只筛前两种，检索时直接按许可过滤。</li>
       <li><b>itch.io 付费素材区</b>：买了不等于能商用——不少作者把商用许可单独再卖一份，有的只授权单个项目。许可没写明就等于默认保留所有权利。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>许可类型</th><th>能否商用</th><th>必须署名</th><th>主要风险</th><th>常见出处</th></tr>
       <tr><td>CC0（公共领域）</td><td>可</td><td>否</td><td>几乎没有</td><td>Kenney、OpenGameArt 的 CC0 筛选</td></tr>
       <tr><td>CC-BY</td><td>可</td><td>是</td><td>忘了放致谢名单即构成违约</td><td>Freesound、OpenGameArt 部分素材</td></tr>
       <tr><td>CC-BY-NC</td><td>不可</td><td>—</td><td>商用即侵权，直接排除</td><td>素材站常见，务必看清</td></tr>
       <tr><td>自定义买断 EULA</td><td>通常可</td><td>视条款</td><td>可能限项目数、禁二次分发</td><td>itch.io、Unity Asset Store</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>操作纪律：项目第一天就建 credits.txt；每引入一个 CC-BY 素材，记下作者名、素材链接、许可版本；永远不要把素材包原样再分发——几乎所有许可都禁止「转卖素材本身」，只允许它被打包进你的游戏。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Kenney 官方支持页：「Attribution is not required, but if you choose to give credit you can do so by mentioning 'Kenney'.」——CC0 意味着连署名都是可选项，这是新手最安全的起点（2026-11-07 抓取）。</blockquote>
   </div>
@@ -924,13 +999,13 @@
       <li><b>进度可视化</b>：把里程碑拆成看板上的卡片，每完成一块就把卡片实际移动一格；每次打 tag、出内部构建、写一行变更日志，给大脑发一个「存档成功」的完成信号。</li>
       <li><b>截止日是朋友</b>：自设一个有外部承诺的期限（新品节报名、试玩活动、约定好的媒体报道），比单纯的自律可靠。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>试玩方式</th><th>参考规模</th><th>最能发现</th><th>注意</th></tr>
       <tr><td>亲友试玩</td><td>2–3 人</td><td>能不能跑、崩不崩</td><td>反馈偏客气，别当设计依据</td></tr>
       <tr><td>社区远程共享屏</td><td>每轮 6–12 人</td><td>哪一步玩不懂、节奏哪里垮</td><td>对齐目标玩家再招人；闭嘴只提问</td></tr>
       <tr><td>测后问卷回访</td><td>与当轮同批</td><td>联想游戏、心理价位、0–10 推荐分</td><td>别问「你会不会买」</td></tr>
       <tr><td>线下活动与展会</td><td>滚动收集</td><td>陌生人上手是否顺</td><td>成本高，有 Demo 阶段再去</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>其中「6–12 人」「三振出局」「0–10 推荐分」均出自上文 Zukowski 的公开整理；其余为社区通行做法。</p>
   </div>
 
@@ -957,13 +1032,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📝</span><h3>愿望单：能触发什么邮件，真实转化率多少</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有人</span></div></div>
     <p>愿望单是 Steam 替你维护的免费邮件列表。官方文档列明的触发机制如下（玩家侧可随时关闭邮件偏好）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>触发事件</th><th>玩家收到</th><th>官方条件</th></tr>
       <tr><td>游戏发售</td><td>邮件与/或移动推送</td><td>愿望单在列即发；抢先体验转正式版再发一封</td></tr>
       <tr><td>打折</td><td>愿望单邮件</td><td>折扣 ≥20%、覆盖最低价包、持续超过 8 小时</td></tr>
       <tr><td>Demo 上线</td><td>一次性邮件</td><td>发送时机由你控制，窗口为 Demo 发布后两周内</td></tr>
       <tr><td>频率控制</td><td>邮件冷却</td><td>同一产品两周内已通知过的玩家不再打扰，大促期可能延长</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>官方的建议很直白：「Put up a Coming Soon page as soon as you're ready and able」——商店页能开就尽早开。同时官方也泼冷水：「no formula to accurately predict sales from wishlists」，不存在把愿望单数换算成销量的公式，Steam 也没有设「愿望单门槛」。</p>
     <p>真实转化率什么水平？Zukowski 公开追踪的两个样本：《Song of Iron》各批次平均 8.02%（标准差仅 2%），《Cosmoteer》平均 19.31%——同在 Steam，差距可以到两倍以上。他还验证了一件反直觉的事：<b>愿望单不会「过期」</b>——「There is no evidence that wishlists 'get old.'」，转化差异来自游戏本身的吸引力，「Time is not a factor.」</p>
     <p>还有一条官方机制常被忽略：Demo 上线时可以主动向愿望单用户发一封一次性通知，窗口是 Demo 发布后两周内、由你自选时间——把它和新品节开幕对齐，是免费流量里最确定的一次触达。</p>
@@ -1100,12 +1175,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>定价档位与文案的转化要素</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：临近定价</span></div></div>
     <p>定价规则全部来自 Steamworks 官方文档：合作方自行定价（「Partners on Steam are responsible for setting and managing pricing」），Steam 只做审核；支持 37 种货币、4 个区域组，任一货币缺价则该国无法购买。与低价档直接相关的折扣上限：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>美元档位</th><th>最低可折至</th><th>允许的最大折扣</th></tr>
       <tr><td>$0.99（基准最低档）</td><td>约 $0.49</td><td>50%</td></tr>
       <tr><td>$1.99</td><td>约 $0.49</td><td>75%</td></tr>
       <tr><td>$4.99</td><td>约 $0.49</td><td>90%</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两条时间规则务必记住：<b>发售后 30 天内不建议改价</b>；涨价会触发 30 天的折扣冷却——想发售价 15% 优惠，就别在发售前把价格调来调去。区域定价建议直接用官方推荐工具的多变量算法（综合购买力、可比娱乐商品价格与汇率），别只按汇率乘一遍。</p>
     <p>低价档的策略含义也藏在这张表里：基准价定在 $0.99，最狠只能打五折；想做「90% off 见底价」的大促视觉，基准价得站上 $4.99 档。反过来，把基准价定高再靠深折扣做表演，会被老玩家一眼看穿——定价的锚定作用比任何文案都持久。</p>
     <p>文案侧，Zukowski 给商店页设了上线门槛：类型与美术方向锁定、有 3 张以上不同场景的引擎内截图、有 30 秒真实玩法预告片，满足再开页——商店页是给「已经开始感兴趣的人」看的，别指望文案替你解释游戏。短描述第一句用玩家的动词（「挖矿、建造、守住下一夜」），别用形容词堆砌。</p>
@@ -1154,13 +1229,13 @@
     <div class="card-head"><span class="icon">🎪</span><h3>新品节 Next Fest：一生一次的放大器</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：有 Demo 的团队</span><span class="badge">机会：每款游戏限一次</span></div></div>
     <p>Steam Next Fest 的官方准入规则（Steamworks 文档）很明确：<b>每款游戏一生只能参加一次</b>；活动结束时游戏必须仍未发售；必须提供一个公开可玩的 Demo；商店页必须已公开且账号状态良好；不能是已发售游戏的序章或短篇版。<b>官方没有设愿望单数量门槛</b>——但 Demo 构建包有提交截止：想在媒体预览周上线，最晚开幕前 5 周提交；只想在正赛上线，最晚开幕前 3 周。</p>
     <p>那为什么社区总说「攒到几千愿望单再参加」？因为新品节的增量高度分化。对 2026 年 2 月一届的第三方统计（Zukowski 收到 182 份参与者问卷）显示：全部参与者中位增量只有 <b>806</b> 个愿望单，比一年前的 1,079 还在下滑——参加的游戏越来越多，而主页曝光池没有变大。增量大小与你入场时的愿望单基数、Demo 完成度、主页转化率强相关。所以合理策略是：<b>不要拿新品节当冷启动工具，把它当「把 5,000 变成 8,000」的加速器</b>，入场前先把自己的主页和社群理顺。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>入场前愿望单</th><th>2026年2月全场中位增量</th><th>建议动作</th></tr>
       <tr><td>500 以下</td><td>几十到几百</td><td>先补内容和主页，或再等一届（注意仅一次机会）</td></tr>
       <tr><td>全场中位水平</td><td>806</td><td>配合主播 Demo 与社媒内容，争取超过中位</td></tr>
       <tr><td>70 分位</td><td>1,839</td><td>有冲刺节奏与媒体名单的团队常态目标</td></tr>
       <tr><td>95 分位</td><td>13,461</td><td>通常是已有大量关注基数或被官方/媒体推荐的游戏</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>新品节之外也别忘了 Demo 的常驻价值：统计口径里，2026 年 2 月参与者中「玩家试完 Demo 后愿望单」的转化中位约 16%——也就是说，一个优秀的 Demo 本身就是持续产愿望单的机器，而不只是节日期间的门票。</p>
   </div>
 
@@ -1221,14 +1296,14 @@
     <p>首发折扣（Launch Discount）是 Steam 官方文档明文定义的机制：必须在<b>发售前</b>设置（发售后再设就不叫首发折扣），随发售自动生效，时长 7–14 天可选，折扣力度下限 10%、上限 40%。Valve 在文档里给出的建议很直接：</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>Steamworks 折扣文档原文——「如果选择设置首发折扣，我们一般建议在 10% 到 15% 左右。上限为 40%。」首发折扣同样占用 30 天折扣冷却期，结束后要再等 30 天才能上新的折扣。</blockquote>
     <p>得与失都很清楚。<b>得</b>：Steam 会向所有愿望单用户推送发售通知，一个 10–15% 的小折扣给了犹豫者「现在买不吃亏」的理由，同时不至于让首发买家觉得原价是智商税；折后首周流水更好看，也更容易冲进「新品及热门」榜。<b>失</b>：如果游戏很强、愿望单转化本来就高，10% 的折扣等于白送利润；而且首发折扣占掉一次冷却期，意味着发售首月无法再参加任何季节性促销。因此强势产品可以不打首发折扣，把「首发原价」本身作为价值信号——但对第一款的中小团队，10–15% 仍是稳妥的默认选择。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>规则项</th><th>官方数值（Steamworks 文档）</th></tr>
       <tr><td>首发折扣建议力度</td><td>10%–15%（上限 40%）</td></tr>
       <tr><td>首发折扣时长</td><td>7–14 天（太平洋时间上午 10 点结束）</td></tr>
       <tr><td>设置时间</td><td>只能在发售前设置，不能事后补</td></tr>
       <tr><td>折扣冷却</td><td>任意两次折扣之间需间隔 30 天（季节性大促不受此限）</td></tr>
       <tr><td>后续折扣节奏</td><td>Zukowski 建议约每 8 周一次：每次折扣都会向愿望单用户再发一轮邮件</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1331,13 +1406,13 @@
       </svg>
       <div class="cap">图注：口径为各平台官方文档或公开报道；WeGame 超 1,000 万元流水部分分成比例未公开 · 来源：TapTap 开发者文档、Steamworks、游民星空 · 检索日期 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th></th><th>Steam 国际版</th><th>WeGame</th><th>TapTap（含 PC 端）</th></tr>
       <tr><td>定位</td><td>全球 PC 市场</td><td>国产 PC 单机为主</td><td>手游为主，PC 业务起步</td></tr>
       <tr><td>分成</td><td>30%（高额流水阶梯降至 25%/20%）</td><td>国产单机同步首发 1,000 万内 0%</td><td>0%（不联运、不分成）</td></tr>
       <tr><td>版号要求</td><td>全球发行无需；面向大陆正式商业化发行需版号</td><td>需版号（国内监管口径）</td><td>付费/内购需版号</td></tr>
       <tr><td>适合谁</td><td>第一款游戏、想先验证全球市场</td><td>有版号的国风/本土叙事单机</td><td>手游向、重国内社区运营</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span><a href="https://developer.taptap.cn/docs/store/standardies-operation" target="_blank">TapTap 开发者文档：上架与运营说明（零分成政策）</a> · <a href="https://www.gamersky.com/news/202607/2177815.shtml" target="_blank">游民星空：《影之刃零》WeGame「千万不分成」标语引热议（2026-07-27）</a> · <a href="https://www.nppa.gov.cn/bsfw/jggs/yxspjg" target="_blank">国家新闻出版署：游戏审批结果（官方栏目）</a> · <a href="https://m.36kr.com/p/3180506177901188" target="_blank">36氪：中国游戏版号简史（2025-02-24）</a> · <a href="https://zh.wikipedia.org/wiki/版号寒冬" target="_blank">维基百科：版号寒冬</a> · <a href="https://zhuanlan.zhihu.com/p/318714984" target="_blank">知乎专栏：《人类跌落梦境》与 TapTap 内容生态（2020-11-29）</a> · <a href="https://finance.sina.com.cn/tech/2020-12-21/doc-iiznctke7761619.shtml" target="_blank">新浪科技：《人类跌落梦境》上线 12 小时 50 万购买（2020-12-21）</a></div>
@@ -1353,14 +1428,14 @@
     <p><b>PlayStation</b> 从 PlayStation Partners（partners.playstation.net）申请：提交公司与项目信息，通过后获得开发机与 SDK 权限——2022 年 7 月起索尼向新注册合作伙伴<b>免费提供 PS5 开发机</b>（条件以官方审批为准）；技术合规要走 TRC（技术要求清单）认证。第三方指南与社区经验的共识是：申请通常需要注册法人实体、有可展示的 build，纯爱好者申请大多被拒；部分地区的开发者无法直接自发行、需通过当地发行商。</p>
     <p><b>Xbox</b> 走 ID@Xbox 计划：在 xbox.com/id 注册后，团队会先签 NDA，再向 Portfolio 团队提交游戏概念评审；通过后面向 Xbox Series X|S、Xbox One、PC 与云游戏开发并走认证。ID@Xbox 的独特价值是 Game Pass 通道——微软官方口径称，进入 Game Pass 的 ID@Xbox 游戏<b>前 90 天日活达到同类可比游戏的 15 倍</b>；对开发者这是一次曝光换让利的选择，具体条款需与微软单独谈。</p>
     <blockquote class="xq">💬 <span class="who">官方原话：</span>Nintendo Developer Portal——「即使你是个人、不代表公司，也可以注册。」对没有公司的独立开发者，这是三大平台里唯一明文欢迎个人申请的一扇门。</blockquote>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th></th><th>Nintendo Switch</th><th>PlayStation</th><th>Xbox（ID@Xbox）</th></tr>
       <tr><td>注册入口</td><td>developer.nintendo.com</td><td>partners.playstation.net（PlayStation Partners）</td><td>xbox.com/id</td></tr>
       <tr><td>个人可申请</td><td>可以（官网明示）</td><td>第三方口径：通常需法人实体</td><td>第三方口径：通常需法人实体</td></tr>
       <tr><td>技术认证</td><td>Lot check</td><td>TRC</td><td>Xbox Certification</td></tr>
       <tr><td>开发机</td><td>审批后提供</td><td>新合作伙伴可免费获得 PS5 开发机（2022 年起）</td><td>审批后提供</td></tr>
       <tr><td>平台分成</td><td colspan="3">30%（三家通行口径，无 Steam 式阶梯折扣）</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1419,14 +1494,14 @@
     <div class="card-head"><span class="icon">⚖️</span><h3>先算账：自发行与发行商发行的成本能力对比</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>自发行在今天门槛极低：在 Steam 上每款游戏交一笔 <b>100 美元的 Steam Direct 费</b>（不可退，但收入达到 1,000 美元调整后总收入后可回收），签署 Steam 分销协议就能上架（检索日期 2026-11-07，Steamworks 官方文档）。真正的门槛不在钱，而在能力清单：商店页、预告片、愿望单运营、Next Fest、主播与媒体触达、本地化、社媒节奏——这些全是自发行者一个人的功课。</p>
     <p>发行商换走你 30%–45% 的收入（平台抽成后的协议样本均值），换来的是预付款、人脉和营销人力。营销顾问 Chris Zukowski 的原话是：发行商能给你的头号好处，就是「<b>认识内部的人</b>」——认识各平台商店的员工、大网站编辑、主播经纪人，而普通开发者发一百条推文也未必换来一次合作（来源：howtomarketagame.com《How To Market Your Indie Game: A 10 Step Plan》，2021 年，检索日期 2026-11-07）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比维度</th><th>自发行</th><th>发行商发行</th></tr>
       <tr><td>入场直接成本</td><td>Steam Direct 费 100 美元/款 + 自付预告片、商店页素材</td><td>通常无前期费用，成本摊进抽成</td></tr>
       <tr><td>每 100 元销售额抽成</td><td>平台约 30 元</td><td>平台约 30 元 + 发行商约 20–45 元（按协议样本）</td></tr>
       <tr><td>拿到钱的时间</td><td>发售后按月结算</td><td>可能先拿预付款（协议样本均值 31.8 万美元，有预付者均值 46 万美元）</td></tr>
       <tr><td>IP 与决策权</td><td>完全归你</td><td>许可发行权，定价/节点/素材常需对方批准</td></tr>
       <tr><td>适合谁</td><td>有营销时间、体量中等、想做长线更新</td><td>缺资金、缺渠道、团队还想专心做下一款</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「Knowing a person on the inside is the #1 benefit a publisher can give to you.（认识内部的人，是发行商能给你的头号好处。）」——Chris Zukowski，游戏营销顾问，howtomarketagame.com（2021 年发布，检索日期 2026-11-07）</blockquote>
   </div>
 
@@ -1522,13 +1597,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🏛️</span><h3>政府与文化基金：不用还，但要资格</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：有公司主体或能挂靠的你</span></div></div>
     <p>游戏补贴在全球都不新鲜，但它们是「申报制」：认资格、看文化属性、拼材料。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>类型</th><th>公开口径的量级</th><th>门槛要点</th></tr>
       <tr><td>法国 CNC · FAJV 电子游戏支持基金</td><td>评选制资助金</td><td>覆盖写作、预制作到制作各阶段（官网明确）</td><td>法国主体，创作性评审</td></tr>
       <tr><td>加拿大 CMF 媒体基金</td><td>制作资助</td><td>2025 年 8 月单轮向 14 个游戏项目投入 1,540 万加元</td><td>加拿大主体，竞争激烈有落选</td></tr>
       <tr><td>英国 VGEC 游戏支出抵免</td><td>税收抵免</td><td>核心合格支出的 34%（税后约 25.5%）</td><td>2024-04-01 起取代 VGTR；需通过 BFI 英国文化测试</td></tr>
       <tr><td>中国各地文化产业扶持</td><td>补贴/奖励</td><td>以当地主管部门当年度公开文件为准</td><td>公司主体、版号与项目备案，咨询持牌专业人士</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>用补贴的正确姿势：把它当<b>回血包</b>而不是启动资金——评选周期常常以季度计，落选是常态（加拿大 CMF 就有工作室公开分享过被拒经历），别让团队的现金流赌在「一定能批」上。申报前先读官方原文：CNC、CMF、GOV.UK 的页面都在下面的来源区。</p>
   </div>
 
@@ -1580,14 +1655,14 @@
     <div class="card-head"><span class="icon">🏆</span><h3>IGF、IndieCade 与国内游戏节：成本与窗口</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：作品接近完成或已发售</span></div></div>
     <p>IGF（独立游戏节）是历史最悠久的独立游戏奖项，随 GDC 颁奖：2027 届的参赛费为 <b>75 美元（学生 25 美元），经济困难可申请减免</b>；2026 年 8 月 10 日开放提交、9 月 13 日截止，2027 年 1 月公布入围，3 月 3 日颁奖，入围作品还可在 GDC 现场的 IGF Pavilion 展出（2027 届为 3 月 2–4 日）（检索日期 2026-11-07，IGF 官网）。注意资格线：参赛作品需「基本接近完成」（substantially feature-complete），所有平台均可，发行商最多可代提 3 款。IndieCade 等同类国际奖项的费率与档期以各自官网为准，本手册不引用未经核实的数字。</p>
     <p>国内通道主要看三个：WePlay 游戏文化展（2026 年 11 月 21–22 日，上海国家会展中心，10 周年；配套的 indiePlay 中国独立游戏大赛面向全球独立开发者，2026 届报名截止 7 月 17 日）；机核核聚变的「Indie Games Pass」独立游戏展区（2026 深圳站 6 月 27–28 日，与 TapTap 游戏发布会联动招募，独立团队优先、需可试玩版本）；BitSummit（京都，2026 届为 BitSummit PUNCH，2027 届已开放独立游戏征集，中国团队可经 CiGA 代理报名）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>频率</th><th>成本（公开口径）</th><th>关键时间</th><th>适合谁</th></tr>
       <tr><td>Steam Next Fest</td><td>一年三届</td><td>免费（需已付 Steam Direct 费并上架 Demo）</td><td>Demo 审核截止在活动前 3 周</td><td>未发售、有 Demo 的所有游戏</td></tr>
       <tr><td>IGF</td><td>一年一届</td><td>75 美元 / 学生 25 美元，可申请减免</td><td>9 月提交截止，次年 3 月颁奖</td><td>接近完成、追求行业声望</td></tr>
       <tr><td>WePlay · indiePlay 大赛</td><td>一年一届</td><td>展位与参赛费用以官网公示为准</td><td>大赛 2026 报名截止 7 月 17 日；展会在 11 月</td><td>想触达国内玩家与媒体</td></tr>
       <tr><td>核聚变 Indie Games Pass</td><td>一年多城</td><td>报名制，费用以机核官方为准</td><td>2026 深圳站 6 月 27–28 日</td><td>有可试玩版本的独立团队</td></tr>
       <tr><td>BitSummit</td><td>一年一届</td><td>以官网出展指引为准</td><td>2027 届已开放征件</td><td>想进日本市场的团队</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>GameDiscoverCo 在复盘 2026 年 10 月 Next Fest 时写道：按关注者增量衡量，各层级游戏的成功百分位都在大幅下滑——节日是「放大的助推器，而不是热度的起点」（来源：newsletter.gamediscover.co，检索日期 2026-11-07）。</blockquote>
   </div>
 
@@ -1648,14 +1723,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚧</span><h3>Early Access：适用类型、规则与翻车风险</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：决定要不要上 EA 的你</span></div></div>
     <p>Early Access（抢先体验）适合「可玩的 alpha/beta、计划持续开发到正式版」的游戏；Valve 在官方文档里同时划了否定线：核心玩法还没验证的纯技术演示不该上，开发基本完成只差打磨的也不该上（该做内部测试）。它明确写着：<b>EA 不是众筹工具</b>——上架前先回答「如果卖不到目标数量怎么办」。这是官方规则页原文，检索日期 2026-11-07。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>EA 规则速查（Steamworks 官方）</th><th>要点</th></tr>
       <tr><td>期望管理</td><td>不得承诺具体完成日期或「肯定会做完」；第三方平台卖 key 处须带 EA 标识与现状说明</td></tr>
       <tr><td>定价纪律</td><td>EA 价格不得高于其他任何平台；EA 期间不得设永久折扣；涨价后 30 天内不能改价或打折（含转正首发折扣）</td></tr>
       <tr><td>长冷警告</td><td>超过 12 个月未发布更新，商店页会自动挂出「许久未更新」提示</td></tr>
       <tr><td>放弃开发的代价</td><td>联系 Valve 后二选一：摘除 EA 标识保留商店（永久不可逆），或下架游戏（不重新上架，Valve 可能向购买者退款）</td></tr>
       <tr><td>口碑机制</td><td>玩家的好评差评针对的是「未完成版本」——EA 上架等于把评分权提前交给半成品</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>类型适配上，通用经验是：内容可增量投放的类型（Roguelike、模拟经营、沙盒建造、联机生存）与 EA 节奏天然契合，每波更新都变成 Card 2 里说的内容资产；而叙事驱动、体验一次性消费的游戏一旦口碑未立就上 EA，很容易被「内容太少」的差评钉死——这类作品更适合正常发售或先做序章 Demo。EA 收入因游戏而异，本手册不给虚数字，只提醒：把它当发行节点，别当融资工具（详见第 14 章）。</p>
   </div>
 
@@ -1715,13 +1790,13 @@
       <li><b>防骗子：</b>只认公开可查的身份——有历史节目、公开邮箱、能被反向验证的媒体。凡是「私信急催要 Key」的先核验再发；假冒媒体骗 Key 是独立圈最常见的骗局之一。</li>
       <li><b>不买不刷：</b>付费约稿、付费投主播是合法投放（需按平台规则做广告披露），但刷观看、刷愿望单、伪造数据只会毁掉你和平台、玩家的双重信任，这条红线本书不越。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>发放通道</th><th>适合谁</th><th>限制与成本</th></tr>
       <tr><td><b>Steam Curator Connect</b></td><td>打 Steam 站内策展人，一键送「评测副本」</td><td>官方规则：每次最多向 100 位策展人发送、每人最多 5 份；<b>对方接受后不可撤回</b>；免费</td></tr>
       <tr><td><b>Keymailer / Lurkit</b></td><td>长尾覆盖：创作者按条件自动申请 Key</td><td>省人力、自带追踪；平台功能与收费各异，选型前先确认仍在运营——老牌平台 Woovit 已于 2024-12-20 关停</td></tr>
       <tr><td><b>手动邮件 + 媒体页</b></td><td>重点媒体与主播，一对一沟通</td><td>用 presskit()（Vlambeer 的 Rami Ismail 所做的免费开源工具）30–60 分钟搭好媒体页；最花时间但转化最高</td></tr>
       <tr><td><b>线下活动</b></td><td>同城主播 meetup、展会、Next Fest 期间</td><td>亲手递 Key、交朋友；成本是路费与时间</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>「Bring your game. Give out keys. Make friends.」（带上你的游戏，把 Key 发出去，交朋友。）——Steam 营销研究者 Chris Zukowski 在《How to talk to Streamers》里写道，多数主播把直播当爱好而非全职，把主播当成「Keymailer 上一串名字」的冷发放在现实中几乎无效，关系先于 Key。</blockquote>
   </div>
 
@@ -1756,12 +1831,12 @@
       </svg>
       <div class="cap">图注：口径为 Landfall 公开的付费销量里程碑，「70万+」为转付费后前几日累计的下限值 · 来源：Game Developer（2024-04-15 / 2024-06-03）、Game World Observer（2024-04-12）· 检索日期 2026-11-07</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>案例</th><th>引爆时点</th><th>触发机制</th><th>公开关键数字</th></tr>
       <tr><td>Among Us</td><td>上线约两年后（2020 年中）</td><td>Twitch/YouTube 主播集体翻玩</td><td>销量为此前促销的 50 倍</td></tr>
       <tr><td>Phasmophobia</td><td>EA 上线次月（2020-10）</td><td>恐怖合作 + 主播「出梗」</td><td>2024-12 累计近 2,200 万份</td></tr>
       <tr><td>Content Warning</td><td>上线当日（2024-04-01）</td><td>首日免费 + 病毒式直播素材</td><td>两个月 220 万份、880 万玩家</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三例共性：<b>多人合作、单局短、观众「看别人玩」本身就是内容</b>（整蛊、惊吓、社交博弈）。单人叙事游戏很难获得同等的主播放大，不要拿它们当自己的预期基准。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Innersloth 团队向 Kotaku 证实，主播带来的销量「比我们做过的任何一次推广都要高出 50 倍」——而他们当时做的市场动作几乎是零：没有买量、没有刷数据，只有被主播自然选中。（Kotaku，2020-09-08）</blockquote>
   </div>
@@ -1802,13 +1877,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">💵</span><h3>免费更新 vs 付费 DLC：商业差异</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：规划收入结构的团队</span></div></div>
     <p>Steam 官方同时支持免费与付费 DLC，但明确警告过一种做法：<b>不要在上线首日就出 DLC</b>——官方文档原话是这「可能不是个好主意」，因为玩家会认为你把内容故意切开卖钱，而这类「无形的客户感知成本更难衡量」。DLC 也会有欺诈风险，官方建议不要把货币或可交易物品放进 DLC。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>免费更新</th><th>付费 DLC</th></tr>
       <tr><td><b>买什么</b></td><td>活跃度与口碑：回流玩家、新评价、新事件曝光</td><td>增量收入：内容量要配得上单独定价</td></tr>
       <tr><td><b>现金流</b></td><td>不直接产生收入，但延长商店页寿命</td><td>独立 AppID 独立定价，折扣独立计算</td></tr>
       <tr><td><b>主要风险</b></td><td>投入无直接回报，拖垮开发节奏</td><td>内容被玩家认为「本来该有」；官方警告首日 DLC 的感知成本</td></tr>
       <tr><td><b>典型案例</b></td><td>Stardew Valley 1.6、Terraria 1.4.x、Cult of the Lamb 的 Unholy Alliance</td><td>RimWorld Odyssey、Cult of the Lamb 的 Woolhaven</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>RimWorld（Ludeon）：</b>第 5 部资料片 Odyssey（2025-07-11 上线，24.99 美元）<b>首周 Steam 卖出约 25 万份、约 500 万美元收入</b>，创下自家 DLC 首发纪录；GameDiscoverCo 的访谈还披露：RimWorld 历史上从未打过超过 20% 的折扣——「本体不深折 + 资料片收费」是它的长尾模型（GameDiscoverCo，2025-08-12）。</li>
       <li><b>Cult of the Lamb（Massive Monster / Devolver）：</b>免费大更新 Unholy Alliance（2024-08-12，加入本地双人合作）+ 付费资料片 Woolhaven（2026-01-22，16.99 美元）；官方口径 2024-10-22 宣布累计 450 万份，Woolhaven 时代约 700 万份（KitGuru，2024-10-23；维基百科口径）。</li>
@@ -1953,13 +2028,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🤝</span><h3>发行商分成后的真实到账</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：考虑找发行的团队</span></div></div>
     <p>签了发行商，上面那条链还要多剪一刀。以下是可公开核实的行业口径（合同条款怎么读见第 13 章；预付的履约与失败风险见第 14 章）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>合作模式</th><th>典型分成（公开口径）</th><th>说明</th></tr>
       <tr><td><b>自发行</b></td><td>开发者拿 70%（≤$10M 阶梯）</td><td>没有中间方，所有运营成本自担</td></tr>
       <tr><td><b>发行商 · 无资金投入</b></td><td>回收成本后约 <b>35 / 65</b>（发行 / 开发）</td><td>Game Developer（2024-05）转述 Hooded Horse 对行业惯例的口径</td></tr>
       <tr><td><b>发行商 · 有预付</b></td><td>预付先回收，之后开发者拿 <b>50%–70%</b></td><td>GameDiscoverCo（检索 2026-11-07）转述 Hooded Horse CEO 关于行业合同的文章</td></tr>
       <tr><td><b>反例：Hooded Horse 标准条款</b></td><td>首日即 65% 给开发者，<b>不设 100% 回收条款</b></td><td>发行商官网与 Game Developer 报道（2024-05）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>读发行合同前先想清楚三个对照问题：<b>预付是否要 100% 回收？分成基数是「净收入」还是「总收入」？发行商的市场投入算不算进回收？</b>每个答案都会直接改写你那张到账表的最后一行。</p>
     <p>把本章的数字连起来看一个真实感更强的账：<b>10 万美元流水</b>（对一个 4 人小团队是不错的成绩）→ 按 10% 退款剩 <b>9 万美元净收入</b> → 七三分成后约 <b>6.3 万美元</b> → 若发行商按 30%–50% 分走 → 开发者剩 <b>3.15 万–4.41 万美元</b> → 再减预提税与汇款费用。4 人团队做两年，人均每月可能不到 2,000 美元——这就是第 20 章必须算全成本、第 14 章要谈预付与补贴、第 24 章要排 12 个月计划的原因。</p>
     <p><b>风险提示：</b>本章所有收益数字均为区间示意，不构成投资建议；退款率、分成与预提税都随项目与主体情况变化。涉及增值税、所得税与公司主体的处理，以官方文件与持牌会计师、税务师意见为准。</p>
@@ -2040,13 +2115,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🌐</span><h3>本地化：成本与收益的口径</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：准备做多语种的团队</span></div></div>
     <p>本地化行业有公开价目可查。下面是一家游戏本地化供应商（All Correct Games）的公开报价口径（欧元/词，英语源语言，重复内容免费）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>语向</th><th>翻译费（€/词）</th><th>LQA 时薪（€/小时）</th></tr>
       <tr><td>EN → 简体中文</td><td>0.09–0.12</td><td>34</td></tr>
       <tr><td>EN → 日 / 德 / 法 / 西 / 意</td><td>0.10–0.14</td><td>46–48</td></tr>
       <tr><td>EN → 俄语</td><td>0.06–0.09</td><td>27</td></tr>
       <tr><td>EN → 巴西葡语 / 拉美西语 / 韩语 / 繁中</td><td>0.09–0.14</td><td>37</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>公开的真实项目示例（同一供应商）：Steam 商店描述 <b>319 词 × 5 语种 ≈ €208</b>；1 万词 × 8 语种 ≈ <b>€9,422</b>；12 万汉字的 RPG × 3 语对 ≈ <b>€35,874 + LQA €833</b>。</p>
     <ul>
       <li><b>性价比最高的第一笔：</b>先把商店页文案（几百词）翻准，几百欧元换全区域可及性；再排 UI 与教程文本；全文对白最后做。</li>
@@ -2060,7 +2135,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>一张可复用的独立游戏全成本表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：立项与复盘时各填一遍</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>成本项</th><th>计价方法</th><th>市场参照区间（公开口径）</th><th>你的项目</th></tr>
       <tr><td><b>开发者时间</b></td><td>月薪 × 月数（三法任一）</td><td>行业自由职业费率 $120–250/小时</td><td>______</td></tr>
       <tr><td><b>引擎与工具</b></td><td>按官方授权条款</td><td>Unity / Godot / Unreal 条款见第 3 章</td><td>______</td></tr>
@@ -2071,7 +2146,7 @@
       <tr><td><b>主机移植</b></td><td>按平台</td><td>独立游戏 $10,000–50,000/平台 + 10–20% 备用金</td><td>______</td></tr>
       <tr><td><b>营销与主播/媒体</b></td><td>灵活</td><td>有免费路径与付费投放（见第 17 章）</td><td>______</td></tr>
       <tr><td><b>备用金</b></td><td>总额 × 10–20%</td><td>移植行业惯例口径</td><td>______</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>用法：</b>立项时填「预算列」，发售时填「实际列」，差值就是第 23 章复盘的直接输入。填表纪律：预算列与实际列统一口径（含税与不含税二选一，全程一致），否则复盘时差异说不清。用第 19 章的到账公式倒推流水：需要的流水 ≈ 全成本 ÷ 分成比例 ÷（1 − 退款率）。示例：全成本 20 万元、70% 分成、10% 退款 → 流水 ≈ 20 ÷ 0.7 ÷ 0.9 ≈ <b>31.7 万元</b>（未计税，示意口径）。</p>
   </div>
 
@@ -2139,12 +2214,12 @@
       <text x="30" y="292" font-size="13" fill="#6b7280">运营单位须持 ICP 证；官方许可期限为受理后 80 个工作日，不含材料准备期。</text>
     </svg>
     <div class="cap">图注：流程依据国家新闻出版署「出版国产网络游戏作品审批」办事指南与现行平台实践整理 · 检索日期 2026-11-07</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>上架路径</th><th>版号要求</th><th>建议主体</th><th>关键材料</th></tr>
       <tr><td><b>Steam 全球商店（含国区）</b></td><td>现行实践不经国内版号审批</td><td>个人即可起步</td><td>银行账户、税务资料</td></tr>
       <tr><td><b>国内渠道正式上线</b>（WeGame、主流手机商店等）</td><td>需要版号</td><td>公司主体更顺</td><td>版号、软著、ICP 证、防沉迷合规</td></tr>
       <tr><td><b>海外主机数字平台</b>（PS/Xbox/Switch eShop）</td><td>按平台协议执行</td><td>个人或公司均可</td><td>平台开发者协议、分级材料</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2218,13 +2293,13 @@
     <div class="card-head"><span class="icon">🤝</span><h3>海外发行商：用基准数据谈，不靠感觉</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：被发行商找上门的团队</span></div></div>
     <p>协议逐条怎么读见第 13 章，这里给<b>谈判基准</b>。GameDiscoverCo 汇总游戏律师 Kellen Voyer 审阅的约 30 份真实发行协议（2020 年数据）：开发者平均分成 <b>60%</b>（发行商 40%）；<b>无预付款</b>的交易开发者分成升至约 71%（常见于游戏接近完工、只借发行商营销网络）；<b>含预付款</b>的交易开发者平均约 55%。预付款均值约 31.8 万美元，只算有预付款的样本约 46 万美元，区间从 10 万到 200 万。</p>
     <p>最值得争取的条款是<b>回收方式</b>：42% 的协议要求发行商预付款全部回本后开发者才开始分钱，58% 允许双方按比例同时回收分账——GameDiscoverCo 的 Simon Carless 明确建议争取后者（split recoup），除非你确信游戏一两月内回本。另外三件事写死在合同里：IP 归你（只授区域/期限/平台内的独占许可）、分成基数是流水还是净收入、审计权。发行商要 70% 以上分成时，先要求它列明对价：全营销预算？本地化？QA？没有对价的高分成就是坑。众筹与预付款都是负债性质的资金，无法回本时的处理方式必须提前写明。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>条款维度</th><th>无预付款交易</th><th>含预付款交易</th></tr>
       <tr><td><b>开发者平均分成</b></td><td>约 71%</td><td>约 55%（全样本均值 60%）</td></tr>
       <tr><td><b>预付款规模</b></td><td>无</td><td>均值约 31.8 万美元；有预付款样本约 46 万（10 万–200 万）</td></tr>
       <tr><td><b>回收机制</b></td><td>不适用</td><td>42% 全额回本后才分账 / 58% 按比例同时回收分账</td></tr>
       <tr><td><b>适合场景</b></td><td>游戏接近完工，只借营销网络</td><td>需要资金完成开发</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2290,12 +2365,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">💸</span><h3>死亡模式三：资金断裂与止损信号清单</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：全职押上的开发者</span></div></div>
     <p>资金断裂很少是「一夜花光」，而是慢性的：营销启动太晚（营销研究者 Chris Zukowski 对 208 位开发者的调查发现，多数团队的营销在上线后才启动，而「四周的发售前campaign不是十八个月campaign的压缩版」）；收入模型错用均值（中位游戏终身收入远低于均值，「下一款救这一款」的算术经常不成立）；再加上无收入的每个月都在消耗储蓄。止损不等于放弃，而是<b>在钱烧完之前主动降级</b>——第 24 章的降级阶梯就是为此准备的。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>死亡模式</th><th>出现的信号</th><th>止损或转向动作</th></tr>
       <tr><td><b>可见性死亡</b></td><td>愿望单日增长期个位数；新品节后 30 天增幅不足一成</td><td>先修商店页与预告片（第 8 章），而不是继续做内容</td></tr>
       <tr><td><b>范围失控</b></td><td>原型 3 个月未验证核心循环；功能清单只增不减</td><td>砍范围到能 2 个月内做完垂直切片，或换项目</td></tr>
       <tr><td><b>资金断裂</b></td><td>储蓄可支撑月数低于 6；发行谈判超半年无果</td><td>转兼职节奏或接外包回血，别裸奔坚持</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>还有一个反直觉的提醒：资金断裂的项目最忌讳「用下一款的预付款填上一款的窟窿」。签新发行协议时，预付款是给新项目开发的，挪去还旧债等于让新游戏背着旧包袱上线——这也是第 22 章坚持争取「按比例同时回收分账」的另一个理由：先回本后分账的模式，会让你在资金最脆弱的时期现金流最难看。</p>
     <p><b>失败后的重启路径：</b>一是把复盘写出来公开——它本身就是资产，Retro/Grade 的复盘演讲至今仍被引用，社群信任比沉没的游戏值钱；二是把半成品整理成免费 demo 或参考项目，保住社群等下一款；三是用 1-3 个月的小项目验证修复后的流程，再回大项目；四是数据上看第二条路并不灰暗——VG Insights 口径第二款游戏平均收入高于第一款（约 16.8 万美元对 12 万美元，注意是受爆款拉动的均值，仅作方向参考）。</p>
   </div>
@@ -2362,7 +2437,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>每月产出物与自评标准：让延期可以被察觉</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有节奏</span></div></div>
     <p>计划失效从来不是因为懒，而是因为<b>延期不可见</b>——「差不多快好了」可以连说十个月。解药是给每个月定可验证的产出物和自评标准，完成就打勾，完不成就触发降级（见下一张卡）。自评标准尽量引入外部视角：给陌生人玩、发给同行看，比自我感觉可靠。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>阶段</th><th>月份</th><th>产出物</th><th>自评标准（可验证）</th></tr>
       <tr><td><b>立项与原型</b></td><td>M1–M2</td><td>核心循环原型</td><td>陌生玩家 10 分钟内理解玩法并主动再来一局</td></tr>
       <tr><td><b>垂直切片</b></td><td>M3–M4</td><td>一段终级品质切片</td><td>切片素材能直接剪出预告片；美术管线跑通</td></tr>
@@ -2370,7 +2445,7 @@
       <tr><td><b>Demo 与节日</b></td><td>M7–M8</td><td>demo + Next Fest 报名</td><td>开幕前 3 周通过构建审核；报名当届档期</td></tr>
       <tr><td><b>愿望单冲刺</b></td><td>M9–M10</td><td>媒体/主播 pitch + 定期内容</td><td>愿望单 ≥5,500–7,000（Popular Upcoming 展示门槛，Zukowski 口径）</td></tr>
       <tr><td><b>上线</b></td><td>M11–M12</td><td>正式发售 + 首周运营</td><td>首发折扣、愿望单邮件、已知 bug 清单三项齐备</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Zukowski 把愿望单比作引线：「Wishlists are the fuse. Sales are the explosion.」首周转化通常只有 1%–20%，所以 7,000 愿望单约等于几百到一千多份首周销量——别把愿望单数当销量承诺（2022-09 文章口径，检索于 2026-11-07）。</blockquote>
     <p>M9-M10 的愿望单门槛最值得较真：5,500–7,000 是「Popular Upcoming」展示线的口径，它不保证成功，但低于这条线的首发几乎没有自然曝光。如果 M9 结束时愿望单只有 2,000，不要按原计划硬冲——把发售窗口推迟一个季度，用这段时间办一次试玩会、补一轮主播 pitch，比按时上线然后沉底更接近成功。</p>
   </div>
@@ -2451,10 +2526,47 @@ var KEY='独立游戏开发与发行手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2473,7 +2585,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

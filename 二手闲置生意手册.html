@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -283,6 +348,15 @@
 <meta name="twitter:image" content="https://deepdive-press.github.io/handbooks/covers/%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C.webp?v=1795344400">
 <meta name="description" content="28 章深度拆解：把「闲置流转」做成一门现金流生意。平台横评与品类地图、货源与验货翻新、定价与 Listing 工厂、内容化卖货与跨境二手，到风控售后与 90 天启动——每个环节拆到利润率、周转与坑位。四大板块：市场与平台、货源与品控、卖法与增长、深耕与防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《二手闲置生意手册》 · 28 章深度版 · 2026-11","alternateName":"二手闲置生意手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：把「闲置流转」做成一门现金流生意。平台横评与品类地图、货源与验货翻新、定价与 Listing 工厂、内容化卖货与跨境二手，到风控售后与 90 天启动——每个环节拆到利润率、周转与坑位。四大板块：市场与平台、货源与品控、卖法与增长、深耕与防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI电商运营手册.html">《AI 电商运营手册》</a> · <a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="AI时代个人效率系统手册.html">《AI 时代个人效率系统》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a> · <a href="AI流量手册.html">《AI 流量手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分市场与平台回答「钱在哪个平台、哪个品类」：二手经济全景与规模口径、买卖双方动机分层、国内外平台横评、品类地图与利润结构、合规红线总览、账号与信用体系、选品定位；第二部分货源与品控是利润的来源：货源地图、验货鉴定（3C/奢侈品/图书等）、翻新清洁、定价方法、上架 Listing、仓储物流、成本账本；第三部分卖法与增长是放大器：话术转化、内容化卖货、店铺化批量、跨境二手、回收翻新服务化、寄卖代运营、私域复购；第四部分深耕与防线守住生死线：平台风控与封号预防、纠纷售后、案例拆解、品类深耕方法论、季节周期、AI 杠杆与 90 天启动计划。所有平台费率与规则以 2026-11-21 检索口径为准，动手前请核对平台当期页面。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.7 MB</i></a><a class="dl" href="%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>8.6 MB</i></a><a class="dl" href="%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>371 KB</i></a><a class="dl" href="%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE%E7%94%9F%E6%84%8F%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>62 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E4%BA%8C%E6%89%8B%E9%97%B2%E7%BD%AE_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.5 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分市场与平台回答「钱在哪个平台、哪个品类」：二手经济全景与规模口径、买卖双方动机分层、国内外平台横评、品类地图与利润结构、合规红线总览、账号与信用体系、选品定位；第二部分货源与品控是利润的来源：货源地图、验货鉴定（3C/奢侈品/图书等）、翻新清洁、定价方法、上架 Listing、仓储物流、成本账本；第三部分卖法与增长是放大器：话术转化、内容化卖货、店铺化批量、跨境二手、回收翻新服务化、寄卖代运营、私域复购；第四部分深耕与防线守住生死线：平台风控与封号预防、纠纷售后、案例拆解、品类深耕方法论、季节周期、AI 杠杆与 90 天启动计划。所有平台费率与规则以 2026-11-21 检索口径为准，动手前请核对平台当期页面。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 市场 → 货源 → 卖法 → 防线</div></div>
@@ -421,7 +496,7 @@
       </svg>
       <div class="cap">图注：各口径年增速 · 来源：Vinted新闻稿、QuestMobile（新浪财经转述）、ThredUp年度报告、矢野经济研究所、清华大学官网 · *中国数据按1万亿（2020）→3万亿（2025E）推算的隐含年均复合增速 · 检索日期2026-11-21</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>口径</th><th>机构 / 来源</th><th>数字</th></tr>
       <tr><td>中国闲置物品交易（全口径）</td><td>清华能环所 × 弗若斯特沙利文 × 转转</td><td>2020破1万亿元；2025E 3万亿元</td></tr>
       <tr><td>中国二手电商（仅线上撮合）</td><td>艾媒咨询</td><td>2020年3745.5亿元 → 2030E 9114.3亿元</td></tr>
@@ -429,7 +504,7 @@
       <tr><td>全球二手服装</td><td>ThredUp 年度报告</td><td>2029E 3670亿美元；2025年+19%、2030E美国788亿美元</td></tr>
       <tr><td>日本时尚二手</td><td>矢野经济研究所（2026调查）</td><td>2025年1.41万亿日元、+10.2%，约等于新品市场的10%</td></tr>
       <tr><td>平台GMV样本</td><td>Vinted 新闻稿</td><td>2025年108亿欧元、+47%，覆盖26个市场</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -539,7 +614,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎯</span><h3>从动机反推话术与定价</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：开始出单的人</span></div></div>
     <p>动机分析不能停在「了解」，要落到你每天要说的话、定的价上。下表是直接可抄的对照关系：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对方是谁</th><th>TA在乎什么</th><th>你的动作</th></tr>
       <tr><td>回血型卖家</td><td>到账快</td><td>快报价快付款、当面或上门收、当场结清</td></tr>
       <tr><td>断舍离型卖家</td><td>省事、有人接手</td><td>打包报价、帮搬帮收，价格上适度让步换长期货源</td></tr>
@@ -549,7 +624,7 @@
       <tr><td>淘货型买家</td><td>逛的乐趣</td><td>内容化展示、上新预告、评论区互动养熟</td></tr>
       <tr><td>收藏型买家</td><td>真伪与稀缺</td><td>鉴定证书、全套配件、历史成交与存世量信息</td></tr>
       <tr><td>捡漏型买家</td><td>价格漏洞</td><td>如实披露全部瑕疵，明码标价，不给砍价话头</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一条铁律：<b>所有话术都建立在如实描述之上</b>。把「外观85新」说成「全新未拆」也许能快一单，但换来的差评、退货与投诉会吃掉账号权重——第22章会帮你算清楚这笔账，得不偿失。</p>
   </div>
 
@@ -621,14 +696,14 @@
       </svg>
       <div class="cap">图注：各平台综合费率对比 · 来源：证券时报（闲鱼0.6%/1.6%）、CBNData（转转寄卖10%+49元）、创业邦（得物综合估算）、人民网/北京商报（红布林20%）、新华网2024（15%→30%）、搜狐新闻（孔夫子5%+支付约1%） · *转转按1000元客单把49元操作费折算为4.9%计入 · 检索日期2026-11-21，以平台当期公示为准</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>模式</th><th>费率口径（2026-11-21检索）</th><th>适合谁</th></tr>
       <tr><td><b>闲鱼</b></td><td>C2C</td><td>全体0.6%（单笔封顶60元）；高频高额超额部分1%；鱼小铺1.6%</td><td>个人闲置起步、内容化卖货</td></tr>
       <tr><td><b>转转</b></td><td>C2C / C2B2C</td><td>普通C2C免佣；寄卖数码10%+49元操作费</td><td>3C垂直、需要验机背书</td></tr>
       <tr><td><b>得物 / 95分</b></td><td>担保交易 / 寄卖</td><td>类目佣金+查验鉴别费等；媒体估算综合约30%量级</td><td>潮品、球鞋、轻奢</td></tr>
       <tr><td><b>红布林</b></td><td>寄卖</td><td>佣金20%（北京商报2021）；15%起步、2022年涨至30%上下（新华网2024口径）</td><td>中高端二手奢侈品</td></tr>
       <tr><td><b>孔夫子旧书网</b></td><td>C2C</td><td>交易费5%+第三方支付约1%</td><td>旧书、文献与收藏书</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>决策框架三问：<b>①</b>货的客单价扛不扛得起抽成？<b>②</b>需不需要平台鉴定背书？<b>③</b>你自己的流量能力（内容/私域）强不强？低客单+强内容→闲鱼为主场；高客单+缺信任→垂直平台买背书；3C→转转或闲鱼验货宝双轨并行。答案不唯一，先在主场跑通，再谈多平台分发（第17章）。</p>
   </div>
 
@@ -684,14 +759,14 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>平台×人群×费率速查表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：选平台时对照</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>主力人群与品类</th><th>卖家侧费率（2026-11-21）</th><th>注意</th></tr>
       <tr><td><b>eBay</b></td><td>全球通用；收藏品、中古表、摄影器材重镇</td><td>多数类目13.6%+$0.40/单；250条免费listing/月</td><td>费率按含运费与税的总成交额计</td></tr>
       <tr><td><b>Vinted</b></td><td>欧洲服装生活方式；年轻用户为主</td><td>0佣金；买家付5%+$0.70保护费</td><td>平台整合物流、买家承担运费</td></tr>
       <tr><td><b>Mercari</b></td><td>美/日双市场的综合跳蚤市场</td><td>卖家10%；买家另付3.6%</td><td>频繁取消订单收5%（最高$25）</td></tr>
       <tr><td><b>Depop</b></td><td>欧美Z世代街头潮牌、古着</td><td>美/英/澳0佣金+支付处理3.3%+$0.45</td><td>Boost推广12%，先算ROI再开</td></tr>
       <tr><td><b>FB Marketplace</b></td><td>美国社区化交易；家具家电大宗件</td><td>本地自提0；发货10%（最低$0.80）</td><td>站外现金交易无平台保护</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>选平台一句话：<b>收藏与高价值品类上eBay，服装类欧洲走Vinted、美国走Depop，杂货杂件走Mercari，同城大件走Facebook。</b>先用顺手一个，再考虑多平台分发。</p>
   </div>
 
@@ -722,7 +797,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>十大品类速览：钱在哪，坑也在哪</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：还没定品类的新手</span></div></div>
     <p>闲鱼官网的类目导航给出了市场的真实切分：手机、数码、电脑、服饰、箱包、家具、家电、图书、母婴、文玩、珠宝、卡券、游戏、汽车、设备等 30 个在售频道（闲鱼官网，2026-11-21 检索）。但「能卖」不等于「赚钱」，每个品类里钱和坑的分布完全不同。先看一张总表——其中<b>分品类的官方纠纷率目前没有公开统计</b>：我们查询了第三方移动互联网监测机构与主要投诉平台的公开渠道，均未按品类披露纠纷数据，所以下表用「风险提示」列给出定性判断，不编造百分比。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>周转速度</th><th>毛利空间</th><th>起步门槛</th><th>风险提示</th></tr>
       <tr><td>3C 数码</td><td>快（天—周）</td><td>中，单台几十到几百元</td><td>低—中</td><td>翻新机、暗病混卖最严重；收货必须验机（动作清单见第 09 章）。行业集中度高：万物新生集团 2025 年营收 210.5 亿元、全年二手交易 4170 万单（2026-03 财报）</td></tr>
       <tr><td>奢侈品箱包</td><td>中（周）</td><td>高，但寄卖佣金普遍 15%—30%</td><td>高</td><td>假货率与鉴定成本是利润最大变量；市场规模各口径从约 348 亿到 620 亿元不等（详见正文）</td></tr>
@@ -734,7 +809,7 @@
       <tr><td>收藏品</td><td>慢—中</td><td>高</td><td>高</td><td>真伪与行情波动大，新手先做「有价可查」的标准化藏品</td></tr>
       <tr><td>乐器</td><td>慢</td><td>中</td><td>中</td><td>受众窄、专业度高，适合懂行的人做同城生意</td></tr>
       <tr><td>虚拟账号</td><td>极快</td><td>高</td><td>低</td><td>有专门交易规则：交易猫等平台要求验号、实名收款账户，恶意找回会被封号追责</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>关于二奢市场，<b>不同机构的口径打架得很厉害</b>，这本身就是重要信息：头豹研究院预测 2025 年约 348 亿元（复合增长率约 15%），红布林报告口径为 384 亿元，而中国奢侈品协会口径称 2025 年前三季度已达 620 亿元、全年预计突破 800 亿元。差异来自统计范围（是否含腕表、配饰）与数据来源（平台披露还是行业估算），新手选品类时把它当「数百亿级、仍在增长」看就够了，别把任何一个数字当精确行情。</p>
     <blockquote class="xq">💬 <span class="who">财报口径：</span>万物新生（爱回收）2025 年四季度财报披露，「合规翻新」收入同比增长 90.8%，多品类回收 GMV 同比增长 125.7%——翻新增值是台面上合法的利润来源，但前提是如实披露（法律边界见第 07 章，清洁翻新的操作方法见第 10 章）。（来源：万物新生 2025 年四季度及全年财报，东方财富财富号 2026-03-12，2026-11-21 检索）</blockquote>
     <div class="chart">
@@ -802,14 +877,14 @@
     <div class="card-head"><span class="icon">🪪</span><h3>平台信用体系怎么运转</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>二手平台的信用体系由三层叠成：<b>法定实名层</b>、<b>信用评分层</b>、<b>行为记录层</b>。第一层是地基——现行《闲鱼社区用户服务协议》（2026-05-27 版本，2026-06-15 生效）第 3.4 条明确：平台按法律法规实行实名制，「闲鱼将依法不时地对您的信息进行核实，您应当配合提供最新、真实、完整、有效的信息」。第二层是芝麻分：官方口径分值范围 350—950 分，评估维度包括信用历史、行为偏好、履约能力、身份特质、人脉关系五个方面，<b>具体权重算法从未公开</b>；买家在商品页能看到你授权展示的芝麻分，第三方卖家指南普遍建议完成支付宝实名后授权芝麻信用以提升可信度（分值越高展示越好看，但「600 分开通鱼小铺」之类的说法来自第三方攻略整理，以平台当期规则为准）。第三层是行为记录：成交、评价、纠纷、违规处置，全部沉淀在账号上。</p>
     <p>买家下单前实际在看什么？下面这张表把五个信用信号摆在一起：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>信用信号</th><th>在哪里看</th><th>对买家的作用</th><th>你怎么积累</th></tr>
       <tr><td>实人认证标识</td><td>卖家信息区</td><td>确认对面是真人真名，过滤营销号</td><td>身份证+人脸完成认证，信息保持一致</td></tr>
       <tr><td>芝麻信用授权</td><td>商品详情页卖家信息区</td><td>未授权的账号买家通常更谨慎</td><td>支付宝实名后主动授权展示</td></tr>
       <tr><td>历史评价</td><td>卖家主页</td><td>看真实成交与带图评价</td><td>如实描述、及时发货，攒带图好评</td></tr>
       <tr><td>账号档案</td><td>主页注册时长、常卖品类</td><td>判断是个人闲置还是职业卖家</td><td>资料稳定：手机号、地址少变动</td></tr>
       <tr><td>违规记录</td><td>平台处置公示</td><td>有查封、扣分记录直接出局</td><td>远离一切灰灰的「技巧」，见下文</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>违规的代价是阶梯式的，而且比多数人想的更重——《闲鱼社区用户服务协议》第六条给出的处置链条是：违规信息<b>删除、屏蔽</b> → 账户<b>扣分</b> → <b>中止部分或全部服务</b> → 构成根本违约的<b>查封账户</b>；对欺诈、售假、盗用账户等情形，平台还可把信息传递给支付宝，由其决定<b>取消收款、资金止付</b>等动作，处理结果在社区公示，平台损失可从账户划扣。</p>
     <div class="chart">
       <h4>违规处置的阶梯（越往上，生意越归零）</h4>
@@ -899,14 +974,14 @@
     <p><b>发票不是「可以不给」。</b>交易猫官方交易规则写明：卖家须自行承担税费，「买家要发票时卖家有义务提供」；多抓鱼则支持订单签收后自助开具电子发票。你如果长期经营，就该注册主体、开票报税一条龙走正规（路径见第 17 章），别在发票上省钱省出大问题。</p>
     <p><b>预付与平台外交易，是欺诈高发区。</b>最高法同批典型案例 4：经营者闭店后应返还未消费预付款，一人公司股东以个人账户收款形成财产混同的，承担连带责任——预付的钱从来不是「跑路了就没了」的无主之物。反过来看你的风险：闲鱼协议明确平台不参与线下交易、风险自担，交易猫明确禁止站外交易；「加微信私下转账」「先付定金锁货」的买家或卖家，都是把双方置身于一切保障之外。平台外转账没有资金止付、没有凭证留痕，被骗后维权成本极高——合规的路径单调但安全：一切在平台内，留一切凭证。</p>
     <p><b>广告与话术的禁区</b>：《广告法》第九条明文禁止使用「国家级」「最高级」「最佳」等绝对化用语，第五十七条对广告主的罚则起点是 20 万元罚款（现行文本见市场监管总局法规库官方 PDF；2023 年市场监管总局《广告绝对化用语执法指南》补充了语境判断与首违不罚的情形，但不能据此放心使用）。落到二手文案上：不写「全网最低」「全宇宙最好」，新品类的描述里不夸大功能与成色，「假一赔十」承诺了就要兑现，兑现不了就别写。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>行为</th><th>法律后果</th><th>依据</th></tr>
       <tr><td>翻新机冒充原装/全新卖</td><td>退一赔三（不足 500 按 500），平台查封</td><td>消保法第 55 条；最高法典型案例 9</td></tr>
       <tr><td>售假、真假混卖</td><td>民事三倍赔偿 + 平台止付查封 + 情节严重触刑</td><td>消保法第 55 条；闲鱼协议第六条</td></tr>
       <tr><td>经营性销售不登记</td><td>平台限制经营，税务风险</td><td>闲鱼经营性卖家规范（详见第 17 章）</td></tr>
       <tr><td>极限词、虚假承诺话术</td><td>行政处罚（20 万—100 万元）</td><td>广告法第 9 条、第 57 条</td></tr>
       <tr><td>平台外/预付私下交易被骗</td><td>平台免责，维权靠自己</td><td>闲鱼协议第 4.9 条；交易猫交易规则</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>上架前 60 秒自查清单</b>：① 描述与实物是否完全一致，瑕疵列全了吗？② 维修/翻新历史写了吗？③ 有没有踩禁售清单？④ 有没有极限词与无法兑现的承诺？⑤ 是个人闲置还是已属经营性行为？⑥ 沟通与收款是否全部留在平台内？⑦ 凭证截图存档了吗？——七问全过，再点发布。</p>
   </div>
 
@@ -920,7 +995,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🕸️</span><h3>六大货源渠道对比：各有各的甜头和脾气</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：开始进货的所有卖家</span></div></div>
     <p>从上到下六条渠道，成本结构完全不同，先看总表再逐条拆解。表里所有价格与比例都标了口径与日期，查不到公开数据的维度直接写明，不编数字。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>拿货价</th><th>质量与稳定性</th><th>一句话提醒</th></tr>
       <tr><td>① 身边个人闲置</td><td>最低</td><td>参差大、量不稳</td><td>从亲友、同事、本地群扩散起步，几乎零成本试错，适合练手第一单</td></tr>
       <tr><td>② 回收商与档口</td><td>中</td><td>可筛可选、相对稳定</td><td>线下档口正在收缩与线上化：深圳华强北飞扬时代大厦在严打走私后近半档口清空转租（界面新闻 2022 报道）；转转系 B2B 平台采货侠把批发搬到了线上（40 万+ 库存为平台自称口径）</td></tr>
@@ -928,7 +1003,7 @@
       <tr><td>④ 司法拍卖与海关拍卖</td><td>可能显著低于市价</td><td>瑕疵多、不保真、悔拍有代价</td><td>只在最高法名单库平台（淘宝、京东、人民法院诉讼资产网、公拍网、中拍网）参与；先读公告算税费再出价</td></tr>
       <tr><td>⑤ 海外直采</td><td>低，但加税加物流</td><td>有自律标准（如日本 AACD 鉴定体系）</td><td>日本中古连锁（BOOKOFF、Komehyo 等）是箱包与图书的主要来源地；进境按个人物品或货物申报的界线见下方海关原文</td></tr>
       <tr><td>⑥ 以旧换新渠道</td><td>报价稳定、透明</td><td>官方验机、品质高</td><td>苹果、京东（爱回收承运）、华为等官方通道流程可靠，但媒体测算不同渠道估价差距可达 30%，收货端也有「到手刀」压价投诉——多方报价、全程录像</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>海外直采这一条，必须先把海关的界线讲清楚。个人邮递进境物品有免税额度（应征进口税税额 50 元以下免征）与限值（港澳台每次 800 元、其他国家和地区每次 1000 元），但免税优惠只给「非贸易性」的个人自用物品——以转卖牟利为目的的采购在海关眼里不是「物品」而是「货物」，必须照章报关纳税。做海外直采的合规路径只有一条：批量商业采购按货物申报走正规清关，保留报关凭证，绝不拆单伪报个人物品。</p>
     <blockquote class="xq">💬 <span class="who">海关总署原文：</span>「物品具有『非贸易性』的特征，进境后不得出售或出租。显然易见，海外代购的商品具有牟利性，它将再次进入贸易领域，所以海外代购的商品不是物品，而是货物。对于货物，无论价值多少，都要照章纳税，这是一贯的。」（来源：海关总署解读进出境个人邮递物品管理措施调整，2010-08-09 发布，2026-11-21 检索）</blockquote>
     <p>进境环节的税率结构也值得背下来——它直接决定海外直采还有没有利润：</p>
@@ -1052,26 +1127,26 @@
       <div class="hbar-row"><span>专家档</span><div class="hbar-track"><div class="hbar-fill" style="width:90%"></div></div><span class="hbar-val">299 元</span></div>
       <div class="cap">图注：优奢易拍按鉴定师经验分档的单件鉴定价（央广网 2021 年报道口径）· 官网现价以 App 内实时价目为准 · 检索日期 2026-11-21</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>鉴定路径</th><th>方式</th><th>费用口径</th><th>周期口径</th><th>适用场景</th></tr>
       <tr><td>第三方在线鉴定（优奢易拍等）</td><td>上传照片</td><td>媒体报道为 49 / 129 / 199 / 299 元四档（2021 口径）</td><td>一般数天内出结果，下单页实时标注</td><td>初筛后的低价货、批量快速过一遍</td></tr>
       <tr><td>中国中检奢侈品鉴定中心</td><td>线下送检/寄检</td><td>官网未公示价目，需电话咨询（杭州总部 0571-56551766）</td><td>官网未公示，以咨询答复为准</td><td>高货值单件、需要权威书面结论</td></tr>
       <tr><td>平台内置鉴定（下单时勾选）</td><td>平台质检中心</td><td>以平台结算页实时显示为准</td><td>以平台页面标注为准</td><td>走平台担保交易的高价 3C/奢侈品</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">法院怎么说：</span>央广网 2021 年报道过一起案件——买家拿「得物」「优奢易拍」等平台的鉴定报告起诉卖家售假，法院认为这些报告<b>不足以证明商品为假冒产品，不予采信</b>。第三方鉴定意见在司法实践中的效力有限，大额纠纷要靠公证购买、品牌方鉴定或司法鉴定，别把平台报告当免死金牌。（来源：央广网，2021-06）</blockquote>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">📚</span><h3>图书：品相就是价格，两级平台的口径要背下来</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：宝妈/学生起步</span></div></div>
     <p>图书是验货门槛最低、最适合新手的品类，但品相标注差异会直接体现在成交价上。孔夫子旧书网用「全新/十品、九五品、九品、八五品、八品」的分级体系，这套规则几经迭代、是圈内通用语言；多抓鱼则简化为「自营全新品、良品、中品」三档销售，回收端另有一套审核口径——收到书后按「品相良好、品相中等、品相不合格」三档审核，<b>中等的收购价比良好低 20%，不合格直接拒收</b>（多抓鱼官方帮助页原文）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>状态</th><th>具体表现</th><th>孔网口径</th><th>多抓鱼回收审核</th></tr>
       <tr><td>基本全新</td><td>未拆封或无翻阅痕迹</td><td>全新 / 十品</td><td>品相良好（全额收购价）</td></tr>
       <tr><td>近全新</td><td>轻微翻阅痕迹，不影响美观</td><td>九五品</td><td>品相良好（全额收购价）</td></tr>
       <tr><td>轻使用</td><td>封面轻微磨白、少量笔记黄斑</td><td>九品</td><td>品相中等（收购价低 20%）</td></tr>
       <tr><td>明显使用</td><td>折痕、划线多、书页泛黄</td><td>八五品 / 八品</td><td>接近拒收线，谨慎收</td></tr>
       <tr><td>影响阅读</td><td>水渍、破损、异味、缺页</td><td>七品及以下</td><td>品相不合格，拒收</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">圈内共识：</span>经济观察网描写孔网生态的文章里有一句老话——「价格可做，印数版权页、品相做不出」：定价可以谈，但版次、印数和真实品相是硬信息，卖家常有意把九品标成八五品来博信任；反过来，你收货时也按「标低一档」的心理预期去看，被拒收的概率就小。（来源：经济观察网《孔夫子，一朵二手奇葩》，2020-11）</blockquote>
   </div>
 
@@ -1111,13 +1186,13 @@
       <li><b>家具</b>：软布<b>顺着木纹</b>擦灰（逆纹干擦会刮花漆面），定期打蜡养护，旧漆面可用水性木器漆重涂翻新；避免热物直接接触桌面、避免暴晒。</li>
     </ul>
     <blockquote class="xq">💬 <span class="who">品牌官方口径：</span>Louis Vuitton 护理 FAQ：「遇水立即吸干」「避免与含酒精的产品接触（香水、洗手液等）」「不建议使用市售护理产品（水貂油、马鞍皂等）」——大牌官方指南往往比民间偏方保守得多，照着官方做，至少不会把包弄坏到无法出售。（来源：LV 中国官网，2026-11-21 检索）</blockquote>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>标准动作</th><th>红线（做了会贬值）</th></tr>
       <tr><td>3C</td><td>超细纤维布干擦、软刷清缝、换膜</td><td>酒精/水入开孔、湿布擦充电口</td></tr>
       <tr><td>皮具</td><td>软湿布擦拭、淡肥皂水（仅涂层帆布）、填充存放</td><td>酒精/消毒剂上皮面、暴晒、吹风机加热</td></tr>
       <tr><td>服装</td><td>消毒液浸泡→漂洗→熨烫、去毛球</td><td>强力漂白导致褪色、改剪吊牌</td></tr>
       <tr><td>家具</td><td>顺木纹擦拭、定期打蜡、水性漆补面</td><td>热杯直接放漆面、暴晒开裂</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1165,12 +1240,12 @@
     <div class="card-head"><span class="icon">⚖️</span><h3>披露义务：一句话省下一万五</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">必读</span></div></div>
     <p>《消费者权益保护法》第五十五条：经营者有<b>欺诈行为</b>的，按消费者要求「退一赔三」——赔偿金额为价款三倍，<b>不足五百元按五百元算</b>（泉州市监局科普页原文口径）。而媒体公开报道的判例里，这个数字已经很具体：2025 年 2 月买家花 5058 元买到一台宣传为「原装正品」的翻新 iPhone，法院判卖家<b>退货款 5058 元 + 三倍赔偿 15174 元</b>（红网报道，石峰法院 2026-03 判决）。你隐瞒一句「换过电池」省下的口水，可能是一万五的赔偿。</p>
     <p>反过来看，如实披露本身就是护身符：媒体报道的其他案例中，商家因<b>购买前已如实披露</b>手机激活状态，买家事后主张退一赔三未获法院支持。翻新不违法，<b>隐瞒才是欺诈</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>你的行为</th><th>法律定性</th><th>后果</th><th>依据</th></tr>
       <tr><td>如实标注「二手/翻新/更换过电池」</td><td>正常经营</td><td>无</td><td>披露即无隐瞒，案例支持</td></tr>
       <tr><td>翻新机标注「99 新原装」不提维修史</td><td>欺诈</td><td>退一赔三，不足 500 按 500</td><td>消保法第 55 条；石峰法院判例</td></tr>
       <tr><td>翻新后冒充「原封正品/整新机」批量出售</td><td>欺诈＋可能涉刑</td><td>民事赔偿之外，或面临行政处罚乃至假冒注册商标罪风险</td><td>司法实践与媒体公开案例口径</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>描述话术模板</b>（直接抄进 Listing，第 12 章细化）：</p>
     <ul>
       <li>「翻新情况：2025 年 X 月更换原装电池（官方授权服务商，可提供单据）」</li>
@@ -1248,14 +1323,14 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>行情源怎么查：五个口径，各看各的用处</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>行情源</th><th>口径</th><th>看什么</th><th>局限</th></tr>
       <tr><td>闲鱼同款「已售出」</td><td>个人零售成交</td><td>最近成交价区间、在售最低价</td><td>挂牌价≠成交价，需甄别</td></tr>
       <tr><td>爱回收/转转回收估价</td><td>机构回收价（快速变现下限）</td><td>你的地板价：低于它就该走回收渠道</td><td>预估价，最终以质检为准</td></tr>
       <tr><td>多抓鱼扫码估收购价</td><td>书类官方即时报价</td><td>动态定价：官方称按库存与市场情况调整</td><td>仅限收录书目，卖不到别处</td></tr>
       <tr><td>孔网同款在售/成交</td><td>书摊与书店自主定价</td><td>稀缺书与绝版书的收藏市场价</td><td>价格可议，品相弹性大</td></tr>
       <tr><td>转转官方验分级</td><td>质检分级语言</td><td>367 道工序、75 项检测支撑的成色档位</td><td>平台内部标准，非国标</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>用法只有一条：<b>先查成交价定基准，再查回收价定地板，两个数之间就是你的生存空间</b>。如果你算出来的「成交价基准」低于机构回收价，说明这个品类你定价再聪明也赚不到差价，直接换货或者走回收渠道挣个搬运差。</p>
     <div class="chart">
       <h4>二手手机外观成色四档（转转官方验分级口径）</h4>
@@ -1323,7 +1398,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">📷</span><h3>实拍图标准：9 张图怎么排才转化</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>闲鱼发布页支持<b>单件最多 9 张图、视频最长 30 秒</b>（2019 年产品分析报告对发布流程的记录，以当前发布页为准）；eBay 官方则直接用了「影棚级照片」这个词。共同点是：图是给买家的「验货报告」，不是给你的美化滤镜。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>图位</th><th>拍什么</th><th>要点</th></tr>
       <tr><td>首图</td><td>商品全貌正面</td><td>光线明亮、背景干净，一眼看清「是什么」</td></tr>
       <tr><td>图 2–4</td><td>多角度全景</td><td>背面、侧面、接口/内衬，覆盖所有「看不出来」的面</td></tr>
@@ -1331,7 +1406,7 @@
       <tr><td>图 7</td><td>配件与附件</td><td>原盒、充电器、说明书、防尘袋摆一排</td></tr>
       <tr><td>图 8</td><td>对比图</td><td>与官方图/新机/另一成色对比，直观展示差异</td></tr>
       <tr><td>图 9</td><td>凭证</td><td>序列号查询结果、鉴定结论、购买凭证（打码隐私）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>拍摄纪律：白天窗边自然光 + 纯色背景布；瑕疵部位对焦清楚再拍；视频 30 秒拍「开机、屏幕滑动、功能演示」一镜到底最可信。买家要更多实拍图时，拍对方想确认的部位，别乱发一堆。</p>
   </div>
 
@@ -1376,12 +1451,12 @@
     <p><b>第一级：家庭仓。</b>起步阶段的默认选项，租金为零，代价是占用生活空间。给库存划出三个固定区域——待拍照区、在架区、已售待发区——用收纳箱加标签管理，卖一件动一件。小件（书籍、服饰、数码配件）放家里足够；家电家具这类大件不建议囤在家里，搬运伤人、楼板承重和消防都是隐患。</p>
     <p><b>第二级：迷你仓（自助仓储）。</b>当家里的空余空间被衣服和箱子淹没时，把库存外移。新华网 2021 年的报道给出了行业基准：<b>迷你仓按体积计费，仓型从 0.1 至 10 立方米，月租从 68 元到 800 元不等</b>；入局的既有安东仓储、大众迷你仓这类专业品牌，也有京东「京小仓」、中通云仓等大公司网点。选仓看三件事：距离（取货是否顺路）、温湿度（皮具、电器、相机怕潮）、门禁与监控（是否 24 小时自助存取）。多数品牌对长租有折扣，先按月租试运行再谈年付。</p>
     <p><b>第三级：云仓（第三方代发货仓）。</b>注意一个关键区别：<b>云仓是给「全新标准化商品」做一件代发的，不是二手仓库</b>——二手每件都不同，云仓的标准分拣流程接不住。它适合你的另一个场景：清库存的全新尾货、批量采购的周转品。云仓收费按宝时云仓官网的口径分五项：仓储费（约 0.5–3 元/㎡/天）、库内操作费（约 1–4 元/单）、配送费（约 1.5–5 元/单）、耗材费（用到即产生）、增值服务费（质检、贴标、退换货处理等），综合下来<b>每单 3–12 元、其中 2–6 元居多</b>。签约前务必索要明细报价单，警惕「每单 1 元」的低价引流——耗材费、退换货处理费、超期仓储费往往藏在后面。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方案</th><th>成本口径</th><th>适合谁</th><th>主要风险</th></tr>
       <tr><td>家庭仓</td><td>0 元租金（占用生活空间）</td><td>50 件以内小件起步</td><td>混放丢件、拍摄动线乱</td></tr>
       <tr><td>迷你仓</td><td>月租 68–800 元（0.1–10 m³，按体积）</td><td>换季货、中件库存外移</td><td>来回取货耗时、受潮</td></tr>
       <tr><td>云仓</td><td>仓储 0.5–3 元/㎡/天 + 综合 3–12 元/单</td><td>全新尾货一件代发</td><td>隐藏收费、二手件不适用</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>大众迷你仓董事长李仲豫对新华网介绍：「根据用户需求的不同，每月租金从 68 到 800 元不等，公司可以提供 0.1 至 10 立方米不同型号的迷你仓。」——先从最小仓型试起，别一上来就租大仓。（来源：新华网，2021-10-19）</blockquote>
   </div>
 
@@ -1441,7 +1516,7 @@
     <p>每一笔成交的钱都会流向五个口袋：<b>收货价、整备翻新费、物流费、平台服务费、售后损耗</b>。收货价你已经会砍了（第 10 章），真正被新手漏算的是后三个口袋。先看平台费的最新口径：据 IT 之家报道，闲鱼自 2024 年 9 月 1 日起向全体卖家收取 0.6% 基础软件服务费（单笔最高 60 元）；2026 年 4 月 18 日起，开通「鱼小铺」工具的卖家订单按成交额 1.6% 收取，<b>取消 60 元封顶</b>，且计费基数包括买家实付款、运费以及平台红包补贴，退款后已扣服务费不退。转转的自由市场 C2C 交易目前对卖家免收平台服务费，只按千分之六代收支付通道费、30 元封顶（品玩报道口径）。</p>
     <p>要不要升级鱼小铺？拿界面新闻的例子算一笔账：一单 15000 元的笔记本，服务费从封顶 60 元涨到 240 元；5 万元的奢侈品包从 60 元涨到 800 元。<b>单价越高，封顶取消的代价越大</b>；而发布限额提升、多宝贝管理等工具是否换得回来这笔差价，要用你自己的类目客单价和月单量算，别凭感觉开通。</p>
     <p>售后损耗是第三个隐形口袋：运费险、退回运费差价、磕碰贬值，都要提前计提。如果把商品送去验货宝这类第三方鉴定担保服务，也有费用——据新浪一篇文章整理的参考价目（以 App 内当期服务说明为准）：奢侈品箱包饰品鞋服按交易额收 76–136 元，腕表 99–299 元，数码约 39–59 元。高单价品类把它当「保费」算进售价，而不是成交后才发现亏了。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>单件成本模型示例</th><th>金额</th><th>口径说明</th></tr>
       <tr><td>收货价</td><td>600 元</td><td>示例假设（收货前已按第 09 章流程验货）</td></tr>
       <tr><td>整备翻新费</td><td>50 元</td><td>清洁、换配件；翻新处必须如实披露（第 07 章红线）</td></tr>
@@ -1449,7 +1524,7 @@
       <tr><td>平台服务费</td><td>6 元</td><td>1000 × 0.6%（普通个人卖家；鱼小铺则为 16 元）</td></tr>
       <tr><td>售后损耗计提</td><td>30 元</td><td>示例按售价 3% 计提（退货运费、二次贬值）</td></tr>
       <tr><td>成交价 / 净利</td><td>1000 / 302 元</td><td>净利率约 30%，尚未扣每月固定费用</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>界面新闻在鱼小铺新规生效后算账：「新规生效后，开通了鱼小铺的卖家面临的是 1.6% 的综合费率，上不封顶」「这个数字甚至比淘宝和拼多多还高」——文中举例 15000 元笔记本服务费从 60 元涨至 240 元，5 万元奢侈品包从 60 元涨至 800 元。（2026-04-16）</blockquote>
   </div>
 
@@ -1481,11 +1556,11 @@
     <div class="card-head"><span class="icon">📉</span><h3>盈亏平衡、止损规则与一本可抄的账</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有持续经营的卖家</span></div></div>
     <p><b>月度盈亏平衡只要一步除法：</b>固定费用 ÷ 单件净利 = 每月保本件数。固定费用包括仓储（迷你仓最小仓型 68 元/月起）、包材、工具订阅（如鱼小铺类工具的差价）。按本章模型：固定费用 118 元/月 ÷ 单件净利 302 元 ≈ 1 件——也就是说这台小生意每月卖出一单就保本；但如果单件净利只有 30 元（低客单品类），同样 118 元就要每月卖 4 件才保本。<b>低毛利品类对周转的要求更苛刻</b>，这就是第 10 章定价时必须先算总账的原因。</p>
     <p><b>滞销止损按天数执行，不按心情：</b>上架 30 天无人问津 → 改标题、重拍主图；45 天 → 降价一次（5%–10%），并在描述里补拍细节视频重建信任；60 天 → 转寄卖通道（闲鱼帮卖官方口径 48 小时必卖）或鱼市竞拍；90 天仍不出手 → 回收渠道兜底（万物新生近 2200 家门店规模是其流动性背书）或按「每多压一个月折价 5%」的纪律亏本清仓。<b>亏本卖出的那部分不是损失，是用折价换回的现金和货架空间</b>——沉没成本只应影响你下一次的收货价，不影响这一件的出货价。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>日期</th><th>货品</th><th>收货价</th><th>整备费</th><th>快递</th><th>平台费</th><th>售后计提</th><th>售价</th><th>净利</th><th>周转天数</th></tr>
       <tr><td>11-02</td><td>示例：蓝牙耳机</td><td>150</td><td>10</td><td>8</td><td>3</td><td>5</td><td>260</td><td>84</td><td>9 天</td></tr>
       <tr><td>（照抄这张表，逐单填写；月底合计净利与平均周转天数）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>账本填满一个月后，你会得到两个魔法数字：<b>平均周转天数</b>和<b>单件净利率</b>。前者决定你敢不敢扩仓（第 13 章），后者决定你收货时敢给到第 10 章估价的几折。回本测算同理：初期投入（相机、称、包材、首批货款）÷ 月均净利 = 回本月数——算出来的数如果超过 6 个月，先回头检查收货价和品类，而不是加倍投入。</p>
   </div>
 
@@ -1499,13 +1574,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">💬</span><h3>应答模板库：成色、来源、议价、售后</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：零基础</span></div></div>
     <p>话术不是把话说漂亮，是把<b>信息说完整</b>。买家问成色，潜台词是怕货不对板；问来源，潜台词是怕来路不明或怕假。最好的应答永远是「逐条报瑕疵 + 细节实拍」：把划痕位置、翻新过的部件、缺失的配件主动列出来——如实披露翻新是这条生意唯一的底线，藏着掖着换来的成交，迟早连本带利退回去（法律后果见第 07 章）。对高单价件，主动提出走平台验货宝这类第三方鉴定担保服务：据媒体整理的参考价目，奢侈品箱包饰品鞋服 76–136 元、腕表 99–299 元、数码约 39–59 元（以 App 内当期说明为准），验出与描述不符由卖家担责——这张「保单」既护买家，也护你的好评价。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>问题类型</th><th>买家潜台词</th><th>应答要点</th><th>红线</th></tr>
       <tr><td>成色</td><td>怕货不对板</td><td>逐条列瑕疵＋拍摄细节视频；翻新过的部件单独说明</td><td>「99 新」充新、翻新不披露</td></tr>
       <tr><td>来源</td><td>怕假货、怕赃物</td><td>说明购入渠道与凭证；高价值件主动提议验货宝</td><td>来路说不清的货不碰</td></tr>
       <tr><td>议价</td><td>想再便宜点</td><td>先谢绝并讲清「值在哪」，二轮再小额让步换即时成交</td><td>为冲单破底价，卖一件亏一件</td></tr>
       <tr><td>售后</td><td>怕付完没人管</td><td>写明退换条件；承诺 24 小时内响应售后申请</td><td>承诺不兑现＝违背承诺投诉</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>把上面四类问答存成手机备忘录的「快捷短语」，白天接单高峰期秒回粘贴、再补一句个性化的话（例如按买家称呼打招呼）。模板保证你<b>不漏关键信息</b>，个性保证你不像机器人。</p>
   </div>
 
@@ -1592,12 +1667,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎬</span><h3>三种内容形态：开箱故事、捡漏过程、品类科普</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：愿意出镜或配音的卖家</span></div></div>
     <p>二手内容千变万化，能稳定带来咨询的只有三种母版。<b>开箱故事</b>讲「一件东西的来历与归宿」——从收货、验货到整备（如实披露翻新），观众为「故事 + 成色透明」下单；<b>捡漏过程</b>讲「我怎么用 50 块买到值 500 的东西」——拍摄验货与砍价现场，观众为「攻略感」关注，顺便学会信任你的眼力；<b>品类科普</b>讲「怎么挑、怎么辨真伪」——把第 09-11 章的验货鉴定定价知识做成合集，涨粉最慢但复购与信任最高，是「品类专家」人设的地基。三种形态可以轮播：科普立人设，捡漏涨流量，开箱促成交。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>形态</th><th>观众想看什么</th><th>拍法要点</th><th>适合品类</th></tr>
       <tr><td>开箱故事</td><td>物件来历、翻新前后对比（如实披露）</td><td>前后对比镜头＋一句「哪里动过、哪里没动」</td><td>家具、乐器、相机等整备件</td></tr>
       <tr><td>捡漏过程</td><td>低价买入的攻略与现场</td><td>收货价、验货点、卖出价三组数字讲完整</td><td>服装、图书、数码配件</td></tr>
       <tr><td>品类科普</td><td>避坑知识、鉴定技巧</td><td>一集讲一个知识点，做成系列合集</td><td>腕表、球鞋、音频设备</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>发布纪律比灵感更重要：固定频率（如每周三条）、每条带品类关键词、视频里的每个数字（收货价、成交价）都要与你的账本（第 14 章）对得上——内容造假报价等于给全网留下证据。</p>
   </div>
 
@@ -1653,14 +1728,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🎫</span><h3>升级为正经商家：条件与代价</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：月流水过万、决定长期做</span></div></div>
     <p>企业化不是必须的，但一旦月流水稳定过万、需要开发票给 B 端客户、想上多规格店铺工具，就绕不开。路径一般是：注册个体工商户或公司（二手经营范围通常写「二手日用百货销售」「再生资源回收」等）→ 用企业资质开通平台商家身份（闲鱼「鱼小铺」邀请/资质通道、转转商家入驻）→ 接受更严的监管与更高的费率。以下是主要平台的费率对比（检索日期 2026-11-21，以平台当期规则为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台 / 身份</th><th>费率口径</th><th>封顶</th><th>要点</th></tr>
       <tr><td>闲鱼 · 个人闲置</td><td>成交额 0.6%</td><td>60 元/笔</td><td>2024-09-01 起；月订单&gt;10 笔且月销&gt;1 万元，超额部分加收 1%</td></tr>
       <tr><td>闲鱼 · 鱼小铺卖家</td><td>成交额 1.6%</td><td>无封顶</td><td>2026-04-18 起，取消封顶与门槛优惠，退款不退费，基数含运费与红包</td></tr>
       <tr><td>闲鱼 · 手机品类门槛</td><td>年累计超 6 笔后每笔 1%</td><td>单笔合计 1.6%</td><td>2025 年起适用，与基础门槛同触时按品类门槛计</td></tr>
       <tr><td>转转 · 寄卖（数码）</td><td>10% 技术服务费 + 49 元/件操作费</td><td>—</td><td>操作费含查验鉴别、客服售后（媒体 2026-10 报道，入驻需联系平台商务）</td></tr>
       <tr><td>小红书 · 快捷售卖（内测）</td><td>成交额 0.6%</td><td>—</td><td>2025 年 10-11 月内测曝光，单件价格上限 1 万元</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="chart"><h4>闲鱼软件服务费四年演变（个人闲置 → 职业卖家）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="闲鱼软件服务费四年变化时间线：从免费到鱼小铺1.6%无封顶">
         <line x1="40" y1="170" x2="760" y2="170" stroke="#9aa1ae" stroke-width="2"/>
@@ -1722,13 +1797,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>平台与渠道：费率账要两头算</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：第一次出海</span></div></div>
     <p>各平台收费模式差异很大，而且很多平台把成本转给<b>买家</b>——你作为卖家便宜了，但买家的到手价变贵，成交率会受影响。主流渠道对比（费率以平台当期公示为准，检索日期 2026-11-21）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>卖家成本</th><th>买家承担</th><th>适合</th></tr>
       <tr><td>eBay</td><td>最终价值费 13.6%（多数品类，≤7500 美元部分；超出 2.35%）+ 每单 0.30/0.40 美元</td><td>无额外</td><td>3C、收藏品、配件；买家基数最大</td></tr>
       <tr><td>Vinted</td><td>0 佣金、0 刊登费</td><td>买家保护费约 5% + 0.70 美元（美国站）</td><td>服饰、鞋包、vintage</td></tr>
       <tr><td>Depop</td><td>0 卖家佣金（美国站 2024 年 7 月起），支付处理费约 3.3% + 0.45 美元</td><td>市场费最高约 5%</td><td>潮流服饰、小众设计</td></tr>
       <tr><td>独立站</td><td>建站+支付+投流成本，无平台佣金</td><td>无</td><td>有流量能力的老卖家，不适合起步</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>给起步者的建议：从 eBay 或 Vinted 单平台开始，卖满 30 单摸清品类行情与纠纷率，再考虑第二平台。eBay 的费率从 2025 年 2 月 14 日起已从 13.25% 上调到 13.6%，定价时别用旧数字算利润。</p>
     <div class="chart"><h4>主流二手平台综合费率对比（口径见图注）</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="eBay、Depop、Vinted、闲鱼二手平台费率对比柱状图">
@@ -1800,11 +1875,11 @@
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>定价与利润口径：把「差价」拆成看得见的服务</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：开始报价的人</span></div></div>
     <p>同样的生意，两种口径两种命运。只报「差价」的客户会觉得你在压价赚黑心；把差价拆成服务，客户买的是明白：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>口径</th><th>怎么算</th><th>客户感知</th><th>风险</th></tr>
       <tr><td>赚差价（贩子）</td><td>回收价 → 出货价，吃中间差</td><td>「你压价」</td><td>行情跌就亏，无法解释定价</td></tr>
       <tr><td>赚服务费（服务商）</td><td>上门费/验机费 + 翻新维修按项报价 + 代卖佣金（如成交价 10%–15%）+ 数据清除费，差价归客户或分成</td><td>「每一项都明码标价」</td><td>单笔薄，靠单量与复购</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>官方换购渠道的定价逻辑值得抄作业：苹果 Trade In 的初始报价只是估价，旧机寄出后要经检测确认状况才锁定最终价值（线上流程约 2–3 周，来源：苹果官网换购计划及条款页，检索日期 2026-11-21）。学它两点：<b>报价留一个「以实检为准」的缓冲</b>；<b>检测项透明可查</b>。</p>
     <div class="chart"><h4>万物新生（NYSE: RERE）2024–2025 年收入结构：1P 自营贡献九成收入，3P 服务占比尚小</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="万物新生2024与2025年总收入、1P、3P收入对比柱状图">
@@ -1861,12 +1936,12 @@
     <div class="card-head"><span class="icon">🤝</span><h3>寄卖：佣金结构、协议要点与责任划分</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：有选品眼光没本钱的人</span></div></div>
     <p>先看清这门生意为什么「零成本」：货是货主的，钱是买家付的，你投入的只有时间、拍照技术和话术——没有进货资金，就没有库存贬值和压货风险，亏不了一分本钱。代价是收入靠佣金，成交慢就颗粒无收，所以获客和成交效率就是你的全部命脉。起步获客不需要花钱：朋友圈与社区群里的闲置转让帖、宝妈群的换季童装、同学圈的旧数码，都是现成的第一批货主；先做几单免费的「招牌案例」，把截图攒起来，之后每单都收佣金就有了底气。</p>
     <p>寄卖在法律上通常是<b>行纪合同</b>（《民法典》第951条：行纪人以自己的名义为委托人从事贸易活动，委托人支付报酬；处理委托事务的费用由行纪人负担），也可以按委托合同处理（第929条：<b>有偿</b>委托中受托人有过错造成损失要赔偿，<b>无偿</b>委托只在故意或重大过失时担责）——所以「收费的寄卖」对双方的责任约束反而更清晰（来源：最高人民法院官网民法典全文，检索日期 2026-11-21）。佣金结构市场主流是三种：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>结构</th><th>典型费率</th><th>适用</th></tr>
       <tr><td>固定佣金</td><td>二手奢侈品平台普遍 15%–30%；媒体报道只二、妃鱼约 22%</td><td>标准品，鉴定成本高的品类</td></tr>
       <tr><td>阶梯佣金</td><td>成交价越高费率越低（如 1 万以下 15%、1–3 万 12%、3 万以上 10%）</td><td>高客单奢侈品，激励卖家让价快成交</td></tr>
       <tr><td>底价+溢价分成</td><td>到底价即付货主，超出部分与货主五五或四六分</td><td>你有信心卖得比底价高的货</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>头部平台的效率值得对标：红布林官网称 95% 的寄卖商品可在 30 天内售出、每件商品经 20 道鉴定流程后才发出（来源：红布林官网，检索日期 2026-11-21）；转转集团 2024 年 9 月全资收购红布林，把二奢鉴定能力并入自家上门回收与门店体系——头部已经用「平台化寄卖」证明了这门生意的天花板。</p>
     <p><b>寄卖协议七要素</b>（哪怕双方是熟人也要落成文字）：① 货品清单与状态照片（附约定价值，作为赔偿基准）；② 保管责任与交接节点（谁收的货谁负责到发出）；③ 定价与降价权限（低于底价必须事先确认）；④ 结算周期（售出后 N 天内打款）；⑤ 丢失损坏赔偿方式；⑥ 退回条款（寄卖期满未售出的退回运费谁出）；⑦ 争议解决方式。</p>
   </div>
@@ -1968,14 +2043,14 @@
       <li><b>收藏客：</b>图书、唱片、球鞋、模型、古玩、收藏卡。他们买的是你的「找货能力」，一件到手就问下一件。维护靠<b>货源预告</b>：每周固定时间发到货清单、按编号排「先到先得」，稀缺品甚至可以在群里预告「本周三到一本绝版画册，拍前先到群公告看品相描述」。收藏客的复购间隔可以短到一周，价值在频次。</li>
       <li><b>置换客：</b>手机、相机、笔记本、游戏机。他们买的是「换新回血」的闭环：这次在你这买，下次机器升级找你以旧换新。维护靠<b>置换报价</b>：成交时留一句「这台用了想换，随时找我估价」，置换周期通常半年到两年，价值在单笔金额大、一来一回赚两道差价。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>收藏客</th><th>置换客</th></tr>
       <tr><td><b>典型品类</b></td><td>图书、唱片、球鞋、模型、收藏卡</td><td>手机、相机、笔记本、游戏机</td></tr>
       <tr><td><b>复购间隔</b></td><td>数天至数月，频次高</td><td>半年至两年，随换代周期</td></tr>
       <tr><td><b>触发动作</b></td><td>到货预告、稀缺品编号</td><td>置换估价、以旧换新报价</td></tr>
       <tr><td><b>维护成本</b></td><td>高（持续找货、群维护）</td><td>低（成交时留一句钩子即可）</td></tr>
       <tr><td><b>关键风险</b></td><td>预告不兑现伤人设</td><td>回收价报高了自己亏</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>老客专属货源预告机制</b>的三条纪律：预告固定时间（培养预期）；清单带品相分级和瑕疵描述（不写「完美成色」这种模糊词）；「留货」规则提前写死——预约时限多久、定金怎么付、交易走平台担保还是当面验货，绝不承诺「群里优先私下转账」，那就是规范里扣 100 分的站外交易。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>艾瑞咨询《2025 年中国私域电商行业趋势白皮书》概括的私域打法是「标签分层 + IP 化人设 + 场景化内容」建立信任、提升复购——对二手卖家来说，「标签分层」可以简化成一张表格：谁收什么品、上次成交什么价、预约了什么货。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="https://pdf.dfcfw.com/pdf/H3_AP202509191746825230_1.pdf" target="_blank">艾瑞咨询《2025 年中国私域电商行业趋势白皮书》（PDF，2025-09）</a><a href="https://www.woshipm.com/operate/6190953.html" target="_blank">人人都是产品经理：2025 私域运营的 5 个趋势（2025-03-12）</a></div>
@@ -2064,12 +2139,12 @@
       <li>□ 账号有没有出借给别人登录过；</li>
       <li>□ 多个平台账号是否各自独立（不互相导流、不同设备混用同一套资料）。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>处罚机制</th><th>典型触发点</th><th>申诉入口</th></tr>
       <tr><td><b>闲鱼</b></td><td>扣分制（1/20/100）+ 降权/资金管控</td><td>引导站外、售假、描述不当、扰乱秩序</td><td>设置 → 账号与安全 → 账号异常处理</td></tr>
       <tr><td><b>转转</b></td><td>直接处罚制（删除/降级/查封）</td><td>商业代购、炒信用、禁限售品</td><td>客服流程（无独立申诉通道）</td></tr>
       <tr><td><b>eBay</b></td><td>评级制（每月 20 日评估）</td><td>缺陷率＞2%、未解决案例、迟发货</td><td>Seller Hub → Performance → 申诉缺陷</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <div class="src"><span class="tag">📎 来源</span><a href="https://www.ebay.com/help/selling/seller-performance-overview/appeal-defect-late-shipment?id=4871" target="_blank">eBay 官方帮助：Appeal a defect or late shipment（需登录后可见）</a><a href="https://www.ebay.com/help/account/account-holds-restrictions-suspensions/account-holds-restrictions-suspensions?id=4190" target="_blank">eBay 官方帮助：Account restrictions and suspensions（需登录后可见）</a></div>
   </div>
 
@@ -2144,13 +2219,13 @@
     </ul>
     <p><b>保价与签收：</b>超过 2000 元的货建议足额保价并要求本人签收；代收点签收引发的「未收到货」纠纷，物流轨迹就是主要证据。</p>
     <p><b>法律边界要分清「个人闲置」和「经营行为」。</b>《人民日报》2026 年 2 月 5 日「以案说法」栏目刊载的广州互联网法院案例给出了口径：消费者在专做二手奢侈品的店铺购物，<b>经营者不能仅以「销售时告知过不退不换」就排除消费者法定的七日无理由退货权利</b>；而个人偶发转让闲置物品属平等主体间的民事行为，不适用七日无理由退货，退货只能依《民法典》法定解除或事先约定。另据北京市市场监督管理局 2026 年 5 月的官方科普：依据《消费者权益保护法实施条例》第十九条，「基于查验需要打开商品包装」且合理调试不影响商品原有品质功能的，经营者应当退货——<b>「拆封」不等于「商品不完好」</b>。这条对做「如实翻新+拆封验货」的卖家是好消息：把验货过程拍下来，反而能证明商品完好。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>纠纷类型</th><th>预防动作</th><th>申诉证据清单</th><th>话术要点</th></tr>
       <tr><td><b>描述不符</b></td><td>瑕疵逐条写进详情+聊天确认</td><td>详情页截图、聊天「已知悉」记录、实物图</td><td>「描述与图都有，请买家指出未披露的差异」</td></tr>
       <tr><td><b>调包</b></td><td>一镜到底视频+暗记+称重</td><td>打包视频、暗记特写、发货称重图、退回包裹开箱视频</td><td>「请买家录制退回商品与发货暗记比对视频」</td></tr>
       <tr><td><b>到手刀</b></td><td>发货前视频验货+瑕疵确认</td><td>发货视频、签收记录、买家压价聊天记录</td><td>「签收即视为认可成色，压价诉求不接受，可走平台介入」</td></tr>
       <tr><td><b>恶意退货/仅退款</b></td><td>发货留证+及时响应退款申请</td><td>全部发货证据、物流签收状态、拒绝理由说明</td><td>「已按新规确认：退货退款需退回原物核验后处理」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>北京市市场监管局在科普中引用《消保法实施条例》第十九条：消费者「基于查验需要打开商品包装，或者为确认商品的品质和功能进行合理调试而不影响商品原有品质、功能和外观的」，经营者应当予以退货。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="http://paper.people.com.cn/rmrb/pc/content/202602/05/content_30138584.html" target="_blank">人民日报「以案说法」：网购二手商品，也能七天无理由退货吗？（2026-02-05）</a><a href="https://scjgj.beijing.gov.cn/zwxx/scjgdt/202605/t20260506_4636434.html" target="_blank">北京市市场监督管理局："拆封就不能退"？七日无理由退货真相（2026-05-06）</a><a href="https://www.moj.gov.cn/pub/sfbgw/flfggz/flfggzbmgz/201701/t20170124_145952.html" target="_blank">司法部官网：《网络购买商品七日无理由退货暂行办法》全文（2017-03-15 施行）</a></div>
   </div>
@@ -2220,13 +2295,13 @@
       <li><b>死因三：封号。</b>《闲鱼社区管理规范》白纸黑字：一年内被权利人投诉售假累计三次，永久限制账号——店铺型卖家把货源把关交给上游，等于把命交给上游；</li>
       <li><b>死因四：费率与规则变化。</b>2026 年 4 月 18 日起鱼小铺订单收 1.6% 软件服务费、基础软件服务费 1% 且取消 60 元封顶优惠（IT之家，2026-04-05）——利润率本来 10% 以内的批量卖家，规则一变直接转亏。成本账本（第 14 章）里必须给「规则变化」留一格。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>案例</th><th>模式</th><th>货源</th><th>周转引擎</th><th>信任来源</th><th>最大死穴</th></tr>
       <tr><td><b>3C 淘货客</b></td><td>低买高卖</td><td>个人闲置、回收商</td><td>3C 保值、标准化验机</td><td>成色分级可验证</td><td>看走眼（改装/进水）</td></tr>
       <tr><td><b>奢侈品寄卖</b></td><td>C2B2C 抽佣</td><td>C1 卖家直连</td><td>直播高客单（8000 元+）</td><td>鉴定与售后保障</td><td>佣金侵蚀（15%–30%）</td></tr>
       <tr><td><b>服装出海</b></td><td>平台规模化</td><td>用户闲置上传</td><td>自有物流低成本履约</td><td>平台担保支付</td><td>品类贬值与合规报关</td></tr>
       <tr><td><b>图书批售</b></td><td>C2B2C 买断</td><td>用户卖书/孔网批发</td><td>标品长尾、一折收三折卖</td><td>平台品相分级</td><td>收书价与卖书价倒挂争议</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>界面新闻记录的多抓鱼用户抱怨很直白：157 本书的卖出记录里有 8 本收购价仅 1 毛钱，一本 1 毛钱收走的书一度标价 38.5 元——买断制的利润来自品相和信息差，但压得太狠，供给端就散了。</blockquote>
     <div class="src"><span class="tag">📎 来源</span><a href="https://www.jiemian.com/article/11136444.html" target="_blank">界面新闻转载每日人物：多抓鱼收书价与卖书价争议（2024-05-06）</a><a href="https://www.ithome.com/0/936/142.htm" target="_blank">IT之家：鱼小铺升级并收 1.6% 软件服务费（2026-04-05）</a><a href="https://www.hongbulin.com" target="_blank">红布林官网（寄卖 + 回收模式）</a></div>
   </div>
@@ -2256,12 +2331,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>选品类：先过三道筛子，再谈深耕</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>深耕品类不是选「最赚钱的」，而是选「你能比大多数人更懂的」。判断标准有三个，缺一不可。<b>兴趣筛</b>：决定你能不能熬过前 90 天的重复劳动——收货、清洁、拍照、写描述，同样的动作每天做十遍；<b>货源筛</b>：决定你的进货成本上限，身边没有供给的品类，运费和折损会吃掉大部分利润；<b>知识门槛筛</b>：门槛太低（通用日用品）人人会卖、没有溢价，门槛太高（高端腕表）学费贵到新手扛不住，合适的位置是「学习曲线陡、但学费可承受」。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>筛子</th><th>自查问题</th><th>危险信号</th><th>放行信号</th></tr>
       <tr><td>兴趣</td><td>愿不愿每天花 1 小时整理它</td><td>卖两周就腻</td><td>会主动研究它的历史与版本</td></tr>
       <tr><td>货源</td><td>同城与物流半径内有无稳定供给</td><td>只能靠捡漏式收货</td><td>有可重复的渠道（同城回收、线上批量）</td></tr>
       <tr><td>知识门槛</td><td>能否说出 5 个外行不知道的点</td><td>说不出任何一个</td><td>已能识别 2–3 种常见假货套路</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>打分方法（经验口径，供自查）：三项各打 1–5 分，总分 ≥12 立项深耕；8–11 分先做「半深耕」，小资金练手；≤7 分直接换品类，不要恋战。</li>
       <li>货源筛最容易骗人：「偶尔捡到便宜」不算供给，「每周都能收到」才算。立项前先空跑两周，只记录、不出价。</li>
@@ -2412,13 +2487,13 @@
     <div class="card-head"><span class="icon">📈</span><h3>宏观周期：二手电商还在涨，但红利换人了</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有阶段</span></div></div>
     <p>大盘数据（网经社《2024 年度中国二手电商市场数据报告》，2025-04-15 发布）：2024 年交易规模 6450.2 亿元、同比 +17.56%；用户规模超 6 亿；渗透率 38.9%、同比提高 9.02 个百分点。两个判断：<b>渗透率还在上升</b>，说明「买二手」正在成为默认选项；<b>但增速在放缓</b>，行业分析师指出二手电商交易规模增速「平缓下滑」——闭眼捡漏的红利期结束，专业玩家的相对优势变大，这正是深耕者与节奏玩家的时代。</p>
     <p>反直觉的一点：二手大盘的旺季不跟着「购物节」走，而跟着「新机发布与大促」走。回收端在 Q3–Q4 最忙（新机发布＋双 11 以旧换新），出货端在毕业季和开春最旺。你的收货节奏参考前者，出货节奏参考后者——两张日历错开，才有利润空间。看一家上市公司的节奏感：万物新生连续在财报里把「新机发布与大促配合回收」写进经营策略，2025 年 Q3 收入 51.49 亿元、同比 +27.1%，这就是机构级的「跟日历收货」。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>品类</th><th>出货旺季</th><th>收货窗口</th><th>节奏要点</th></tr>
       <tr><td>学生杂货（小家电/台灯/教材）</td><td>6–8 月</td><td>5–7 月毕业抛售</td><td>一年两波：毕业季＋开学季</td></tr>
       <tr><td>手机数码</td><td>大促＋开学季</td><td>新机发布会前 4 周、节后回血潮</td><td>旧款清货赶在 9 月前</td></tr>
       <tr><td>服装鞋帽</td><td>换季前 2–3 周</td><td>换季清仓期</td><td>逆季节收货，顺季节出货</td></tr>
       <tr><td>汽配与通勤车</td><td>年底（12 月）</td><td>大促后的换新潮</td><td>跟随二手车大盘冲量</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>SellCell 对约 2000 名美国 iPhone 用户的调查显示，61.4% 的人会等拿到新机、完成数据迁移后才交出旧机——买家的拖延是卖家的天然成本，所以「什么时候卖」要想在「什么时候买」之前。（MacRumors 转引 SellCell 调查，2026-08-25）</blockquote>
   </div>
 
@@ -2499,11 +2574,11 @@
   <div class="card">
     <div class="card-head"><span class="icon">📊</span><h3>估价模型：做法、三条局限与成本账</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：已跑通闭环</span></div></div>
     <p><b>做法：</b>只用已成交数据，不用在售价；特征三件套——型号版本、成色分级、配件齐全度；每周更新样本；用中位数而非平均值，剔除前后各 10% 的极端价。<b>局限一（异常值）：</b>对倒价、标错价、到付刷价都会污染样本；月成交不足 10 笔的冷门版本，「均价」是幻觉，直接用最近一笔真实成交±成色调整。<b>局限二（翻新干扰）：</b>同一型号里混着原装机、官方翻新、私人翻新，模型分不出来——翻新货会拉低均值、抬高「99 新」的虚假溢价。必须把「是否翻新」作为特征栏自己填写，这正是第 25 章鉴别层的用武之地。AI 不认识假货；「AI 估价」永远等于「AI＋人工估价」，缺了人工就缺了责任主体。<b>局限三（时效与区域）：</b>行情随新品发布、以旧换新等政策快速变动，三个月前的样本半衰期很短。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>模型</th><th>输入价（每百万 tokens）</th><th>输出价（每百万 tokens）</th><th>口径来源</th></tr>
       <tr><td>deepseek-flash</td><td>空闲 1 元 / 高峰 2 元（缓存未命中）</td><td>空闲 4 元 / 高峰 8 元</td><td>DeepSeek 官方定价页；分时计费，工作日 9–12、14–18 为高峰时段</td></tr>
       <tr><td>gpt-4o-mini</td><td>$0.15（Batch API $0.075）</td><td>$0.60（Batch API $0.30）</td><td>OpenAI 官方公告与定价文档</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>成本账（按官方单价换算的算术口径）：</b>批量写 100 条上架文案、每条约 1000 tokens，合计约 10 万 tokens——按 gpt-4o-mini 输出价约 0.06 美元；按 DeepSeek 输出价约 0.4–0.8 元（空闲–高峰）。对月流水几千元的卖家，AI 成本通常可忽略，选型看「省多少时间」而不是「省多少 API 钱」；实际以当期账单与定价页为准。</p>
   </div>
 
@@ -2564,7 +2639,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>每周交付物清单：拿不出交付物 = 这周没启动</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周次</th><th>交付物</th><th>验收标准</th></tr>
       <tr><td>W1</td><td>品类立项书＋账号注册</td><td>三筛打分 ≥12 分；完成实名与收款设置</td></tr>
       <tr><td>W2</td><td>首批 10–20 件上架</td><td>全部实拍图＋如实描述；抄完平台费率表</td></tr>
@@ -2575,18 +2650,18 @@
       <tr><td>W9–10</td><td>库龄表＋行情日历</td><td>每周日更新，连续 3 周不断档</td></tr>
       <tr><td>W11</td><td>降价纪律执行记录</td><td>库龄满 30 天的货全部完成第一次降价</td></tr>
       <tr><td>W12</td><td>90 天总复盘</td><td>深耕 / 调整 / 换赛道三选一，写明判据</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>第 12 周的判断标准（经验口径）：主品类净利率连续 4 周 ≥15%、出现 3 个以上回头客或老带新、行情预判准确率（对照自己的行情日历）——三项中两项达标就深耕；都不达标就换品类，但保留账号与账本，它们是最难重建的资产。</p>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">💰</span><h3>启动资金三档：1000 / 5000 / 2 万元</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：按预算对号入座</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>打法</th><th>库存纪律</th><th>费率账要算清什么</th></tr>
       <tr><td>1000 元</td><td>身边闲置＋低单价快周转（书、小家电、游戏卡）</td><td>在库 ≤10 件，单件进价 ≤100 元</td><td>0.6% 基础费；触发超额计费即升级记账</td></tr>
       <tr><td>5000 元</td><td>单一品类小批量周转（数码配件、潮玩、潮鞋）</td><td>在库金额 ≤3000 元，每周新增 ≤1000 元</td><td>验货宝 39–76 元/单计入毛利；手机品类年内超 6 笔部分每笔 +1%</td></tr>
       <tr><td>2 万元</td><td>品类深耕＋整备增值（数码整备、如实披露的翻新）</td><td>单件 ≤总资金 30%，库存峰值 ≤总资金 60%</td><td>鱼小铺 1.6%；鉴定费（PSA 39.99 美元起 / 腕表验货 149 元档）计入成本</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三条共同纪律（经验口径，不构成任何收益承诺）：任何一档，库存金额超过启动资金 50% 即停止收货；单品类试错期不超过 6 周；每月留 10% 现金应对售后（退货运费、验货费损失）。1000 元档亏完的上限就是 1000 元——先让它买你的经验，而不是买你的教训。</p>
   </div>
 
@@ -2673,10 +2748,47 @@ var KEY='二手闲置生意手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2695,7 +2807,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

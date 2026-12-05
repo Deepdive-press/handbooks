@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/AI%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="24 章深度拆解：给自己装一套经得起 AI 时代检验的操作系统。从注意力工程、任务管理、第二大脑，到 AI 写作流、AI 精读、本地 RAG 知识库与间隔重复记忆，再到精力管理、数字极简与复盘迭代——不翻译老方法，重写 AI 时代的那一半。四大板块：认知与基建、AI 工作流、健康与可持续、整合与迭代">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 时代的个人效率系统》 · 24 章深度版 · 2026-11","alternateName":"AI时代个人效率系统手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AI%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AI%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F%E6%89%8B%E5%86%8C.webp","abstract":"24 章深度拆解：给自己装一套经得起 AI 时代检验的操作系统。从注意力工程、任务管理、第二大脑，到 AI 写作流、AI 精读、本地 RAG 知识库与间隔重复记忆，再到精力管理、数字极简与复盘迭代——不翻译老方法，重写 AI 时代的那一半。四大板块：认知与基建、AI 工作流、健康与可持续、整合与迭代","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"24 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="AIAgent自动化变现手册.html">《AI Agent 手册》</a> · <a href="自托管与私人云手册.html">《自托管手册》</a> · <a href="个人隐私与数据安全手册.html">《AI 隐私手册》</a> · <a href="AI赚钱手册.html">《AI 赚钱手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知与基建解决「地基」：效率系统全景、注意力工程、任务管理、笔记与第二大脑、信息流治理，以及全书总纲——AI 时代的效率观（认知卸载的边界）；第二部分 AI 工作流是本手册的差异化主场：AI 写作与提示词资产、AI 阅读与研究、会议与沟通自动化、个人自动化、让 AI 读你自己的笔记（知识库与 AI）、间隔重复记忆系统；第三部分健康与可持续保证系统跑得久：精力与睡眠的科学口径、数字极简、生活操作系统、学习系统、习惯系统、防过载；第四部分整合与迭代把一切装进一套个人 OS：三种画像的整合示例、复盘模板、小团队协作、效率的价值、隐私与数据底线、30 天搭建计划。所有研究结论与工具价格以 2026-11-08 检索口径为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AI%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.1 MB</i></a><a class="dl" href="AI%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>7.9 MB</i></a><a class="dl" href="AI%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>328 KB</i></a><a class="dl" href="AI%E6%97%B6%E4%BB%A3%E4%B8%AA%E4%BA%BA%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>54 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E6%95%88%E7%8E%87%E7%B3%BB%E7%BB%9F_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>5.4 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分认知与基建解决「地基」：效率系统全景、注意力工程、任务管理、笔记与第二大脑、信息流治理，以及全书总纲——AI 时代的效率观（认知卸载的边界）；第二部分 AI 工作流是本手册的差异化主场：AI 写作与提示词资产、AI 阅读与研究、会议与沟通自动化、个人自动化、让 AI 读你自己的笔记（知识库与 AI）、间隔重复记忆系统；第三部分健康与可持续保证系统跑得久：精力与睡眠的科学口径、数字极简、生活操作系统、学习系统、习惯系统、防过载；第四部分整合与迭代把一切装进一套个人 OS：三种画像的整合示例、复盘模板、小团队协作、效率的价值、隐私与数据底线、30 天搭建计划。所有研究结论与工具价格以 2026-11-08 检索口径为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">24</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 认知 → AI 流 → 可持续 → 整合</div></div>
@@ -449,7 +524,7 @@
       <li>⑦ 我很难连续工作 25 分钟不被打断。</li>
       <li>⑧ 项目结束后，我几乎不做任何回顾或沉淀。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>得分信号</th><th>你可能缺的环节</th><th>先读</th><th>第一周最小动作</th></tr>
       <tr><td>① 或 ⑥ 得分</td><td>目标与优先级</td><td>第 3 章（时间块）</td><td>明晚花 15 分钟，给明天排 3 个时间块</td></tr>
       <tr><td>② 得分</td><td>信息无序</td><td>第 4 章</td><td>建一个唯一收集箱，今天起所有资料只进这里</td></tr>
@@ -457,7 +532,7 @@
       <tr><td>⑤ 得分</td><td>工具囤积</td><td>本章 + 第 3/4 章选型</td><td>保留 1 个任务工具 + 1 个笔记工具，其余停用</td></tr>
       <tr><td>⑦ 得分</td><td>打断失控</td><td>第 2 章</td><td>今晚按三档重配手机通知</td></tr>
       <tr><td>⑧ 得分</td><td>没有复盘</td><td>本章 + 第 3 章每周回顾</td><td>日历里建一个每周五 16:00 的「复盘」循环日程</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>自测只是路标。无论从哪里开始，<b>第一周只做一个动作</b>——这是全书唯一必须遵守的纪律。</p>
   </div>
 
@@ -552,14 +627,14 @@
       <li>与同住人约定打断暗号，重要深度块提前「广播」。</li>
       <li>软件层规则与办公室完全相同：通知三档、手机隔离，在家更容易松懈。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>数字</th><th>口径</th><th>来源</th></tr>
       <tr><td>≈47 秒（中位 40 秒）</td><td>近年单屏注意力平均停留时长（观察研究）</td><td>Gloria Mark 官网、APA 节目</td></tr>
       <tr><td>≈2.5 分钟 → ≈75 秒</td><td>2004 → 2012 同口径变化</td><td>同上</td></tr>
       <tr><td>≈25 分钟</td><td>2023 年书中口径：完全脱轨后回到原任务的平均时长</td><td>Mark《Attention Span》（2023）</td></tr>
       <tr><td>≈20 分钟</td><td>被打断工作后出现显著压力报告的时间点；被打断的工作反而做得更快</td><td>Mark 等 CHI 2008 论文</td></tr>
       <tr><td>−70% / +56% / +67%</td><td>迁入开放办公后：面对面互动 / 邮件量 / 即时消息</td><td>Bernstein &amp; Turban 2018</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>最后照例声明：本章只谈环境与方法层面；若注意力困扰长期严重影响生活功能，请寻求专业评估——那不是效率问题，是健康问题，个体差异大，本文不构成医疗建议。</p>
   </div>
 
@@ -636,13 +711,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">⚖️</span><h3>工具选型：四个常见选项的口径</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：正在选任务工具的人</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>价格（检索 2026-11-08）</th><th>付费模式</th><th>数据流向与隐私</th><th>适合谁</th></tr>
       <tr><td><b>滴答清单 TickTick</b></td><td>免费版可用；Premium 官方升级页 US$49.99/年</td><td>订阅（官方页未列月付价，以官网实价为准）</td><td>云端同步；任务/日历/番茄/习惯合一</td><td>想用一个应用解决所有、跨 Apple/Android/Windows 的人</td></tr>
       <tr><td><b>Things 3</b></td><td>按设备一次性买断；官方定价页说明 Mac/iPhone/iPad/Vision Pro 分别定价，实价以 App Store 各区为准（美区参考：Mac $49.99、iPhone $9.99、iPad $19.99，第三方口径）</td><td>买断</td><td>官方 Things Cloud 同步；传输加密，但非端到端加密（第三方确认口径）；仅 Apple 生态</td><td>Apple 全家桶、任务量中小、重视设计</td></tr>
       <tr><td><b>Todoist</b></td><td>Pro $60/年（月付 $7/月）；Business $96/人/年（月付 $10/人/月）+ 当地税费</td><td>订阅</td><td>云端同步（Doist）；免费版限 5 个活动项目</td><td>跨平台、快捷自然语言录入、小团队协作</td></tr>
       <tr><td><b>Notion</b></td><td>免费版；Plus $10/座席/月、Business $20/座席/月（年付口径，官方页称年付最多省 20%）</td><td>订阅</td><td>全云端托管；可导出 Markdown/CSV，但数据库结构有损；AI 已并入付费计划按积分计（Business 每座席 1500 标准积分/月 + 500 Select 积分/月，免费/Plus 为有限试用）</td><td>想把任务、文档、知识库装进一个库、愿意自己搭系统的人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>选型纪律三条：</b></p>
     <ul>
       <li>先定功能边界：任务与日历要不要合一？要不要与笔记库打通？答案直接砍掉一半候选。</li>
@@ -740,13 +815,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>工具对比：数据流向与价格</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：正在选笔记工具的人</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>存储与数据流向</th><th>价格（检索 2026-11-08）</th><th>适合谁 / 注意点</th></tr>
       <tr><td><b>Obsidian</b></td><td>纯本地 Markdown 文件夹，多端同步需自选方案；备份与迁移最自由</td><td>软件免费（2025-02 起商用也免费，官方博客）；官方 Sync 附加服务 Standard $4/人/月、Plus $8/人/月（年付口径；Standard 若按月付为 $5）</td><td>长期积累、隐私敏感者。注意：第三方插件权限需自行审查</td></tr>
       <tr><td><b>Notion</b></td><td>全云端托管；可导出 Markdown/CSV，但数据库结构有损</td><td>免费版；Plus $10/座席/月、Business $20/座席/月（年付口径，年付最多省 20%）；AI 并入付费计划按积分计</td><td>团队知识库、协作重的人。AI 问答会把笔记内容送入模型服务，涉密内容先关闭</td></tr>
       <tr><td><b>语雀</b></td><td>云端（蚂蚁集团旗下），支持导出</td><td>免费版可用；会员价格官网定价页为动态页面，本次检索未能抓到具体数字，以官网实价为准（第三方检索口径：个人专业会员约 99 元/年）</td><td>结构化团队文档。免费版在公开分享等权益上有过收紧</td></tr>
       <tr><td><b>飞书</b></td><td>云端（字节跳动旗下）；文档 / 多维表格 / 邮箱一体</td><td>基础免费版 ¥0/人/月（官方口径，最多 100 人）；个人版权益自 2025-07-21 起与基础免费版对齐（官方公告：取消 AI 字幕与多语言实时翻译）</td><td>已在飞书协作的团队与学生。重度依赖云服务，重要内容建议定期导出</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>通用纪律：</b>无论选哪款——每月导出一份本地副本（Obsidian 用户本来就是本地）；云端笔记里不放证件号、密钥、未公开的商业条款；开启服务商提供的两步验证。云服务会停服、改版、调价：今年的免费版权益未必是三年后的（飞书个人版 2025 年的权益调整就是现成的例子），「本地优先」所以越来越被看重——你的笔记首先是你的文件，其次才是某项服务。</p>
   </div>
 
@@ -847,13 +922,13 @@
       <li><b>每周一个阅读批次</b>——比如周五下午 90 分钟，目标不是「全读」，而是清空：读、删、或摘进笔记库。</li>
       <li><b>读 ≠ 摘要</b>——AI 摘要可以作为「决定读不读」的过滤器（第 08 章有完整流程），但别让摘要替代阅读本身。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>价格（2026-11-08 检索，以官网实价为准）</th><th>免费版</th><th>适合</th></tr>
       <tr><td><b>Raindrop.io</b></td><td>Pro 约 $28/年 或 $3/月</td><td>书签数不限</td><td>书签 + 稍后读二合一，预算敏感者</td></tr>
       <tr><td><b>Inoreader</b></td><td>Pro $9.99/月；年付折合 $7.50/月</td><td>可用（约 150 个订阅源）</td><td>RSS 订阅 + 规则自动化一体</td></tr>
       <tr><td><b>Readwise Reader</b></td><td>$9.99/月（年付约 $119.88）或 $12.99/月</td><td>无（30 天试用）</td><td>重阅读 + 高亮同步进笔记库</td></tr>
       <tr><td><b>Feedly</b></td><td>Pro 年付 $72（约 $6/月）；Pro+ 年付 $144</td><td>可用</td><td>纯 RSS 订阅，最省心的阅读器</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>数据流向与隐私提示：</b>这类工具默认把文章全文抓到云端服务器（否则无法跨设备同步）；Readwise Reader 会把你的高亮再同步给 Obsidian / Notion 等笔记应用，Raindrop 的 Pro「永久副本」也会在服务器保存页面快照。介意敏感资料的，可选开源可自托管的方案（如 wallabag，见《自托管手册》），或至少确认工具支持一键导出标准格式。</p>
   </div>
 
@@ -899,12 +974,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🚦</span><h3>三档委托：一张表决定任务怎么分</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：零基础</span></div></div>
     <p>与其抽象地争论「AI 能不能替代思考」，不如给每个任务做一次分诊。下面这张三档表是后面六章（07–12）所有 AI 工作流的分诊标准，遇到拿不准的任务就回到这张表：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>典型任务</th><th>AI 的角色</th><th>你的角色</th></tr>
       <tr><td><b>A · 直接委托</b><br>错了可发现、可重做</td><td>格式转换、润色初稿、翻译草稿、会议纪要整理、代码样板、头脑风暴第一轮</td><td>执行者</td><td>验收结果，抽查即可</td></tr>
       <tr><td><b>B · 协作加工</b><br>方向错了代价高</td><td>方案对比、研究报告、读书笔记、重要邮件、长期项目拆解</td><td>陪练与初稿者</td><td>给结构、给判断、逐条核实事实</td></tr>
       <tr><td><b>C · 必须自己想</b><br>错一生一次都不行</td><td>关键决策、价值取舍、署名作品的核心论点、给人反馈与评价、安全与合规判断</td><td>可以被咨询，可以被反驳</td><td>思考、决定、<b>签字负责</b></td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>档位 C 为什么没有商量余地？因为 <b>判断、品味、责任</b>这三样东西无法委托：判断需要对后果的承担（AI 不会为错误买单）；品味是你所有作品差异化的来源——Doshi 与 Hauser 2024 年发表于《Science Advances》的实验（293 人写短故事）显示，AI 建议让<b>个体</b>作品更受好评，但让<b>群体</b>作品更同质化——全都用 AI 时，你的「平均水平」在涨，「独特性」在跌；责任则是署名与签字的法律与道德含义，AI 没有资格替你承担。</p>
     <div class="chart">
       <h4>任务分诊流程：一条线从任务到人</h4>
@@ -1036,12 +1111,12 @@
       <li><b>第四步：验证</b>——用新主题让 AI 按 style guide 写 300 字，和你的旧作混在一起让第三方盲猜哪段是你。猜不中就回去改卡。</li>
     </ul>
     <p>两点提醒：模仿是「近似」不是「克隆」，关键稿件的最终语感仍要靠你逐句定稿；<b>语料必须是你自己的文本</b>——用别人文章冒充个人风格，既有版权风险，也违背署名伦理。学术、职场、自媒体三场景的具体红线，见下方对比表：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>场景</th><th>初稿策略</th><th>AI 的合理分工</th><th>红线（必须人做）</th></tr>
       <tr><td><b>学术</b></td><td>自己写初稿，AI 只改语言</td><td>语法润色、结构反馈、把你的论证复述给你听找漏洞</td><td>引用与文献真实（第 08 章）；遵守学校/期刊的 AI 使用政策，按要求披露；核心论证自己完成</td></tr>
       <tr><td><b>职场</b></td><td>按格式用模板流派 B</td><td>周报、会议纪要成文、邮件润色、多语言版本</td><td>数据与客户信息脱敏后才能贴；正式承诺类文件（合同、offer、绩效评价）人写人签</td></tr>
       <tr><td><b>自媒体</b></td><td>观点先行，A 流派为主</td><td>标题变体、选题头脑风暴、平台格式改写</td><td>个人经历与案例不编造；遵守平台对 AI 生成内容的标注要求；别让 AI 替你有立场</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -1074,13 +1149,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>文献管理 × AI：底座是 Zotero，AI 是外挂</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：学生与研究者</span></div></div>
     <p>文献工作的铁律：<b>书目数据库必须是你自己维护的「真源」，AI 只能在这之上加速</b>。底座推荐 Zotero：免费开源，条目、PDF、笔记、引文格式全在本地库，云同步官方定价为 300 MB 免费、2 GB $20/年、6 GB $60/年、不限量 $120/年（zotero.org/storage，检索日期 2026-11-08）。AI 按需外挂：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>定位</th><th>价格（2026-11-08 检索）</th><th>使用前提</th></tr>
       <tr><td><b>Zotero</b></td><td>书目与 PDF 真源、引用格式</td><td>免费；云存储 $20/年起</td><td>所有 AI 提取结果回写进这里核对</td></tr>
       <tr><td><b>NotebookLM</b></td><td>对自己上传的文档提问、生成带引注的摘要</td><td>免费档够用；Google AI Pro $19.99/月解锁更高限额</td><td>回答引注要点击回跳抽查</td></tr>
       <tr><td><b>Elicit</b></td><td>跨论文批量提取属性、辅助系统综述</td><td>免费 Basic；Pro $49/月</td><td>提取表逐格抽查原文</td></tr>
       <tr><td><b>Consensus</b></td><td>对研究问题快速给「证据倾向 + 引文」</td><td>有免费档，付费档以官网为准</td><td>结论只能当线索，引文逐条点开</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一个必须知道的口径：2025 年发表在《Research Synthesis Methods》的系统综述结论是——<b>现有证据尚不足以支持把生成式 AI 用于正式的证据综合</b>。翻译成人话：AI 可以帮你搜、帮你排队、帮你初筛，但系统综述的方法学环节（纳排标准、质量评价、结论）必须人做。AI 提取的「数据表格」，把每一格都当成未核对状态。</p>
     <div class="chart">
       <h4>三类任务的幻觉/编造率量级（越低越稳）</h4>
@@ -1159,13 +1234,13 @@
     </ul>
     <p>两个让纪要真正被用起来的细节：发给缺席者时，在纪要最上面手写三行——「结论 / 待办与负责人 / 下次会议时间」，大多数人只会读这三行；把纪要存进固定位置（笔记库同一目录或同一标签），让「找上周的会」变成一次检索而不是一次考古（归档方式见第 11 章）。</p>
     <p>工具选择上，先用免费档跑两周真实会议再决定付费——转写质量、中文识别、与你会议平台的兼容性，试过才知道。下面是 2026-11-08 检索的四款纪要工具横向对比。价格随时间变动，以官网实价为准：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>免费档</th><th>付费入门（年付）</th><th>关键限制</th><th>数据流向与提示</th></tr>
       <tr><td>Otter.ai</td><td>转写 300 分钟/月，单场 30 分钟，最近 25 条会话</td><td>Pro 约 $8.33/人/月</td><td>Pro 单场 90 分钟，导入文件 10 个/月</td><td>音频与转写上云；支持中英日等多语言；企业版可 SSO、HIPAA 合规加购</td></tr>
       <tr><td>Fireflies.ai</td><td>转写条数与 AI 摘要不限</td><td>Pro 约 $10/席/月</td><td>高级 AI 功能消耗每月 AI 点数（免费档约 20 点）</td><td>录制机器人自动入会，音视频上云</td></tr>
       <tr><td>飞书妙记</td><td>基础版约 300 分钟/人/月</td><td>随飞书商业版套餐</td><td>单条时长上限以官方帮助页为准</td><td>留存于飞书云，随企业账号统一管理</td></tr>
       <tr><td>Zoom AI Companion</td><td>免费基础账户不含</td><td>随符合条件的付费套餐内含</td><td>高级定制版另收费</td><td>会中云录制并生成摘要，留在 Zoom 云</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>微软 WorkLab 2025 年 6 月发布的「无限工作日」分析发现：57% 的会议是没有日历邀请的临时通话，近三成会议跨越多个时区。这正是「先录制、后异步看纪要」能省下大量时间的结构性原因。</blockquote>
   </div>
 
@@ -1355,13 +1430,13 @@
     <p><b>路线 A · 云端托管：</b>Google 的 NotebookLM（2026 年正随 Google 品牌整合逐步更名 Gemini Notebook）是把文档变成可问答知识库的最快路径：上传 PDF、网页、视频、文档，它基于<b>且仅基于</b>你上传的来源回答，并给出来源内联引用，还能生成学习指南与音频概览。隐私方面官方帮助页写得很明确：「除非你提交反馈，你的数据不会用于训练 Gemini Notebook」；Workspace 账号的上传、提问与回答则「不会经人工审核，也不会用于训练 AI 模型」。额度方面，多方第三方口径一致：免费档每笔记本约 50 个来源、付费档数百个，单来源上限约 50 万词或 200MB（2026-11-08 检索，以官方帮助页实况为准）。</p>
     <p><b>路线 B · 半本地（Obsidian 插件）：</b>如果你的笔记都在 Obsidian 库里，Smart Connections 插件用<b>本地嵌入模型</b>给全库建索引，写新笔记时实时推荐相似旧笔记，内容不出你的机器；Copilot 插件则默认把库内内容发给云端大模型对话，也支持接本地模型换掉云端。这一档的体验是「相似笔记推荐 + 库内问答」。</p>
     <p><b>路线 C · 全本地 RAG：</b>Ollama 跑开源模型，AnythingLLM 做文档问答——官方口径是「运行在你自己设备上的免费私人 AI 助手，无账号、无 API key、无 token 限制」。断网可用，代价是要自己出算力，回答质量受本地模型参数量限制。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>A · NotebookLM</th><th>B · Obsidian 插件</th><th>C · Ollama + AnythingLLM</th></tr>
       <tr><td>上手成本</td><td>零，浏览器即用</td><td>装插件、建索引</td><td>装模型与软件，需一定硬件</td></tr>
       <tr><td>数据去向</td><td>上传上云（官方承诺不用于训练）</td><td>嵌入可全本地，聊天看配置</td><td>全程不出机器</td></tr>
       <tr><td>效果上限</td><td>强模型 + 引用，质量最稳</td><td>推荐流为主，问答中等</td><td>受本地模型能力限制</td></tr>
       <tr><td>适合谁</td><td>先体验「AI 读笔记」的人</td><td>Obsidian 重度用户</td><td>笔记含敏感内容的人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>不管选哪条，第一步都可以今天完成：路线 A 是把最近读过的五份资料丢进一个笔记本，问十个问题；路线 B 是在插件设置里确认嵌入模型选的是本地项；路线 C 按下一张卡的四步走。先用一小块真实内容跑通，再决定迁移多大的库。</p>
   </div>
 
@@ -1585,7 +1660,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧪</span><h3>运动、午休与咖啡因：证据分级速查表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：想按证据做选择的人</span></div></div>
     <p>同样一句「有用」，背后证据硬度差别很大。下表只收公开来源可查的口径，方便你按需取舍。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>干预</th><th>公开口径</th><th>证据类型</th><th>一句话结论</th></tr>
       <tr><td><b>成人睡 7 小时以上</b></td><td>AASM/SRS 2015 联合共识</td><td>官方共识声明</td><td>先固定起床时间，再倒推入睡</td></tr>
       <tr><td><b>咖啡因睡前 6 小时截止</b></td><td>Drake 2013，12 人 RCT 交叉</td><td>随机双盲实验</td><td>下午晚些改喝低因/无因</td></tr>
@@ -1593,7 +1668,7 @@
       <tr><td><b>不超 30 分钟的原因</b></td><td>睡眠惯性实验（2016）与 Hilditch 2019 综述</td><td>实验+综述</td><td>超 30 分钟易进深睡，醒来可能昏沉近 1 小时；10 分钟小睡几乎无惯性</td></tr>
       <tr><td><b>每周 150–300 分钟中等强度运动 + 2 天力量</b></td><td>WHO 2020 身体活动指南</td><td>官方指南</td><td>拆成每天 20–40 分钟最易坚持</td></tr>
       <tr><td><b>峰值时段做最难任务</b></td><td>时型×表现同步效应综述</td><td>小样本实验+综述</td><td>先用两周记录找到自己的峰值</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>午休的正确姿势是「定时定量」：20–30 分钟，设好闹钟；NASA 的做法是给 40 分钟休息窗口（平均实际睡着约 26 分钟），自己实践可以按「闹钟 30 分钟」留出入睡缓冲。睡醒后光照加走动两分钟再进工作。咖啡因则当作<b>预算内资源</b>分配：早晨峰值前后一杯是投资，午后低谷续杯往往是透支今晚的睡眠。</p>
     <blockquote class="xq">💬 <span class="who">一线口径：</span>睡眠基金会整理的 NASA 经典午休研究：长途飞行员被安排约 26 分钟计划小睡后，工作绩效平均提升 34%，主观警觉性提升最多达 54%——午休不是偷懒，是被航空业验证过的安全装置。（Rosekind et al., 1995）</blockquote>
   </div>
@@ -1656,12 +1731,12 @@
       </svg>
       <div class="cap">图注：交叉随机对照试验，61 人入学、51 人完成（留存 83.6%），组间配对 t 检验 p=0.0243；另一项大学现场实验 8–10 天灰度每天减少约 38 分钟（约 7%）。来源：Hagerty et al. 2026, Frontiers in Digital Health；Holte &amp; Ferraro 2020 · 检索日期 2026-11-08</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>层级</th><th>具体动作</th><th>操作成本</th><th>依据</th></tr>
       <tr><td><b>① 卸载层</b></td><td>卸载最上瘾的 1–2 个 app，改用浏览器登录（多一步摩擦），急用时重装</td><td>低</td><td>增加摩擦是行为设计的通行做法；物理距离更彻底（见 Ward 2017）</td></tr>
       <tr><td><b>② 灰度层</b></td><td>Android：设置 → Digital Wellbeing → Bedtime mode 开灰度；iOS：辅助功能 → 显示与文字大小 → 色彩滤镜 → 灰度（可加辅助功能快捷键三击切换）</td><td>中</td><td>交叉试验日均 −28.4 分钟（2026）；现场实验 −38 分钟/天（2020）</td></tr>
       <tr><td><b>③ 通知白名单层</b></td><td>iOS 专注模式/Android 勿扰只放行特定 app 与联系人，其余全部静音</td><td>低</td><td>Gloria Mark 团队 2005 年实测：被打断后平均 23 分 15 秒才回到原任务；同一研究线的 CHI 2008 论文进一步发现，被打断后人们以更快速度工作、压力指标升高</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>为什么物理距离重要：Ward 等 2017 年的实验发现，<b>手机哪怕关机放在桌上，也会占用有限认知资源</b>——手机在另一个房间的被试在工作记忆与流体智力任务上表现更好。2023 年发表的元分析确认「脑力流失效应」方向上可复现，但效应量级在研究中存在争议，所以别神化它：把它当作「值得试试且几乎零成本」的默认设置，而非保证。</p>
     <blockquote class="xq">💬 <span class="who">研究口径：</span>Ward 等（2017，JACR）将这一现象概括为「脑力流失（brain drain）」：你不必看手机，只要它在那儿，注意力就有一部分被「留着别漏掉什么」占用。降低这种占用的最可靠办法是让它离开视线——另一个房间优于桌面，桌面优于口袋。</blockquote>
   </div>
@@ -1729,12 +1804,12 @@
       <div class="cap">图注：50/30/20 是基准线而非律令，高房价或低收入地区必需项可能远超 50%，此时先保证储蓄比例存在即可 · 来源：Warren &amp; Tyagi《All Your Worth》(2005)，Investopedia 口径 · 检索日期 2026-11-08</div>
     </div>
     <p>工具按隐私与成本三档选，价格均为官网口径（检索日期 2026-11-08，请以官网实价为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>方案</th><th>成本</th><th>数据流向</th><th>适合</th></tr>
       <tr><td><b>手工电子表格</b></td><td>免费</td><td>全部数据在本地或你自己的云盘，不经第三方服务</td><td>隐私敏感、愿意每周花 15 分钟</td></tr>
       <tr><td><b>YNAB</b></td><td>$14.99/月 或 $109/年；34 天免费试用，大学生凭在读证明可获 365 天试用；一份订阅最多 6 人共享</td><td>官方定价页确认：银行自动导入仅支持「美国、加拿大、英国与欧盟部分银行」，其他地区为手工/文件导入——多数国内用户走手工/CSV，银行凭证不经手第三方；但账单数据存在 YNAB 云端</td><td>想完整执行「给每笔钱一个工作」方法论的人</td></tr>
       <tr><td><b>银行/支付自带报表</b></td><td>免费</td><td>数据在银行与支付平台体系内，分类较粗</td><td>只想粗看流向、不想多装 app</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>YNAB 官方定价页对其方法的描述：「在花钱之前，给每一美元安排一个工作（assign each dollar a job before spending it）」，核心问题只有一个——「这笔钱是用来干什么的（What's it for?）」。另外提醒：研究口径下记账工具的效果因人而异，有研究评估了手机应用对理财行为的改善，也有研究发现持续的预算反馈有时会适得其反——工具不等于自动存款。</blockquote>
     <p>不想花任何钱又想要权威模板，用美国消费者金融保护局（CFPB）的《Your Money, Your Goals》工具包：政府出品、免费、含预算工作表。</p>
   </div>
@@ -1842,12 +1917,12 @@
     <div class="card-head"><span class="icon">🤖</span><h3>AI 陪练：语言、编程、面试——用法与局限</h3><div class="badges"><span class="badge r4">难度 ★★★★</span><span class="badge">适合：需要陪练、买不起教练的人</span></div></div>
     <p>AI 当陪练的原则只有一条：<b>让它引导你，而不是替你。</b>OpenAI 2025 年 7 月上线的 ChatGPT 学习模式（study mode）就是官方对这条原则的回应：以引导性问题、分步讲解与自测代替直接给答案。需要清醒的两点：其一，OpenAI 自己说明该模式以系统提示方式实现，<b>可以被用户绕过</b>；其二，「引导式提问」不等于内容全对——答案仍需对照教材或文档。</p>
     <p>证据与边界：哈佛团队 2025 年发表在《Scientific Reports》的随机对照试验中，使用<b>精心设计教学法护栏的 AI 导师</b>的学生，中位学习增益约为主动学习课堂组的两倍，且用时更短。注意三项边界：单门课程、短周期、即时后测——它证明的是「好的 AI 导师设计有效」，不是「跟 AI 随便聊就能学会」，长期留存仍要靠间隔复习（见第 12 章）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>场景</th><th>正确用法</th><th>验证手段</th><th>已知局限</th></tr>
       <tr><td><b>语言</b></td><td>设定真实场景对话，要求 AI 只纠错、不代写；让它用你刚学的语法提问</td><td>对照权威教材/词典；听力口语靠真人或真实素材</td><td>表达可能地道过头或根本是幻觉；发音评价不可靠</td></tr>
       <tr><td><b>编程</b></td><td>让 AI 出题、审查你的代码；主体代码自己写</td><td>本地运行 + 自建测试用例 + 查官方文档</td><td>幻觉 API、依赖版本错误、看似能跑的安全漏洞</td></tr>
       <tr><td><b>面试</b></td><td>让 AI 按岗位要求提问、计时、逐题复盘你的回答结构</td><td>对照目标公司公开资料与官方题库</td><td>答案口径可能过时或编造；追问深度不如真人面试官</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>幻觉的量级也要有数：大模型幻觉率随任务类型变化很大——有上下文依据的任务低至不到 2%，开放式事实问答可到两位数百分比（Vectara 榜单持续更新各模型摘要幻觉率）。所以给学习定一条铁律：<b>AI 给的每个事实找第二来源，AI 给的每个结论回到教材、文档或可运行的验证。</b>工具选择上，非营利机构可汗学院的 Khanmigo 是苏格拉底式陪练的例子：官方口径为学习者/家长 $4/月或 $44/年（2026-11-08 检索，以官网实价为准），主平台免费，部分地区教师免费。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>OpenAI 关于学习模式的说明：学生面对的是引导性问题而非直接答案，通过分步讲解、测验与纠错反馈完成学习；OpenAI 同时承认这一模式存在可绕过性，并计划更深层的模型级支持。（openai.com，2025-07-29）</blockquote>
   </div>
@@ -1935,13 +2010,13 @@
       <li><b>看趋势不看单日</b>：每周复盘扫一眼曲线即可（并入第 20 章周复盘的固定栏目），别天天端详——那会把追踪做成新的干扰源。</li>
     </ul>
     <p>选型参考下表，特别注意「数据流向」列：习惯数据看似无害，但睡眠、情绪、位置类数据一旦上云，敏感度完全不同（隐私底线详见第 23 章）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>平台</th><th>价格（2026-11-08 检索）</th><th>数据流向</th><th>适合谁</th></tr>
       <tr><td><b>Loop Habit Tracker</b></td><td>Android</td><td>免费、开源（GPL-3.0）、无内购</td><td>全本地存储，可导出 CSV/SQLite，无需联网与账号</td><td>重隐私、要零干扰的人</td></tr>
       <tr><td><b>Habitica</b></td><td>iOS/Android/Web</td><td>免费游玩；可选订阅约 5 美元/月（社区维基口径，以官网实价为准）</td><td>云端存储，需注册账号</td><td>需要游戏化激励才动得了的人</td></tr>
       <tr><td><b>Streaks</b></td><td>iOS/macOS/watchOS/Vision Pro</td><td>一次性买断、无订阅无广告（App Store 实价为准）</td><td>经 iCloud 同步、不经开发者服务器；可读 Apple Health 自动打卡</td><td>苹果生态、想连健康数据的人</td></tr>
       <tr><td><b>纸笔表格</b></td><td>—</td><td>0 元</td><td>数据只在你手里</td><td>极简派：一周一格，打钩即可</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>价格与功能随版本变动，以官网实价为准。</p>
   </div>
 
@@ -2008,12 +2083,12 @@
       <div class="cap">图注：盖洛普「Employee Burnout」系列调查（2020 年发布，2023 年报告重申）：76% 的员工至少有时在工作中感到倦怠，28% 经常或总是；经常倦怠者请病假的可能性高 63%、对自身业绩的信心低 13%。检索日期 2026-11-08</div>
     </div>
     <p>把研究口径翻译成一张自查表，建议配合周复盘每月扫一遍（做成第 20 章的固定栏目）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>级别</th><th>信号（中几条就按级别处理）</th><th>应对</th></tr>
       <tr><td><b>🟢 绿色 · 早期</b></td><td>周日晚的「周一恐惧」变长；午休消失、咖啡越喝越多；下班后只想瘫着刷手机</td><td>当周启动泄压阀（见下）：清清单、砍一类任务、恢复午休与睡眠底线（第 13 章）</td></tr>
       <tr><td><b>🟡 黄色 · 中期</b></td><td>对以前不拖的事惯性拖延；开始出现「反正都一样」的轻视心态（ICD-11 第二维度）；睡一晚不再恢复</td><td>动用说不与降级话术（下一节），把工作量压回产能线内；对照 Maslach 六领域找出错配点</td></tr>
       <tr><td><b>🔴 红色 · 需要行动</b></td><td>精力耗竭持续两周以上且影响睡眠、食欲或人际关系；对本来在意的结果完全无感；靠周末长睡也回不了血</td><td>减载 + 寻求专业帮助（见本章末），不要自我诊断硬扛</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>WHO 将倦怠列为 ICD-11 的「职业现象」（occupational phenomenon）并强调：它<b>不是医疗状况</b>（a medical condition），仅适用于职业情境，不应套用于生活其他领域。——WHO 新闻稿（2019-05-28）。因此「我是不是倦怠、还是抑郁」的判断，属于专业评估的范畴。</blockquote>
     <p>本章信号清单为一般工作方法与公开科研口径，个体差异大，<b>非医疗建议</b>。</p>
   </div>
@@ -2114,12 +2189,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧩</span><h3>三种画像的完整工具链</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：按自己角色对号入座</span></div></div>
     <p>三种画像的差异不在结构，而在「重音」与工具选择。下表每一格都是能直接抄的起点组合（价格口径见下一节，检索日期 2026-11-08）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>画像</th><th>① 捕获</th><th>② 组织</th><th>③ 执行</th><th>④ 复盘</th></tr>
       <tr><td><b>学生</b></td><td>手机备忘录/滴答清单收件箱，课后 5 分钟清一次</td><td>Notion（教育邮箱可免费使用单人版 Plus）建课程库；作业进任务清单</td><td>Anki 间隔重复卡组（第 12 章）+ 番茄钟 + AI 只用来出练习题与解释，答案须对照教材核验</td><td>周日晚 20 分钟：清收件箱 + 排下周作业与复习计划</td></tr>
       <tr><td><b>职场人</b></td><td>Todoist 免费版收件箱；邮件、IM 消息一键转发成任务</td><td>Todoist 项目 + 日历时间块（第 2、3 章）；会议纪要归档进 Notion</td><td>AI 纪要与自动提醒（第 9 章）+ AI 初稿（第 7 章）；对外输出前人工核对事实与数字</td><td>周五 20 分钟周复盘 + 每月 60 分钟三维回顾（第 20 章）</td></tr>
       <tr><td><b>自由职业</b></td><td>TickTick/滴答清单收件箱 + 客户消息模板化收集</td><td>Notion 客户与项目库（重隐私者可用 Obsidian 本地 md）</td><td>计时工具记录每项目耗时 + AI 起草发票、周报（金额与税号必须人工核对）</td><td>月度客户与现金流回顾（第 15 章）+ 季度调价与接单规则修订</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>取舍逻辑只有一条：<b>每层先定一个主工具，其余都是辅助</b>。任务清单和笔记是两个不同职能，不要指望一个工具全包；跨层打通靠导入导出和固定动作，而不是找「神工具」。取用方式：先挑与你最像的一行照抄两周，跑顺了再做个性化调整——三种画像只是起点，不要一上来就把三套混在一起。</p>
   </div>
 
@@ -2127,14 +2202,14 @@
     <div class="card-head"><span class="icon">🧾</span><h3>迁移成本、定价与止损规则</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：正在犹豫要不要换工具的人</span></div></div>
     <p>换工具的真实成本比想象高：注意力研究者 Gloria Mark 对数十年的屏幕行为记录显示，人们<b>平均约 47 秒就切换一次屏幕</b>，被打断后<b>约 23 分钟</b>才能完全回到原任务。工具来回横跳等于把同一笔「切换税」交两遍——选型的目标不是「最好」，而是<b>「少切」</b>。</p>
     <p>常用核心工具的价格与数据口径如下（均于 2026-11-08 访问官方页面；JS 渲染页以官网实价为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>免费层</th><th>付费层（USD）</th><th>数据流向与迁移性</th></tr>
       <tr><td><b>Notion</b></td><td>个人免费（多人协作有块数限制）；学生教育邮箱免费单人版 Plus</td><td>Plus 约 $10/人/月（年付，月付 $12）；Business 约 $20（年付）</td><td>云端；可导出 md/CSV；AI 数据条款见上方引文</td></tr>
       <tr><td><b>Todoist</b></td><td>Beginner 免费（5 个个人项目）</td><td>Pro 年付 $5/月（月付 $7）；Business 年付 $8/人/月</td><td>云端；有备份导出；SOC 2 Type II 认证</td></tr>
       <tr><td><b>Obsidian</b></td><td>个人完全免费、无账号强制</td><td>商用许可 $50/人/年（非强制）；Sync 年付 $4/人/月</td><td>纯本地 Markdown 文件，迁移成本最低，端到端加密同步</td></tr>
       <tr><td><b>TickTick/滴答清单</b></td><td>免费层可用</td><td>约 $49.99/年（官网升级页口径，平台与地区有差异）</td><td>云端；支持导出</td></tr>
       <tr><td><b>Loop Habit Tracker</b></td><td>开源免费（GPL-3.0）</td><td>—</td><td>全本地，CSV/SQLite 导出（第 17 章）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>止损规则，写下来并遵守：</p>
     <ul>
       <li><b>试用期 ≤14 天</b>：只在一个真实场景里试，不全量迁移。</li>
@@ -2197,23 +2272,23 @@
       </svg>
       <div class="cap">图注：三个粒度的时长与产出为本书给出的可执行模板口径（周复盘 20 分钟与 GTD/Todoist 官方模板一致）；频率为建议起点，可按第 19 章止损规则调整 · 检索日期 2026-11-08</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>粒度</th><th>时长</th><th>频率</th><th>回答的问题</th><th>产出</th></tr>
       <tr><td><b>周复盘</b></td><td>20–30 分钟</td><td>1 次/周</td><td>清单干净了吗？下周最要紧的是什么？</td><td>一份干净的清单 + 三行记录</td></tr>
       <tr><td><b>月度回顾</b></td><td>60–90 分钟</td><td>1 次/月</td><td>目标、系统、精力三维各有什么要改？</td><td>至多一处系统改动</td></tr>
       <tr><td><b>年度复盘</b></td><td>半天</td><td>1 次/年</td><td>这一年什么成了什么没成？下年怎么修订？</td><td>来年目标 + 结构修订清单</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🔬</span><h3>月度回顾：目标、系统、精力三维</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：已跑通周复盘的人</span></div></div>
     <p>月度回顾和周复盘的分工，Tiago Forte（Forte Labs，《打造第二大脑》作者）说得很准：月度回顾的本质是<b>一次系统体检（systems check）</b>——不是检查任务做完没有，而是退一步看优先级与系统本身。用固定顺序过三个维度，每个维度只问两三个问题、只产出一个动作：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>要问的问题</th><th>要做的动作</th></tr>
       <tr><td><b>🎯 目标维</b></td><td>上月定的 1–3 个目标完成了几件？没完成的哪些其实是「别人的目标」？</td><td>砍掉连续两个月没动的目标；省下的注意力给正在赢的那件</td></tr>
       <tr><td><b>⚙️ 系统维</b></td><td>哪个环节反复掉链子（收件箱爆、周复盘断、AI 产出总返工）？工具还在帮倒忙吗？</td><td>每月只改一处，改流程优先于换工具（第 19 章止损规则）</td></tr>
       <tr><td><b>🔋 精力维</b></td><td>能量分趋势向上还是向下（非医疗口径的体感自评）？哪些活动最耗电、哪些回血？</td><td>把下周日程里的一项「耗电项」挪到精力高点时段（第 13 章口径）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>AI 可以加速这一步：把这月的任务导出记录交给 AI，让它汇总「时间花在哪类项目、哪类任务平均超时、哪些反复重排」。但 AI 的统计可能张冠李戴——日期、项目归类都可能出错，<b>引用任何数字前必须对照原始记录人工抽查</b>，结论由你自己下；AI 负责提速，不负责拍板。</p>
     <p>三维的过检顺序也固定为「目标→系统→精力」：先砍目标，再看系统哪里跟不上，最后才看人跟不跟得上。顺序反了，容易一上来先怪自己不够努力——那恰恰是最没用、也最容易让人放弃复盘的结论。</p>
   </div>
@@ -2317,12 +2392,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧰</span><h3>团队工具的选型与更换：先看导出，再看价格</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：决策者</span></div></div>
     <p>团队工具选型只问三件事：<b>① 数据能不能整体导出</b>（选型时先做「导出测试」，详见第 23 章）；<b>② 新成员多少分钟能上手</b>（找一位没用过的同事试 15 分钟）；<b>③ 价格随人数怎么涨</b>。下表是常见组合的实际价格（检索日期 2026-11-08，以官网实价为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具 / 套餐</th><th>价格（年付）</th><th>整体导出</th><th>值得注意</th></tr>
       <tr><td>Notion Plus</td><td>$10/座/月</td><td>全工作区 HTML/Markdown/CSV</td><td>页面历史 30 天</td></tr>
       <tr><td>Notion Business</td><td>$20/座/月</td><td>同上，另可导出 PDF</td><td>含 AI 额度，超量 $10/1000 credits；页面历史 90 天</td></tr>
       <tr><td>飞书商业标准版</td><td>¥50/人/月</td><td>官方价格表，以官网实价为准</td><td>上限 500 用户；专业版 ¥80/人/月</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>换工具的纪律比选型更重要：<b>① 先小范围试点 2 周</b>（最多 3 人、1 个真实项目），再全量切换；<b>② 以导出文件为移交物</b>——切换当天导出全库（HTML/Markdown/CSV），存档后再迁移；<b>③ 旧库保持只读 6 个月</b>，只允许查阅不允许新增；<b>④ 一年最多换一次</b>。工具每次更换都会让团队损失约一两周的熟练度，频繁更换比工具不完美更伤生产力。</p>
   </div>
 
@@ -2389,13 +2464,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>平台抽成账本与收益预期管理</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：准备上架的人</span></div></div>
     <p>抽成结构直接决定你的定价与选平台。以下是官方口径（检索日期 2026-11-08，以官网实价为准）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径 / 平台</th><th>平台抽成</th><th>口径与备注</th></tr>
       <tr><td>数字产品直售 · Gumroad</td><td>直销 10% + $0.50；Discover 内 30%（含处理费）</td><td>支付处理费（约 2.9% + $0.30）另计；2025 年起代缴销售税</td></tr>
       <tr><td>付费订阅 · Substack</td><td>平台 10%</td><td>Stripe 处理费约 2.9% + $0.30 另计；免费发布不抽成</td></tr>
       <tr><td>课程 · Udemy</td><td>自有引流 97%；平台自然流量 37%</td><td>2021-05-03 起混合费率；订阅制分成逐年下调（2026 起 15%，据 Class Central 报道）</td></tr>
       <tr><td>模板 · Notion Marketplace</td><td>以官方创作者条款为准</td><td>需先建创作者档案；页面价与到账以平台结算为准</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>收益预期管理</b>：这条路上「收益 = 受众规模 × 转化率 × 客单价 × 复购」，四个变量全是慢变量。公开的自述案例跨度极大——Notion 模板社区讨论里，有人单月数百美元级，多数人接近零（见 r/Notion 讨论帖，属个体自述而非统计）。把第一个 12 个月的目标定成「收回订阅与工具成本」而不是「月入过万」，更符合基线现实：收入数据受平台政策、流量结构、品类影响，<b>本手册不做任何收入承诺</b>，引用案例均为当事方自述或媒体报道。</p>
     <p>四个慢变量各有可执行的第一步：<b>受众</b>来自第一节内容路径的持续更新，先积累 50 个真实读者再谈产品；<b>转化率</b>靠观察而非猜测——上架后每周看一次「页面访问到成交」的比例，低于 1% 先改介绍页而不是先投流；<b>客单价</b>用「三个免费样本定锚」——把作品免费送给三位真实用户，拿到具体反馈后再定价；<b>复购</b>取决于更新频率，模板与课程的差评大多来自「买了就没更新」。每一步都只求合格，不求惊艳。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>Class Central 对 Udemy 订阅分成的报道指出，订阅制下讲师分成正逐年下调（从 25% 降至 2026 年起的 15%），并把这一变化称为「对讲师的失信」——选平台前先读抽成条款的历史变化趋势，它比首年费率更能说明平台立场。来源：Class Central，2026-11-08 检索。</blockquote>
@@ -2475,13 +2550,13 @@
     <p><b>底线二：备份只有能恢复才算数。</b>通用做法是 3-2-1：核心数据留 <b>3</b> 份副本、放在 <b>2</b> 种介质（如本机+网盘）、其中 <b>1</b> 份异地。每半年做一次「恢复演练」：随机打开一份旧导出文件，确认真的能读——没验证过的备份等于没有备份。本地优先工具（如 Obsidian）尤其如此：官方不加密你的 vault，设备丢失或硬盘损坏时没有任何厂商能替你找回。</p>
     <p>还有一个容易被忽略的习惯：<b>结论落袋</b>。AI 对话记录是三类流向里最难长期保管的——个人版导出靠手动、企业版归属公司，而且对话里的关键结论混在闲聊中很难检索。所以凡是在 AI 对话里拿到的有用结论（一段整理好的资料、一条可复用的流程），当场抄回你自己的笔记系统再关掉对话；AI 对话记录本身按季度清理，不留敏感内容过夜。</p>
     <p>常用工具的数据流向与导出能力对照（均据官方文档，检索日期 2026-11-08）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>数据存于</th><th>默认是否用于训练</th><th>整体导出</th><th>版本历史</th></tr>
       <tr><td>Notion</td><td>厂商云端</td><td>默认不用于训练模型（官方 AI 安全实践页原文口径）</td><td>全工作区 HTML/Markdown/CSV（全计划）</td><td>Free 7 天 / Plus 30 天 / Business 90 天</td></tr>
       <tr><td>飞书</td><td>厂商云端</td><td>以官方隐私政策为准</td><td>以官方帮助中心为准</td><td>以版本/套餐为准</td></tr>
       <tr><td>ChatGPT（个人版）</td><td>OpenAI 服务器</td><td>个人版默认可能用于改进模型，可关闭；Team/API 默认不训练</td><td>设置 → Data Controls → Export Data，邮件发送 zip 归档</td><td>随账号保留策略</td></tr>
       <tr><td>Obsidian</td><td>本机文件夹</td><td>无云端、无遥测</td><td>文件即 Markdown，直接拷贝</td><td>取决于你的备份/同步方案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>表中「以官方为准」的项，说明该信息需在厂商隐私政策与帮助中心逐条核对——这类核对本身就是本章建议的季度数据体检的一部分。</p>
   </div>
 
@@ -2554,13 +2629,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📋</span><h3>每周产出物与自评标准</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：自查</span></div></div>
     <p>每周日花 10 分钟对照一次。自评只有两档：<b>达标</b>与<b>未达标</b>——标准写得具体，才不会自欺。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>周</th><th>里程碑</th><th>产出物</th><th>达标标准</th><th>卡住就降级为</th></tr>
       <tr><td>1</td><td>诊断与清空</td><td>时间记录 + 待处理清单</td><td>4 个收件箱（邮件/桌面/聊天收藏/备忘录）全部清空进一张清单</td><td>只清邮件与桌面两个</td></tr>
       <tr><td>2</td><td>任务与日历</td><td>任务系统 + 下周计划</td><td>待处理清单每条有去处；下周每天打开日历知道先做什么</td><td>一张纸任务列表 + 纸质日历</td></tr>
       <tr><td>3</td><td>笔记与 AI 流</td><td>三区结构 + 提示词库 v1</td><td>本周新信息全部进三区；3 条提示词各用过 1 次、AI 输出经人工核实</td><td>只留收件箱区 + 1 条提示词</td></tr>
       <tr><td>4</td><td>复盘制度</td><td>复盘模板 + 首次周复盘记录</td><td>周复盘已写入日历并完成一次；找出 1 件「下步要改」</td><td>每周 15 分钟三问复盘（写在任意工具里）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>四周全部完成时的验收口径：打开你的日历能看到下周安排，打开任务系统没有「看不懂是什么」的条目，打开笔记能在 1 分钟内找到上周的记录，打开日历能看到下周三的复盘块。做到这四点，最小系统就通了。</p>
   </div>
 
@@ -2646,10 +2721,47 @@ var KEY='AI时代个人效率系统手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2668,7 +2780,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

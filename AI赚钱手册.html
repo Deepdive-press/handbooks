@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/AI%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="28 章深度实操版：每章由一名独立研究员实时检索 2025–2026 最新资料写成——素材覆盖官方文档、平台分成政策、行业报告、开发者社区与真实收入案例，不限于 X。六大板块：内容创作、产品开发、企业服务、知识付费、前沿资产与防骗底线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 赚钱手册》· 28 章深度版 · 2026-10","alternateName":"AI赚钱手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AI%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AI%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度实操版：每章由一名独立研究员实时检索 2025–2026 最新资料写成——素材覆盖官方文档、平台分成政策、行业报告、开发者社区与真实收入案例，不限于 X。六大板块：内容创作、产品开发、企业服务、知识付费、前沿资产与防骗底线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -295,9 +369,10 @@
     <span>📅 生成日期：2026-10-07</span>
     <span>🤖 28 个子代理并行调研</span>
     <span>📎 每章附来源链接</span>
-    <span>🔗 配套：<a href="web3赚钱手册.html">《Web3 赚钱手册》</a> · <a href="web3赚钱调研_X视角_2026-10.html">《Web3 调研总览》</a></span>
+    <span>🔗 配套：<a href="web3赚钱手册.html">《Web3 赚钱手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>六章一部。第一部分讲"用 AI 做内容赚流量钱"，第二部分讲"用 AI 做产品赚订阅钱"，第三部分讲"用 AI 技能赚企业钱"，第四部分讲"把 AI 经验做成知识产品"，第五部分讲"算力、开源与跨界资产"，第六部分讲"合规、版权、防骗与 90 天行动计划"。所有数据以成稿当日检索为准，动手前请二次核实。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AI%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.4 MB</i></a><a class="dl" href="AI%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>8.4 MB</i></a><a class="dl" href="AI%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>331 KB</i></a><a class="dl" href="AI%20%E8%B5%9A%E9%92%B1%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>63 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/ai_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.2 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>六章一部。第一部分讲"用 AI 做内容赚流量钱"，第二部分讲"用 AI 做产品赚订阅钱"，第三部分讲"用 AI 技能赚企业钱"，第四部分讲"把 AI 经验做成知识产品"，第五部分讲"算力、开源与跨界资产"，第六部分讲"合规、版权、防骗与 90 天行动计划"。所有数据以成稿当日检索为准，动手前请二次核实。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">6</div><div class="lbl">大板块 · 从内容创作到防骗底线</div></div>
@@ -414,7 +489,7 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：读懂各平台规则</span><span class="badge">收益：广告分成 / 商单</span></div>
     </div>
     <p>各平台都不禁止 AI 辅助创作，禁止的是<b>"用 AI 替代真实"</b>。规则差异很大，直接决定同样一篇 AI 稿在不同平台的命运：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>收益模式</th><th>对 AI 内容的规则（2025–2026）</th><th>底线</th></tr>
       <tr><td>微信公众号</td><td>流量主广告分成（官方不公开单价，社区实测约 <b>8–30 元/千次</b>）</td><td>2026-03-27 更新运营规范：<b>不得利用 AI 批量制作同质化内容变现</b>，已批量删除"非真人自动化创作"文章</td><td>纯 AI 批量产文 = 失去变现资格</td></tr>
       <tr><td>头条号</td><td>获利阅读量 × 千次单价（官方文档口径）</td><td>2025 年处置低质 AI 内容超 <b>260 万条</b>；标注"AI 创作"本身不必然限流，低质才是主因</td><td>虚假、洗稿、批量注册封号</td></tr>
@@ -422,7 +497,7 @@
       <tr><td>小红书</td><td>蒲公英商单/带货，无流量分成</td><td>2026 年 3 月起专项打击"AI 托管"账号；6–8 月清理 AI 虚假笔记近 <b>12 万条</b>、封禁 <b>4200+</b> 账号</td><td>AI 虚假种草直接封号</td></tr>
       <tr><td>Medium（海外）</td><td>Partner Program 会员阅读分成</td><td>官方政策：完全 AI 生成的文章不进付费墙、不参与分成</td><td>须披露 AI 参与</td></tr>
       <tr><td>YouTube（海外）</td><td>广告分成</td><td>2025-07-15 起政策更名"inauthentic content"：批量模板化内容（含通用模板 AI 片）不予变现</td><td>可发布，不可获利</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>给新手的结论：<b>图文流量分成看公众号/头条号，长线信任与商单看知乎/小红书</b>，海外平台对"全自动"的容忍度最低。无论哪个平台，"是否标注 AI"已经从道德问题变成法规问题。</p>
   </div>
 
@@ -488,13 +563,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：看得懂英文许可条款大意</span><span class="badge">收益：决定你能接哪类单</span></div>
     </div>
     <p>授权选错，接单越多风险越大。三句话先记住：<b>没付费别商用；接企业单先问对方年营收；开源模型逐个查许可证</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>订阅成本（2025）</th><th>商用授权要点</th></tr>
       <tr><td><b>Midjourney</b></td><td>Basic <b>$10/月</b>（约 200 张）；Standard <b>$30/月</b>（无限慢速）；Pro <b>$60/月</b>（隐身模式）</td><td>付费用户拥有生成图、可商用，<b>取消订阅后仍保留</b>；年收入超 <b>100 万美元</b>的公司商用必须购 Pro 或 Mega；免费/试用用户仅获署名授权，<b>不可商用</b>（官方帮助中心原文）</td></tr>
       <tr><td><b>即梦</b></td><td>基础会员 <b>¥69/月</b>（首月 4.8 折约 ¥33，725 积分/月）；¥10≈220 积分</td><td>商用权益以官方《即梦 AI 付费服务协议》为准；企业/批量出图建议团队版或火山引擎 API</td></tr>
       <tr><td><b>Stable Diffusion</b></td><td>本地部署免费（消耗自己显卡）</td><td>SDXL 及更早版本用 Open RAIL-M 许可<b>允许商用</b>；SD3.5 社区许可：<b>年收入低于 100 万美元</b>免费商用，超过需企业授权（官方许可页已核实）</td></tr>
       <tr><td><b>FLUX.1</b></td><td>权重免费下载</td><td><b>[dev] 版是非商业许可</b>，商用需向 Black Forest Labs 付费授权；[schnell] 版 Apache 2.0 可自由商用——别拿 dev 版交付商用单</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>按一张图成本算：即梦基础档约 <b>¥0.03–0.05/积分单价</b>折算，一张 4K 头像通常几毛钱；Midjourney Basic 约 <b>$0.05/张</b>——工具成本相对客单价几乎可忽略，真正的成本是时间。</li>
       <li>国内平台条款更新频繁（即梦 2025 年 4 月曾把首年优惠从 5 折收紧到 6 折），下单订阅前以官网当期页面为准。</li>
@@ -505,13 +580,13 @@
     <div class="card-head"><span class="icon">🛒</span><h3>四大接单渠道与真实单价</h3>
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：注册账号即可，成单靠评价与内容</span><span class="badge">收益：单量两极分化严重</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>真实单价区间</th><th>平台规则/抽成</th><th>适合谁</th></tr>
       <tr><td><b>淘宝</b></td><td>基础版 <b>9.9–49 元</b>（头像/表情包，不含多次修改）；标准版 <b>50–199 元</b>（定制风格，含修改）；有卖家低至 <b>1.8 元</b>引流</td><td>需开店，竞争最激烈，低价内卷主场</td><td>有店铺运营经验的人</td></tr>
       <tr><td><b>闲鱼</b></td><td><b>39.9 元</b>情侣头像、半小时交付是社区流传的典型单</td><td>个人免保证金、无佣金，起步门槛最低</td><td>纯新手接第一单</td></tr>
       <tr><td><b>小红书</b></td><td>头像定制 <b>9.9–29.9 元</b>走量</td><td>发作品引流 + 私信成交，靠爆款内容而非店铺</td><td>会做内容、肯日更的人</td></tr>
       <tr><td><b>Fiverr</b></td><td>AI 绘图类项目 <b>$13.5–$275/单</b>（Fiverr 官方成本指南数据）</td><td>平台抽成 <b>20%</b>，另加提现手续费；需英文沟通</td><td>有外语能力、想冲单价上限的人</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>算一笔走量账：9.9 元的头像单，扣掉沟通、改稿、售后时间，<b>时薪可能不足 20 元</b>——低价单的意义是攒评价、练流程，不是赚钱本身。真正抬单价的是 <b>B 端电商图</b>：义乌有跨境电商卖家反馈，一套 AI 商品图替他们省下 <b>2000–3000 元</b>的实拍费用，你帮商家按"套"报价（主图 5 张 + 场景图 3 张，200–500 元/套）远比零售头像划算。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"单价 19.9 元的 AI 定制萌娃头像累计卖出 <b>2675 份</b>，流水超 5 万元——AI 接单拼的不是美术功底，而是把需求拆成标准化小单、快速起量的执行力。"——WaytoAGI 社区整理的 AI 绘画变现案例（国内 AI 社区）</blockquote>
   </div>
@@ -543,13 +618,13 @@
     </div>
     <p>先记住一件事：<b>AI 视频工具是"原料成本"，不是收入</b>。2026 年主流工具的入场费并不贵：快手的可灵国内会员分黄金/铂金/钻石三档，官网及媒体报道的月费为 <b>66 / 266 / 666 元</b>，对应每月 <b>660 / 3,000 / 8,000 灵感值</b>，标准模式一条 5 秒视频约耗 10 灵感值（黄金档约可出 66 条），换最新模型后单条消耗成倍上涨。Runway 官方定价页显示：Standard 档年付约 <b>$12/月</b>（含 625 credits）、Pro 约 $28/月、Max 约 $76/月；Gen-4.5 按 <b>12 credits/秒</b>计费，约合 <b>$0.12 一秒</b>——一条 5 秒视频约 4 元人民币。</p>
     <p>真正的风险不是价格，而是<b>更迭速度</b>：OpenAI 的 Sora 2 于 2025 年 9 月 30 日发布刷屏，当时 ChatGPT Plus（$20/月）可生成约 50 条 720p 视频；但 OpenAI 官方帮助中心确认，<b>Sora 网页与 App 已于 2026 年 4 月 26 日停服</b>，API 也于 2026 年 9 月 24 日停止。给任何单一工具囤年费、买"永久授权"，都是最常见的学费。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>出品方</th><th>定价参考（2026）</th><th>定位</th></tr>
       <tr><td>可灵</td><td>快手</td><td>66/266/666 元/月（灵感值制）</td><td>文生视频主力，中文生态最好</td></tr>
       <tr><td>Runway</td><td>Runway（海外）</td><td>$12–95/月（credits 制）</td><td>影视感强，适合出海内容</td></tr>
       <tr><td>Sora 2</td><td>OpenAI</td><td>App/网页 2026-04-26 停服</td><td>昙花一现，当案例看</td></tr>
       <tr><td>即梦/剪映</td><td>字节</td><td>有免费额度+会员制</td><td>素材生成+剪辑一体，新手首选</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -627,13 +702,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：低（无需乐理）</span><span class="badge">收益：两极分化，多数趋近于零</span></div>
     </div>
     <p>2025 年起平台政策剧变：<b>Spotify 于 2025 年 9 月一次性清理 7,500 万条"垃圾曲目"</b>，并上线 AI 披露标签与"冒仿真人声线"禁令；<b>Deezer 到 2026 年 1 月已标记超 1,340 万首 AI 曲目，这些 AI 曲目的播放量中约 85% 被判定为欺诈性流量、对应版税被取消</b>。"注册几十个号批量上传 Suno 曲目躺赚"这条路已被封死。仍可行的路径如下表：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>变现路径</th><th>上手难度</th><th>收入形态</th><th>主要风险</th></tr>
       <tr><td>定制歌曲接单（生日/求婚/店铺 BGM）</td><td>低</td><td>单笔几十–几百元，暂无公开报价统计</td><td>比价严重，需合同约定版权归属</td></tr>
       <tr><td>短视频配乐+流量分成（抖音中视频计划、视频号、小红书音乐号）</td><td>低</td><td>平台分成，月几十–几千元</td><td>同质化，账号易被判低质</td></tr>
       <tr><td>流媒体发行（Spotify/Deezer 等，经 DistroKid 等分发商）</td><td>中</td><td>按播放分成</td><td>AI 曲目被限流、除名甚至取消分成</td></tr>
       <tr><td>BGM 素材包/配乐销售</td><td>中</td><td>单份几元–几十元</td><td>需自证生成来源与授权链</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>天花板案例是 <b>Xania Monet</b>：诗人 Telisha Jones 写词、用 Suno 生成音乐，2025 年 9 月在多家唱片公司竞价后以约 <b>300 万美元</b>签约 Hallwood Media，11 月成为<b>首位登上 Billboard 电台榜的 AI 艺人</b>，累计约 4,400 万次播放——注意她的模式是"人写词 + AI 编曲演唱 + 正规厂牌发行"，而不是纯 AI 批量铺量。国内侧，知乎有博主复盘小红书 AI 音乐号（AI 国风图 + 音乐合集剪辑）涨粉 5.7 万的起号过程，靠流量再接推广，属于"音乐号做内容账号"而非卖歌。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"有 Reddit 网友爆帖声称靠 AI 音乐月入 5,000 美元被动收入，也有 Medium 作者晒出日入 200 美元的流水——但 r/SunoAI 社区的主流反应是质疑：流媒体会剔除低完听率的曲目，纯 AI 批量上传的账号正被分发商收紧。"（综合 undetectr 行业观察与 r/SunoAI 社区讨论，2025–2026）</blockquote>
   </div>
@@ -703,13 +778,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：多数需通过平台测试</span><span class="badge">收益：$0.06–0.12+/词 或 ¥120–300/千字</span></div>
     </div>
     <p>新手最容易犯的错是只盯一个平台。实际操作建议同时注册 1–2 个国际平台 + 1 个国内平台，对比派单量和到手价再押注。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>入场方式</th><th>参考单价</th><th>结算/特点</th></tr>
       <tr><td>Gengo（国际）</td><td>在线分级测试（Standard/Pro 两档）</td><td>Standard 约 $0.06–0.09/词，Pro 约 $0.12+/词（第三方测评；官网仅称收入因语言对而异）</td><td>美元，客户批准即入账，无需开发票</td></tr>
       <tr><td>ProZ（国际）</td><td>免费注册+付费会员增强曝光</td><td>自营报价，MTPE 行情≈人工价 60–70%</td><td>直客+翻译公司混合，需自己谈价催款</td></tr>
       <tr><td>有道人工翻译（国内）</td><td>官网「招贤纳士」申请兼职译员</td><td>文档翻译 0.12 元/字起，快速翻译 0.25 元/字</td><td>单量大、流程正规，单价即市场底价</td></tr>
       <tr><td>我译网 wiitrans（国内）</td><td>入驻资格考试 + 等级抢单</td><td>参考中译日约 159 元/千字，等级越高单价越高</td><td>要求高但单价高于众包平台</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>Gengo 的优势是<b>门槛透明、结算省心</b>：考过 Standard 就能接日常单，适合第一单练手；缺点是费率低于传统翻译公司，且热门语言对竞争激烈。</li>
       <li>ProZ 适合已有两年以上经验的译者：<b>直客单价可达平台单的 2–3 倍</b>，但需要自己维护报价单、样本和催款。</li>
@@ -790,13 +865,13 @@
     <div class="card-head"><span class="icon">🧭</span><h3>平台怎么选：分成比例与第一步操作</h3>
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：注册开发者账号 + 一次审核</span><span class="badge">收益：平台抽成决定你到手几成</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>分成/费用</th><th>适合产品</th><th>关键限制</th></tr>
       <tr><td>Apple App Store</td><td>年收入 ≤$100 万走 Small Business Program 抽成 <b>15%</b>，超出部分 30%；欧盟替代条款最低 10%（苹果官方政策）</td><td>AI 消费类 App：拍照记卡路里、AI 头像/写真、修图</td><td>审核严格，虚拟商品必须走苹果内购</td></tr>
       <tr><td>Google Play</td><td>每年前 $100 万收入抽 <b>15%</b>，超出 30%（Google 官方政策）</td><td>与 iOS 相同，作安卓侧补充</td><td>付费意愿低于 iOS，需防盗版</td></tr>
       <tr><td>Chrome 插件商店</td><td>一次性 <b>$5</b> 开发者注册费，平台本身不抽成</td><td>效率工具：AI 写作助手、网页摘要、截图翻译</td><td>官方支付已于 2021 年 2 月停用，需自接 Stripe/ExtensionPay 等收款</td></tr>
       <tr><td>独立网站 + 订阅</td><td>无平台抽成，只付支付通道与 SaaS 成本</td><td>网页版 AI 工具/SaaS（PhotoAI 即此模式）</td><td>没有商店自然流量，增长全靠自己</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>零基础第一步这样走：</b></p>
     <ul>
       <li>① 选一个你自己每周都会遇到的痛点，用 AI 编程工具 2–4 周做出只解决一件事的 MVP，先给 10 个真人用；</li>
@@ -861,14 +936,14 @@
       <div class="badges"><span class="badge r4">风险 ★★★★</span><span class="badge">门槛：风险不来自市场，来自上游平台</span><span class="badge">收益：选错位置，收入一夜归零</span></div>
     </div>
     <p>套壳最大的敌人不是竞品，而是<b>供应商变成竞争对手</b>。被官方功能"收割"的品类几乎每季度都在更新：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>官方动作</th><th>时间</th><th>被冲击的套壳品类</th></tr>
       <tr><td>ChatGPT 支持 PDF 上传</td><td>2023-10</td><td>"Chat with PDF"类套壳被小更新"重创"（Business Insider）</td></tr>
       <tr><td>GPTs / GPT Store 上线</td><td>2023-11</td><td>自定义聊天机器人套壳，社区称"杀死 90% 的 wrapper"（Fast Company）</td></tr>
       <tr><td>OpenAI 屏蔽不受支持地区 API（含中国大陆）</td><td>2024-06 宣布，07-09 生效</td><td>国内套壳开发者被迫迁移，百度、阿里、智谱抢用户（Reuters）</td></tr>
       <tr><td>Anthropic 封禁第三方工具调用个人订阅</td><td>2025 下半年起</td><td>靠 Claude 订阅转售的套壳与 CLI 工具被掐断（Fatbobman 周刊 #119）</td></tr>
       <tr><td>OpenAI 收缩自家功能</td><td>2025–2026</td><td>连 GPT Store 也被收缩转向插件——平台功能自身也在快速迭代</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>Manus</b>：被质疑"高级套壳"，遭开源社区 <b>3 小时复刻</b>，2025 年底被收购并退出中国大陆（电子工程专辑）。</li>
       <li><b>国产应用关停潮</b>：智东西统计，2025 年至少 <b>25 个国产 AI 应用</b>停运或长期停更，其中 <b>8 个</b>是 AI 陪伴类；死因集中在监管收紧、需求高估、算力成本。</li>
@@ -882,13 +957,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：选对赛道 + 持续运营</span><span class="badge">收益：活下来的人吃走行业大部分利润</span></div>
     </div>
     <p>同样调 API，为什么有人死有人活？幸存者的共性是<b>把"模型能力"变成"模型替代不了的东西"</b>：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>产品</th><th>起点</th><th>护城河</th><th>成绩</th></tr>
       <tr><td>Cursor</td><td>从"包 OpenAI API"的编辑器起家</td><td>编程垂直 + IDE 深度工作流 + 自研微调</td><td>2025-06 ARR 超 <b>$5 亿</b>；2025-11 估值 <b>$293 亿</b>（CNBC），报道称 ARR 破 $10 亿</td></tr>
       <tr><td>Chatbase</td><td>chat-with-PDF 套壳</td><td>提前转向企业客服 Agent 工作流，盈利运营</td><td>2.5 年 18 人做到 <b>$8M ARR</b></td></tr>
       <tr><td>Jasper</td><td>通用 AI 写作（2022 年估值 $15 亿）</td><td>被冲击后转型企业营销平台（营销 Agent）</td><td>2024-10 披露 <b>850+ 企业客户</b>、企业收入同比翻倍</td></tr>
       <tr><td>Base44 / PhotoAI</td><td>单人套壳</td><td>个人品牌与分发渠道；极致成本控制</td><td>约 $8,000 万被收购 / 月入数万美元</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>动手前过<b>护城河三问</b>：① 垂直——人群窄到官方"不屑于"专门做吗？② 数据——用户越多产品越准吗？③ 工作流——嵌进用户每天必开的系统，还是能被 ChatGPT 平替的聊天框？三问全"否"，就活在官方下次发布会的倒计时里。</p>
   </div>
 
@@ -947,13 +1022,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：1–2 周做出 MVP</span><span class="badge">收益：分成+订阅</span></div>
     </div>
     <p>各平台规则差异很大，选错平台会白干。目前公开可查的账目：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>怎么分钱</th><th>公开数字</th><th>适合谁</th></tr>
       <tr><td>Poe（Quora）</td><td>bot 设每条消息价格 + 推荐返佣</td><td>定价上限 <b>$10,000/千条消息</b>；推荐新订阅者最高 <b>$20/人</b>，Stripe 结算</td><td>会写提示词或轻代码</td></tr>
       <tr><td>Apify</td><td>Pay-Per-Event 按事件计费，可作 MCP 工具被 Agent 调用</td><td>上月支付开发者 <b>$1.6M</b>，多人月入 $3k+</td><td>会爬虫/自动化</td></tr>
       <tr><td>GPT Store / AgentKit</td><td>按使用量分成</td><td>第三方估算约 <b>$0.03/次对话</b>（未经 OpenAI 官方证实）</td><td>想要最大流量入口</td></tr>
       <tr><td>企业定制</td><td>项目制接单</td><td>暂无公开数据，报价区间不透明</td><td>有企业人脉与交付力</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>Poe 的收入要先扣掉底层模型的调用成本，实际到手比例未公开——上架前先用自己的 bot 跑一个月数据再决定是否投入；</li>
       <li>Apify 的 MCP 集成让 AI 助手能直接调用平台上付费 Actor（如爬虫），等于把"工具即服务"卖给了 Agent；</li>
@@ -1021,12 +1096,12 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：会装软件即可</span><span class="badge">收益：决定产能上限</span></div>
     </div>
     <p>选型原则一句话：Copilot 是"边写边提速"的补全器，Cursor 和 Claude Code 是"你说需求、它整块交付"的 Agent。<b>订阅费是生产资料</b>：Pro 档约每月 20 美元，接一单小活即可回本。但要留意 2025 年 9 月起 Cursor 转向<b>按用量计费</b>，重度 Agent 用户的实际开销会明显高于订阅价——这笔钱必须算进报价。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>形态</th><th>订阅价（官方定价页）</th><th>适合场景</th></tr>
       <tr><td>GitHub Copilot</td><td>IDE 补全 + Agent</td><td>免费档 / Pro <b>$10/月</b> / Pro+ $39/月</td><td>入门成本最低，IDE 内顺手提速</td></tr>
       <tr><td>Cursor</td><td>AI 优先 IDE</td><td>Pro <b>$20/月</b>；更高用量档 Pro+/Ultra（Ultra 约 $200/月，2025 年推出，官方页未直接标价）</td><td>前端/全栈原型，IDE 内 Agent 批量改代码</td></tr>
       <tr><td>Claude Code</td><td>终端 Agent</td><td>含于 Claude 全部付费计划：Pro <b>$20/月</b>（年付折合 $17）、Max $100–200/月</td><td>多文件重构、大型任务、自动化脚本</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>第一步建议：全部先用免费档跑通一个小项目（Cursor Hobby、Copilot Free），确认这套工作流适合自己再付费；Claude Code 没有免费档，需要 Claude 付费计划。</p>
     <p>社区对两者分工的比喻很形象："用 Cursor 像是找个技术大牛坐在旁边陪你写代码，用 Claude Code 更像把整个项目直接外包给了一个 AI 团队。"（V2EX 网友比喻）实操上，前端与原型类小单用 Cursor 手感更细，多文件重构、跨模块自动化交给 Claude Code 更省心。</p>
   </div>
@@ -1105,13 +1180,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：低</span><span class="badge">收益：阵地决定客单价上限</span></div>
     </div>
     <p>四个平台没有绝对优劣，选择取决于你的客户在哪、活有多"技术"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>定位</th><th>入门成本</th><th>变现通道</th><th>适合谁</th></tr>
       <tr><td>n8n</td><td>开源可自托管，AI Agent 节点强</td><td>Community 版免费；Cloud Starter <b>20€/月</b>起</td><td>接单、卖模板、Expert Partner 目录</td><td>技术型个人，服务出海客户</td></tr>
       <tr><td>Zapier</td><td>SaaS 集成生态最大</td><td>免费 100 任务/月；Pro 年付 <b>19.99 美元/月</b>起</td><td>Solution Partner 认证、接单</td><td>面向欧美中小企业</td></tr>
       <tr><td>Make</td><td>可视化场景编排，粒度细</td><td>按操作量（ops）订阅</td><td>接单、模板市场</td><td>偏好图形化搭建者</td></tr>
       <tr><td>Coze（扣子）</td><td>字节系 AI Agent 平台，企微/飞书生态</td><td>积分制订阅（个人版/企业旗舰版）</td><td>国内商单、智能体商店</td><td>服务国内客户</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一个常见组合：国内客户用扣子 + 企微交付，海外客户用 n8n 自托管交付——后者客单价通常更高，且自托管方案让你把服务器与运维能力一并计入报价。</p>
   </div>
 
@@ -1223,7 +1298,7 @@
       <div class="badges"><span class="badge r5">风险 ★★★★★</span><span class="badge">门槛：重资本投入</span><span class="badge">收益：算不准就亏本</span></div>
     </div>
     <p>给客户的方案里，算力成本必须算准。云端租用价格（Lambda 官方定价页，2026-10-07 逐项复核；H100 SXM 另有 2/4/8 卡机档位每卡 $4.19/$4.09/$3.99，及 H100 PCIe 80G $3.29/卡·时）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路线</th><th>规格</th><th>价格</th><th>适用</th></tr>
       <tr><td>租·海外</td><td>H100 SXM 80G（单卡）</td><td><b>$4.29/卡·时</b></td><td>训练、高并发推理</td></tr>
       <tr><td>租·海外</td><td>A100 SXM 80G（8卡机）</td><td><b>$2.79/卡·时</b></td><td>批量推理</td></tr>
@@ -1231,7 +1306,7 @@
       <tr><td>租·国内</td><td>RTX 4090 24G</td><td><b>约 1.7–2 元/时</b></td><td>QLoRA 微调、demo</td></tr>
       <tr><td>采购</td><td>8 卡 A100/H100 服务器</td><td><b>约 200 万元/台</b></td><td>大型私有化（据每日经济新闻等报道）</td></tr>
       <tr><td>一体机</td><td>入门量化 → 主流满血 → 旗舰</td><td><b>万元级 → 14.9 万元 → 百万级</b></td><td>政企快速落地</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两条行业背景：其一，传统大模型私有化项目"动辄四五百万且需多台"，DeepSeek R1 爆火后 <b>60 多家厂商</b>涌入一体机市场，清华团队 14.9 万元机型宣称可流畅运行 FP8 满血版 671B（36氪、新浪财经等报道）；其二，给个人接单者的建议不变——<b>方案里优先"先租用验证、再谈采购"</b>，把 200 万级的资本开支风险留给客户，你只收技术与集成费。</p>
   </div>
 
@@ -1270,14 +1345,14 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：行业实战 + 讲课能力</span><span class="badge">收益：3000–40000+ 元/天</span></div>
     </div>
     <p>先看需求端的官方数据：麦肯锡《State of AI》2025 年调研显示，<b>88% 的组织已在至少一个业务职能使用 AI</b>（2024 年为 78%），但真正把 AI 深度嵌入工作流、拿到企业级收益的仍是少数——培训与咨询卖的就是这段"落地差距"。国内没有统一的课酬价目表，综合行业报价讨论与媒体报道：普通通用课约 <b>3,000–8,000 元/天</b>；按岗位分层、带行业案例的定制内训约 <b>1 万–3 万元/天</b>；知名专家叠加数周至数月"落地陪跑"的打包项目可到 <b>4 万元以上/天</b>。传统企业内训讲师的基准线可参考珠三角行情：日均约 5,000 元。最底端的兼职市场（讲 AI 工具入门）时薪仅 <b>50–100 元</b>——界面新闻 2023 年在招聘平台查到的 ChatGPT 兼职讲师就是这个价。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>参考日价</th><th>交付形态</th></tr>
       <tr><td>通用普及课</td><td>3,000–8,000 元/天</td><td>1–2 天通识，无定制，拼盘式工具演示</td></tr>
       <tr><td>专业定制内训</td><td>1 万–3 万元/天</td><td>按岗分层课程、行业案例、现场实操</td></tr>
       <tr><td>专家 + 落地陪跑</td><td>4 万元以上/天（或项目打包）</td><td>定制 + 数周至数月跟进辅导</td></tr>
       <tr><td>海外独立顾问</td><td>$1,200–$2,800/天（$150–$350/时）</td><td>咨询 + 内训混合交付</td></tr>
       <tr><td>顶级案例</td><td>$25,000/天</td><td>华尔街金融机构专场（排期约 2 个月）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>海外对照：独立 AI 顾问时薪 <b>$150–$350</b>；新加坡实操型 AI 内训约 <b>SGD 3,000–8,000/天</b>（Pertama Partners 2026 年成本拆解）。</li>
       <li>天花板案例：两位前软银基金经理 2025 年 7 月创办 Wall Street Prompt，向花旗、美国银行、T. Rowe Price 等机构收 <b>$25,000/天</b>，教投研人员用 ChatGPT/Claude/Gemini 做财报与尽调分析，几乎全部客户复购（Quartz 援引彭博报道）。</li>
@@ -1360,12 +1435,12 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：会选型</span><span class="badge">收益：企业级 ¥2万–8万</span></div>
     </div>
     <p>三大主流平台定位不同，选型直接影响你的报价和客户群：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>开源/私有化</th><th>官方定价（2025–2026 核实）</th><th>适合客户</th></tr>
       <tr><td><b>Dify</b></td><td>开源，可私有化</td><td>云版 Professional <b>$590</b>/工作区/年、Team <b>$1590</b>/年；企业版询价</td><td>数据敏感的中大型企业</td></tr>
       <tr><td><b>FastGPT</b></td><td>开源，可私有化</td><td>云版 ¥0 / <b>¥99</b> / <b>¥599</b> 每月；商业版单节点 <b>¥1万起/月</b>（3 个月起）</td><td>知识库问答轻量场景</td></tr>
       <tr><td><b>扣子 Coze</b></td><td>闭源 SaaS（火山引擎企业版）</td><td>企业版"积分+席位"混合计费，席位 <b>¥29/个/月</b></td><td>中小企业营销/客服</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>接单行情可参考知乎从业者 Neil 2026 年公开的报价单：Dify 项目简单 <b>¥2000–4000</b>、中等 <b>¥6000–12000</b>、企业级 <b>¥20000–40000</b>；配合 n8n 做系统集成的企业级单子可达 <b>¥30000–80000</b>。加价规则：<b>私有化部署 +30%–50%</b>；每多对接一个企业内部系统（CRM/ERP/飞书）<b>+¥2000–5000</b>；Prompt 调优按 <b>¥500–1500/小时</b>计；个人身份接单比公司主体报价低 20%–30%。海外市场同样成立：Upwork 上头部聊天机器人/RAG 开发者累计收入达 <b>10 万–50 万美元</b>，时薪 $15–$100；海外咨询机构 NSSG Consulting 2026 年 2 月发布的成本分析称，企业级 AI 项目平均花费约 <b>8.5 万美元/月</b>（约合每年 <b>100 万美元</b>，较 2024 年上涨 36%）。给自己定价时可直接引用官方锚点——FastGPT 商业版技术服务费就是 <b>¥2000–3000/人/天</b>。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"90% 时间花在和客户对齐业务流，搭建本身只用了不到 2 天。客户买的不是'AI 智能体'这个概念，是'我能不能每周少开 2 小时复盘会'这个具体价值。"——知乎接单者 Neil（12 年全栈经验），为一个教育公司做销售流程自动化，7 天交付、报价 ¥12000（知乎专栏《AI 智能体接单攻略》，2026-06）</blockquote>
   </div>
@@ -1417,13 +1492,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：英语 + 领域测验</span><span class="badge">收益：$15–35/时</span></div>
     </div>
     <p>官方口径与第三方实测的差距值得看清：Outlier 官方 FAQ 只承诺"<b>每周二结算</b>上一周二至周一（UTC 午夜截止）的工作，走 PayPal、Airtm 或 ACH"，并注明"费率因专业、项目复杂度和地区而异，接单前可见"；Skillora、RemoteStack 等测评给出的<b>实际时薪约 15–35 美元</b>，技术类 20–40 美元，稀缺领域专家 50–65 美元——宣传中的 100 美元以上时薪只属于极少数热门专家项目。DataAnnotation.tech 起步价 <b>20 美元/时</b>，专门项目最高 100 美元/时，Glassdoor 评分 4.0（640+ 条评价），以到账快著称，但只结算<b>通过审核</b>的作业。两家的共同槽点：无偿培训吃掉近半工时、任务荒、费率中途下调；一亩三分地有用户实测"时薪远低于平台宣称"。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>任务类型</th><th>实测时薪</th><th>结算方式</th><th>准入门槛</th></tr>
       <tr><td>Outlier（Scale AI）</td><td>RLHF 写作/评分/专家评测</td><td>$15–35，专家 $50–65</td><td>每周二，PayPal/Airtm/ACH</td><td>英语测试 + 领域考核</td></tr>
       <tr><td>DataAnnotation.tech</td><td>写作与代码评测</td><td>$20 起，专业项目至 $100</td><td>审核通过后较快到账（PayPal）</td><td>英语写作测试</td></tr>
       <tr><td>百度数据众包</td><td>文本/语音/图像采集标注</td><td>约 10–30 元</td><td>按任务结算</td><td>注册即可</td></tr>
       <tr><td>京东微工</td><td>文本情感/分类标注</td><td>单条约 3 分钱起</td><td>按件结算</td><td>注册即可</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"钱是不错，直到他们莫名其妙地关闭你的账户，且不给任何原因。"——Indeed 上 Outlier「AI Trainer」职位评论（2025 年 2 月，中文为转译）。同类"封号不结算"投诉在 Glassdoor（3.1 分）与 Trustpilot 的负评中反复出现。</blockquote>
   </div>
 
@@ -1529,13 +1604,13 @@
     <div class="card-head"><span class="icon">⚖️</span><h3>平台规则对照表：AI 内容能上，但别裸奔</h3>
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：读政策</span><span class="badge">收益：避免返工与处罚</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>对 AI 内容的态度</th><th>关键要求</th></tr>
       <tr><td>亚马逊</td><td>不禁止 AI 生成 listing，卖家对准确性负全责</td><td>图片规则不区分是否 AI：主图仍须纯白底；AI 文案夸大同样按违规处理</td></tr>
       <tr><td>淘宝/天猫</td><td>官方工具（生意管家、AI 商品图）大力推</td><td>官方类目要求"AI 生图＋人工精修"，图片检测不过不得交付</td></tr>
       <tr><td>拼多多</td><td>2025 年 5 月起专项治理</td><td>AI 图须带生成标识，<b>人为去除标识属重点打击对象</b>；图物不符按虚假宣传处理</td></tr>
       <tr><td>全平台底线</td><td colspan="2">国家网信办等四部门《人工智能生成合成内容标识办法》<b>2025 年 9 月 1 日</b>施行：AI 生成内容须显式＋隐式标识，<b>恶意删除、篡改、隐匿标识违法</b></td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1563,14 +1638,14 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：岗位分层明显</span><span class="badge">收益：月薪 6.5k–7.8 万</span></div>
     </div>
     <p>先看大盘。教育部主管的<b>国家大学生就业服务平台</b> 2025 年刊文称，AI 相关岗位平均月薪普遍在 <b>4.7 万–7.8 万元</b>之间，部分 AI 实习生日薪可达 <b>4000 元</b>；脉脉高聘《2025 年度人才迁徙报告》显示，2025 年 1–10 月 AI 领域新发岗位平均月薪 <b>61,764 元</b>，比新经济行业整体（45,553 元）高出 <b>35.59%</b>，超一半 AI 应届生岗位月薪在 <b>5 万元以上</b>。但"平均数"掩盖了内部巨大的价格阶梯：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>岗位</th><th>参考薪资</th><th>口径与出处</th></tr>
       <tr><td>数据标注 / AI 训练师（入门层）</td><td><b>约 6,479 元/月</b>，区间 6,000–19,000 元</td><td>智联招聘《2025 人工智能产业人才发展报告》；国家大学生就业服务平台</td></tr>
       <tr><td>AI 产品经理</td><td><b>约 19,459 元/月</b>；大厂方向岗 30–60k×15 薪</td><td>智联招聘；脉脉 2025 年度人才报告</td></tr>
       <tr><td>AI 工程师（算法类）</td><td><b>约 21,439 元/月</b>；大厂大模型校招月薪约 50K、年薪最高 75 万</td><td>智联招聘；字节 2026 届校招公开报道</td></tr>
       <tr><td>AI 科学家 / 研究员</td><td>平均月薪突破 <b>12.7 万元</b></td><td>脉脉 2025 年度人才报告</td></tr>
       <tr><td>海外 Prompt Engineer</td><td>入门中位数约 <b>$110,000/年</b></td><td>Coursera 2026 薪资指南（美国市场）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一句话总结：<b>越靠近"模型与数据"越贵，越靠近"标注执行"越便宜</b>。同一个"AI 行业"里，从 6 千到 12 万月薪并存，选对赛道比入行更关键。</p>
   </div>
 
@@ -1606,14 +1681,14 @@
     <div class="card-head"><span class="icon">🛰️</span><h3>求职渠道怎么选</h3>
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：注册即用</span><span class="badge">收益：按渠道递增</span></div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>渠道</th><th>适合人群</th><th>特点与注意事项</th></tr>
       <tr><td>牛客网</td><td>校招 / 技术岗</td><td>面经与薪资爆料最全，适合摸底和刷题</td></tr>
       <tr><td>BOSS 直聘 / 猎聘</td><td>国内社招</td><td>岗位量大；猎聘上要求 AI 技能的高薪岗位集中</td></tr>
       <tr><td>脉脉</td><td>在职跳槽</td><td>查同行薪资爆料、找内推；报告数据也出自这里</td></tr>
       <tr><td>LinkedIn</td><td>外企 / 出海</td><td>海外公司主阵地，AI literacy 被列为第一增长技能</td></tr>
       <tr><td>Upwork 等海外平台</td><td>自由职业过渡</td><td>ML 工程师 $50–200/hr；先接小单攒评价再提价</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1661,13 +1736,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：低–中</span><span class="badge">收益：到手 30%–97% 不等</span></div>
     </div>
     <p>选平台本质是选商业模式：<b>用分成换流量，还是付年费换自运营</b>。主流选择对比如下（以 2025–2026 年公开政策为准，签约前务必核对官网最新条款）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>模式</th><th>费用/抽成</th><th>适合谁</th></tr>
       <tr><td>小鹅通</td><td>SaaS 自运营</td><td>AI 基础版 <b>6800 元/年</b>起；订单另收 <b>2% 服务费</b>（基础版年流水 12.5 万元内免收）；微信支付通道 <b>0.54%–0.6%</b></td><td>已有私域流量的成熟讲师</td></tr>
       <tr><td>网易云课堂等国内分发平台</td><td>平台分发</td><td>讲师分成约 <b>30%–70%</b>，按独家与否议价，暂无统一公开政策页</td><td>没流量、求曝光的新手</td></tr>
       <tr><td>Udemy</td><td>平台分发</td><td>学生从你的专属链接来讲师拿 <b>97%</b>；平台流量成交讲师仅 <b>37%</b>；订阅收入池讲师分成 2024 年 20% → 2025 年 17.5% → 2026 年 1 月 <b>15%</b></td><td>面向海外用户的英文课</td></tr>
       <tr><td>Teachable / Thinkific</td><td>海外 SaaS</td><td>Teachable 低价档约 $39/月另抽 <b>5%</b>；Thinkific 无平台抽成、约 $49/月起，另付 2.9%+$0.30 支付通道费</td><td>海外市场的自运营者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>小鹅通</b>的年费制意味着流量要自己带，把课程当"私域变现工具"用；<b>Udemy</b> 的数字变化值得警惕——官方公告三年三次下调订阅分成，讲师社区一片声讨，Class Central 的报道标题就叫 <b>Udemy Earns More, Pays Instructors Less</b>（平台赚得更多，付给讲师的更少）。策略上：新手先用分成制平台跑通"有人买"，有私域沉淀后再迁到 SaaS 自运营，把 30%–60% 的抽成变成利润。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"温水煮青蛙"——Udemy 讲师社区论坛自嘲，订阅分成三年三降（20%→17.5%→15%）却无明确补偿机制，"Slow Fade of Udemy"成为 2025–2026 年论坛高频词（Udemy Community，经 Class Central 报道）</blockquote>
   </div>
@@ -1714,13 +1789,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：低（时间为主要成本）</span><span class="badge">收益：订阅制，月费×人数</span></div>
     </div>
     <p>做 AI 付费社群，第一件事不是拉群，而是算清楚每一笔收入会被平台扣走多少。国内首选<b>知识星球</b>：按官方《收费公示》，服务费按自然年收入阶梯收取——<b>个人星球：10 万以内部分 20%、超出部分 10%；企业星球：10 万以内部分 10%、超出部分 5%</b>；如果用户走苹果内购（iOS 端），还要叠加 <b>27% 的 IAP 通道费</b>，而个人星球微信支付通道费只有 <b>0.6%</b>（企业星球为 <b>1%</b>）——同样卖 100 元的星球，iOS 端到手的钱可能比安卓端少四分之一。海外做英文用户，主流打法是<b>自建 Discord 服务器 + 第三方工具收款</b>：Whop 官方费用文档显示<b>无平台费、无月费</b>，卡类支付 <b>2.7% + 0.30 美元/笔</b>、ACH 银行转账 <b>1.5%（单笔封顶 5 美元）</b>、分期付款 15%，综合到手成本约 3%–6%；Discord 官方 Server Shop 则是<b>九一分成（创作者拿 90%）</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>收费模式</th><th>公开费率</th><th>适合谁</th></tr>
       <tr><td>知识星球</td><td>免费入驻，按收入抽成</td><td>个人星球 20%→10%、企业星球 10%→5%（按自然年收入 10 万以内/超出部分阶梯）；iOS 内购另加 27% 通道费（官方公示）</td><td>中文读者、公众号/知乎作者</td></tr>
       <tr><td>Discord + Whop</td><td>Discord 免费建服，Whop 收款</td><td>卡类 2.7%+$0.30，ACH 1.5% 封顶 $5，无月费（官方文档）</td><td>海外 AI 工具、交易、自动化社群</td></tr>
       <tr><td>Discord 官方 Server Shop</td><td>平台抽成</td><td>90/10，创作者拿 90%（官方）</td><td>想留在 Discord 内闭环的社群</td></tr>
       <tr><td>Skool</td><td>月租 + 交易费</td><td>Hobby 档 $9/月 + 10%+$0.30；Pro 档 $99/月 + 2.9%+$0.30（第三方口径）</td><td>课程+社群混装的运营者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>费率低不等于到手多</b>：还要看退款规则与提现周期，知识星球官方支持<b>付费 72 小时内自助全额退款</b>，意味着入群前 3 天的体验决定这笔钱是否真的属于你。</li>
       <li><b>低客单价尽量避开 iOS 内购</b>：27% 的通道费对 200 元以下定价的侵蚀最狠，引导用户用安卓/网页端支付更划算。</li>
@@ -1802,13 +1877,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：需过稿/签约</span><span class="badge">收益：五五分成或 60%</span></div>
     </div>
     <p>国内主战场是<b>知乎盐选</b>：稿费按<b>有效阅读次数和新增会员订单</b>计算，扣除推广成本后与平台<b>五五分成</b>（时代财经等调查发现，作者后台常看不到完整收入明细）。据新浪财经·盐财经报道，2024 年知乎付费阅读月均订阅会员达 <b>1,650 万</b>，累计为盐选作者分成<b>超 10 亿元</b>、作者平均收入<b>近万元</b>；但方差极大，社区测算<b>月入 2 万以上的作者不到 5%</b>。新人入口是"盐言故事"投稿过签，保底+分成只留给头部作者。其他平台分成规则见下表：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>内容形态</th><th>分成 / 版税</th><th>2025–2026 关键变化</th></tr>
       <tr><td>亚马逊 KDP</td><td>电子书 / 纸质书直销</td><td>35% 或 70%（70% 需定价 <b>$2.99–$12.99</b>，扣递送费）</td><td>必须申报 AI 生成内容；2026-09 起每格式每周限建 2 本</td></tr>
       <tr><td>知乎盐选</td><td>短篇故事 / 专栏</td><td>扣推广成本后<b>五五分成</b>，头部可谈保底</td><td>2024 年累计分成<b>超 10 亿元</b>；题材向奇闻、言情集中</td></tr>
       <tr><td>豆瓣阅读</td><td>连载 / 完本电子书</td><td>线上收入作者拿 <b>60%</b>（官方作家页）</td><td>偏文学与类型小说，签约制</td></tr>
       <tr><td>番茄小说</td><td>免费阅读 + 广告分成</td><td>按签约合同；礼物打赏扣渠道费后 70%</td><td>免费模式，2025 年起全勤等福利门槛上调、作者收益承压</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>微信读书等渠道按阅读时长向版权方结算，透明度较低，已有出版方公开吐槽收入远低于 Kindle 时期；无公开的统一分成比例数据。</p>
   </div>
 
@@ -1862,13 +1937,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：需内容或流量入口</span><span class="badge">收益：单转化 $5–$100+，可循环</span></div>
     </div>
     <p>看返佣计划别只盯着比例数字，真正决定收入的是三个参数：<b>是否循环</b>（recurring 长期价值远高于一次性）、<b>计佣周期</b>（不少大厂只算"前 12 个月"）、<b>Cookie 归因时长</b>。以下是本次核实到的真实条款：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>佣金比例</th><th>周期</th><th>Cookie/归因</th><th>状态与出处</th></tr>
       <tr><td>ElevenLabs（AI 语音）</td><td><b>最高 22%</b></td><td>前 <b>12 个月</b>循环，无上限</td><td>页面未公布</td><td>官方页在招，走 PartnerStack</td></tr>
       <tr><td>Writesonic（AI 写作）</td><td><b>20%</b></td><td>前 12 个月循环</td><td><b>60 天</b>，末次点击归因</td><td>官方页在招，走 FirstPromoter</td></tr>
       <tr><td>Notion</td><td>激活注册最高 <b>$50</b> + 第一年收入 <b>20%</b></td><td>仅第一年</td><td><b>180 天</b>内升级付费有效</td><td>官方页，<b>已暂停招募新联盟</b></td></tr>
       <tr><td>Jasper（AI 营销文案）</td><td><b>25%</b></td><td>前 12 个月</td><td><b>45 天</b></td><td>第三方联盟测评汇总，走 Impact，$25 起付</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>"22% × 12 个月" ≠ "22% 终身"</b>：用户第二年流失，你一分也拿不到——对比两条计划时先看周期再看比例。</li>
       <li>热门计划说关就关：Notion 官方页明示 "Program is currently not accepting new affiliates"，返佣收入结构天然不稳定。</li>
@@ -1927,13 +2002,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">收益：5090 $0.30–0.60/时</span></div>
     </div>
     <p>Vast.ai 官方博客给出的锚点：<b>RTX 5090 通常每小时赚 $0.30–0.60</b>（取决于出租类型与可靠性评分），H100/H200 数据中心卡 $2.15–4.00+；一台 <b>4×5090 整机在 80% 利用率假设下月入 $700–1,400</b>。注意这是毛收入：官方同时说明，<b>实时成交价通常比主机到手收入高约 25%</b>——平台差价先切走四分之一。社区侧数据更低：4090 挂单价多在 $0.25–0.55/时，比价站按 60–70% 实际利用率折算，单卡月毛收入普遍在 <b>$100–200</b> 区间，与官方口径吻合。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>档位</th><th>时薪 / 月收入</th><th>口径来源</th></tr>
       <tr><td>RTX 5090</td><td>$0.30–0.60/时</td><td>Vast.ai 官方博客</td></tr>
       <tr><td>RTX 4090</td><td>挂单常见 $0.25–0.55/时</td><td>社区与比价站数据</td></tr>
       <tr><td>H100/H200</td><td>$2.15–4.00+/时</td><td>Vast.ai 官方博客</td></tr>
       <tr><td>4×5090 整机</td><td>$700–1,400/月</td><td>Vast.ai 官方（80% 利用率假设）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>连 Vast 官方博客自己的结论都是"it varies（因人而异）"，并在提现文档里写明 <b>"earnings cannot be guaranteed"（收益无法保证）</b>——收入取决于硬件、在线率、可靠性、出租类型与你的定价相对同类机器的位置。（出处：Vast.ai 官方博客与主机结算文档）</blockquote>
   </div>
 
@@ -1942,13 +2017,13 @@
       <div class="badges"><span class="badge r4">风险 ★★★★</span><span class="badge">投入：约 ¥1.2–1.5 万/卡</span><span class="badge">回本：1–2 年起步</span></div>
     </div>
     <p>回本公式：<b>回本月数 ≈ 卡价 ÷（月毛收入×75% − 月电费）</b>。两个输入先钉死：官方 MSRP 为 4090 <b>$1,599</b>、5090 <b>$1,999</b>（2026 年 10 月实际街价更高，5090 甚至出现 $3,200–6,190 的炒价挂牌）；满载功耗 4090 约 450W、5090 约 575W，加 CPU/电源整机按再 +100W 估算。下表为本章测算（汇率 $1≈¥7.2；成交价取 4090 $0.30/时、5090 $0.45/时；利用率取 60%/70%；4090 卡价按街价约 ¥12,000、5090 按 MSRP 折 ¥14,400 计）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>场景</th><th>月毛收入</th><th>月电费</th><th>到手净额</th><th>回本周期</th></tr>
       <tr><td>4090 · 民电 ¥0.55/度</td><td>≈$130</td><td>≈¥218</td><td>≈¥480</td><td>≈25 个月</td></tr>
       <tr><td>4090 · 电价 $0.05/度</td><td>≈$130</td><td>≈¥143</td><td>≈¥555</td><td>≈22 个月</td></tr>
       <tr><td>5090 · 民电 ¥0.55/度</td><td>≈$227</td><td>≈¥267</td><td>≈¥955</td><td>≈15 个月</td></tr>
       <tr><td>5090 · 电价 $0.05/度</td><td>≈$227</td><td>≈¥175</td><td>≈¥1,050</td><td>≈14 个月</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>三个残酷结论：<b>① 电价决定生死</b>——国内民电下 4090 满月光电费 200 多元，若碰上商电或阶梯加价（¥1/度），净收益近乎腰斩再腰斩；低电价场景回本能快小半年。<b>② 高位接盘最致命</b>——若按 $4,000+ 炒价买卡出租，按官方时薪水平回本要 5 年以上，等于给黄牛打工。<b>③ 利用率是暗坑</b>——表里 60–70% 已偏乐观，新主机前几个月远达不到，r/vastai 社区常见主机抱怨机器挂了几周无人问津；以上均未计入硬件折旧。</p>
   </div>
 
@@ -1979,13 +2054,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：中</span><span class="badge">收益：方差极大</span></div>
     </div>
     <p>开源项目的钱从来不是"靠开源本身赚的"，而是靠<b>围绕开源的稀缺性</b>赚的：维护者的时间、企业级功能、省心的托管。AI 项目因为算力门槛高，托管服务尤其好卖。四条主路的天花板差别巨大：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>怎么收钱</th><th>启动难度</th><th>收入天花板</th><th>代表案例</th></tr>
       <tr><td>赞助 Sponsor</td><td>个人/公司打赏、会员分层</td><td>低（入口现成）</td><td>低，长尾为主</td><td>Caleb Porzio（Livewire/Alpine.js）</td></tr>
       <tr><td>双许可</td><td>开源强协议版 + 付费商业授权</td><td>中（需懂许可证）</td><td>高</td><td>Invoke、MongoDB</td></tr>
       <tr><td>Open Core</td><td>核心免费 + 企业版功能收费</td><td>高（双版本工程量）</td><td>很高</td><td>GitLab、Sentry</td></tr>
       <tr><td>托管服务/Pro 版</td><td>云订阅、按量算力</td><td>高（运维+算力成本）</td><td>很高</td><td>Comfy Cloud</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>先泼盆冷水：Tidelift 的《State of the Open Source Maintainer》调查显示<b>约 60% 的开源维护者完全无酬</b>，能靠开源吃上饭的永远是少数。但 AI 开源正处在风口上，变现路径比十年前宽得多——关键是先把开源做出来，再挑匹配项目体量的收钱方式。</p>
   </div>
 
@@ -2069,13 +2144,13 @@
       <div class="badges"><span class="badge r1">风险 ★</span><span class="badge">门槛：无（了解学习）</span><span class="badge">收益：信息价值为主</span></div>
     </div>
     <p>Google 于 2025 年 9 月 17 日发布 <b>AP2</b>（Agent Payments Protocol），联合 Mastercard、PayPal、美国运通、银联国际、Coinbase 等 <b>60 多家</b>机构，用密码学签名的"Mandates（授权凭证）"回答"谁授权 AI 花钱、出错怎么追责"，并作为 A2A、MCP 协议的支付扩展；Google 还与 Coinbase、以太坊基金会、MetaMask 联合推出了 <b>A2A x402</b> 加密支付扩展。加上 Stripe/OpenAI 的 ACP 与 Mastercard 的 Agent Pay，Agent 支付已从概念进入标准竞争期。业内基本共识：x402 解决"钱怎么过去"，AP2 解决"谁授权、怎么追责"，两者互补而非互斥。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>协议</th><th>主导方</th><th>定位</th><th>进展（截至 2026 年中）</th></tr>
       <tr><td>x402</td><td>Coinbase → Linux 基金会 x402 Foundation</td><td>HTTP 原生支付层（稳定币微支付）</td><td>累计约 1.5 亿笔链上交易，近 30 天 2424 万美元</td></tr>
       <tr><td>AP2</td><td>Google（60+ 伙伴）</td><td>授权与信任层：Mandates 签名授权</td><td>已与 Coinbase 等落地 A2A x402 加密扩展</td></tr>
       <tr><td>ACP</td><td>Stripe × OpenAI</td><td>把代理购物支付嵌进对话/电商流程</td><td>2025 年发布，配合 ChatGPT 内购物</td></tr>
       <tr><td>Agent Pay</td><td>Mastercard</td><td>把银行卡体系接给 Agent</td><td>2025 年发布，与传统收单网络衔接</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2143,7 +2218,7 @@
       <div class="badges"><span class="badge">官方政策 · 2025 核实</span></div>
     </div>
     <p>2024–2025 年行业共识是“<b>不禁止，但必须打标</b>”，唯一的例外是 Shutterstock。下表按官方政策原文整理：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>AI 内容政策</th><th>分成</th><th>备注</th></tr>
       <tr><td><b>Adobe Stock</b></td><td>✅ 允许，须勾 AI 标签</td><td>33%（图）/ 35%（视频）</td><td>审核最严，元数据禁出现画师名</td></tr>
       <tr><td><b>Shutterstock</b></td><td>❌ <b>全禁</b>（贡献者不得上传）</td><td>—</td><td>官方原话：AI 内容“版权无法归属个人”</td></tr>
@@ -2151,7 +2226,7 @@
       <tr><td><b>Fab（Epic）</b></td><td>✅ 允许，2025 年 5 月起强制“Created with AI”标签</td><td><b>88%</b></td><td>未打标可被下架</td></tr>
       <tr><td><b>Unity Asset Store</b></td><td>✅ 允许，须在商品资料中披露所用工具</td><td>70%</td><td>明文拒绝“批量生产、缺乏差异化”的 AI 资产</td></tr>
       <tr><td><b>itch.io</b></td><td>✅ 允许，2024 年 11 月起资产页<b>强制披露</b></td><td>抽成卖家自选</td><td>不标记将从浏览页<b>去索引</b></td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>注意双向风险：往 Shutterstock 传 AI 图是徒劳（官方政策页写明“Shutterstock does not accept AI-generated content from our contributors”）；而在允许平台隐瞒 AI 标签，轻则去索引（itch.io），重则下架（Fab）。投稿前务必再查一次平台最新政策，这些规则仍在持续变动。</p>
   </div>
 
@@ -2235,7 +2310,7 @@
       <div class="badges"><span class="badge r5">风险 ★★★★★</span><span class="badge">门槛：3000–30000 元学费</span><span class="badge">收益：承诺月入过万，投诉集中在"退款难"</span></div>
     </div>
     <p>从 1599 元的进阶课到上万元的"AI 副业训练营""AI 数字人带货训练营"，收割发生在同一套话术里。把销售的话术与可核实的事实对照着看，大部分"机会"会当场露馅：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>销售话术</th><th>可核实的事实</th></tr>
       <tr><td>"零门槛，AI 自动创作变现"</td><td>央视网记者核实：课程往往只教某一款模型工具的操作，变现承诺无法兑现</td></tr>
       <tr><td>"学完对接商单，一单挣回学费"</td><td>学员实际接单量少、单价极低——AI 美化 PPT 一单仅 <b>15 元</b>（新浪财经）</td></tr>
@@ -2243,7 +2318,7 @@
       <tr><td>"原价 1999，今天限时 99"</td><td>常年"限时"是标准逼单话术，制造稀缺感促成冲动付款</td></tr>
       <tr><td>"我们有自己的内部派单平台"</td><td>新浪财经：部分机构自建"派单平台"人为制造虚假交易量，营造接单假象</td></tr>
       <tr><td>"已有多名学员月入过万"</td><td>黑猫投诉近 1300 条 AI 课程投诉中"虚假宣传"占近 1/4；晒出的收益截图无法核实</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>这不是中文互联网独有现象：英文世界同样有广告铺天盖地的 "Coursiv 28-Day AI Mastery Plan" 之类课程，Reddit r/sidehustle 社区里大量用户在质疑其真实效果。付款前的两步自保：<b>把机构名加"投诉/退款"搜索一遍；要求把收益承诺写进合同或书面确认</b>——不肯落字的承诺，等于没有承诺。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>互联网运营从业者邱娜因 Sora 发布感到"不学就要被淘汰了"，花 6.6 元进群后被推销 1599 元进阶课，"既怕错失机会，又担心更多付费套路"——央视网《6.6元"入门"，1599元"进阶"，AI培训课程为何越学越贵？》（2024-03）。</blockquote>
   </div>
@@ -2316,13 +2391,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会看平台公告</span><span class="badge">收益：保住流量池</span></div>
     </div>
     <p>《办法》施行当日（2025-09-01），抖音、微信等主要平台同步升级标识功能；小红书于 2026 年 2 月进一步收紧。各平台口径略有差异，共同点只有一条：<b>你自己不打标，平台检测出来会替你打，并叠加限流等处置。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>打标方式</th><th>平台自动动作</th><th>违规后果</th></tr>
       <tr><td><b>抖音</b></td><td>发布时自主声明；2025-09-01 上线"AI 内容标识 + 元数据读写"功能</td><td>核验出隐式标识自动添加"作品含AI生成内容"；对疑似内容提示"疑似使用了AI生成技术，请谨慎甄别"</td><td>限流、下架、按社区规则处罚；电商场景另有专门管理规则</td></tr>
       <tr><td><b>小红书</b></td><td>发布 AI 图文/视频须主动添加标识（薯管家公告，2026-02-12）</td><td>检测到未声明的 AI 内容，平台代为加标并<b>限制分发</b></td><td>对 AI 仿冒、魔改经典、售卖去标识教程"严厉打击"，情节严重可封号</td></tr>
       <tr><td><b>公众号</b></td><td>发布 AI 生成合成内容须主动声明（2025 年 8 月平台公告）</td><td>提升 AI 内容识别能力</td><td>不得删改平台添加的标识，违规视情节处罚直至封号</td></tr>
       <tr><td><b>视频号</b></td><td>发布页提供"内容为AI生成"声明选项</td><td>同微信平台规则</td><td>同上</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"标明 AI 创作手段不仅不会减损作品价值，反而能让交流更透明。"——小红书官方账号"薯管家"公告（2026-02-12，据澎湃新闻等媒体报道）。很多创作者怕"打标就被限流"，平台明确表态：合规标注本身不会限流，被限流的是不打标又被检测出来的那批。</blockquote>
   </div>
 
@@ -2381,14 +2456,14 @@
     </div>
     <p>2023 年 11 月，北京互联网法院在全国首例"AI 文生图案"（(2023)京0491民初11279号，"春风送来了温柔"）中认定：原告用 Stable Diffusion 输入数十个提示词、多轮调整参数生成的古风人像，"体现了原告的选择和安排"与"审美选择和个性判断"，构成美术作品；被告去除水印发布构成侵权，判赔 <b>500 元</b>（原告最终放弃赔偿，只为拿到"定性"）。主审法官的口径是：<b>只要体现人的独创性智力投入，AI 生成图片就应认定为作品</b>，但需个案认定。</p>
     <p>大洋彼岸的口径几乎相反：美国版权局 2025 年 1 月 29 日发布的 AI 报告第二部分明确，<b>仅凭提示词不构成人类作者身份</b>，纯 AI 生成、无人类创造性控制的输出不受保护；2025 年 3 月 18 日，D.C. 巡回法院在 Thaler v. Perlmutter 案中维持了这一立场——人类作者身份是版权的基石要求。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>情形</th><th>中国（北京互联网法院口径）</th><th>美国（版权局与法院口径）</th></tr></thead>
       <tbody>
         <tr><td>纯 AI 生成</td><td>可个案认定为作品（须证明智力投入）</td><td>不受版权保护</td></tr>
         <tr><td>提示词工程</td><td>属"选择与安排"，可支撑独创性</td><td>不足以构成作者身份</td></tr>
         <tr><td>AI 辅助 + 人工加工</td><td>受保护</td><td>受保护，但仅限人类贡献部分，登记时须声明并排除 AI 部分</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p><b>给你的启示</b>：想把 AI 图当资产卖（版权转让、授权、维权索赔），面向美国市场必须靠"人类加工"——改图、合成、排版、重新绘制；在国内则要<b>保留提示词、参数与迭代过程记录</b>，那就是你独创性的证据。中美两边一致的是：人工加工部分受保护，纯机器输出部分都是悬空的。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"我就是希望通过这起案例，能够让法院给 AI 绘画定性……如果每一个 AI 绘画师都保持沉默，更多的作者权利会受到侵害。"——李昀锴，全国首例 AI 文生图案原告、执业律师（《中国青年报》2024 年 1 月报道，他庭审后选择放弃 500 元赔偿）</blockquote>
   </div>
@@ -2418,7 +2493,7 @@
       <li>③ 逐张自检：有没有真脸、IP 角色、品牌 logo、可识别字体？有就重做或买授权；</li>
       <li>④ 按所在法域加"AI 生成"标识，并留存提示词、参数与生成记录。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>平台</th><th>AI 内容政策</th><th>商用要点</th></tr></thead>
       <tbody>
         <tr><td>Adobe Stock</td><td>收录，但必须勾选"Created using generative AI"，标题和关键词须含"Generative AI"</td><td>须拥有完整权利；第三方工具条款不授权商用即不予过审</td></tr>
@@ -2426,7 +2501,7 @@
         <tr><td>Midjourney</td><td>付费用户"拥有"产出（合同权利，退订后仍保留）</td><td>免费用户不拥有产出，商用必须保持付费订阅</td></tr>
         <tr><td>OpenAI</td><td>服务条款明确"你拥有所有 Output"</td><td>合同上的所有权 ≠ 法定版权，能否维权仍受"人类作者身份"限制</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p>三类高危素材：<b>真人肖像</b>——生成明星脸、客户脸属《民法典》第 1019 条禁止的"利用信息技术手段伪造"，商用几乎必炸；<b>知名 IP 角色</b>——奥特曼、皮卡丘、迪士尼风格：广州互联网法院 2024 年 2 月 8 日"奥特曼案"（(2024)粤0192民初113号）认定平台侵犯复制权与改编权、赔偿 <b>1 万元</b>，这条责任链同样会追到商用下游；<b>品牌元素</b>——logo、水印、包装、专有字体，一个都别碰。</p>
   </div>
 
@@ -2465,7 +2540,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：如实盘点自己</span><span class="badge">收益：90 天建立第一个现金流通道</span></div>
     </div>
     <p>选路径的第一原则不是"哪个最赚钱"，而是<b>"哪个你做得下去"</b>。用三个维度给自己盘点：技能（能否产出别人愿意付钱的东西）、资金（能否承受 3–6 个月无收入）、时间（每周能稳定投入多少小时）。对照下表选一条主线，<b>90 天内只选一条</b>：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>你的底牌</th><th>首选路径</th><th>备选路径</th><th>90 天现实目标</th></tr>
       <tr><td>会写（文案/写作）</td><td>AI 辅助内容代写、公众号/头条流量文</td><td>小红书代写代运营、电子书</td><td>首单成交，月增收 500–3000 元</td></tr>
       <tr><td>会设计</td><td>AIGC 电商图/海报/头像接单</td><td>UI 外包、设计模板上架出售</td><td>3 个作品集案例 + 首单</td></tr>
@@ -2473,7 +2548,7 @@
       <tr><td>只会用工具，无硬技能</td><td>轻交付服务：PPT 美化、简历优化、AI 绘图代做</td><td>账号代运营（风险较高，慎入）</td><td>攒 20 个作品样例，平台接首单</td></tr>
       <tr><td>有资金（5 万元以上）</td><td>放大已验证的副业：投流、补供应链</td><td>切忌从零买"财富课"</td><td>把已验证单元的投入产出比跑正</td></tr>
       <tr><td>有大把时间（学生/宝妈）</td><td>单平台内容矩阵 + 同步补一项硬技能</td><td>AI 数据标注等过渡型零工</td><td>涨到第一个 1000 粉，或技能变现首单</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>表中的收入区间来自真实接单复盘的中位水平，不是承诺值——请配合下一张卡片的"预期管理"阅读。</li>
       <li>只会用工具的人优先选"轻交付服务"而不是"开产品"：交付物清晰、单价透明、不涉及研发赌注。</li>
@@ -2534,7 +2609,7 @@
     <p>· 把本手册当"地图"而不是"导航"：AI 工具与平台政策月月变，地图给你地形，路要自己走。</p>
   </div>
   <div class="disclaimer">⚠️ <b>免责声明：</b>本手册由 28 个并行 AI 研究员于 2026-10-07 实时检索公开资料写成，不构成任何投资或职业建议。AI 领域工具更迭与平台政策变化极快，文中大量玩法涉及版权、平台规则与合规边界（AIGC 标识义务、训练数据争议、平台封号、割韭菜课程等）。请评估自身风险承受能力并遵守所在地法律法规。</div>
-  <div style="margin-top:20px;text-align:center;">🧊 《AI 赚钱手册》· 28 章并行调研汇编 · 2026-10-07 · 配套 <a href="web3赚钱手册.html">《Web3 赚钱手册》</a> · <a href="web3赚钱调研_X视角_2026-10.html">《Web3 调研总览》</a></div>
+  <div style="margin-top:20px;text-align:center;">🧊 《AI 赚钱手册》· 28 章并行调研汇编 · 2026-10-07 · 配套 <a href="web3赚钱手册.html">《Web3 赚钱手册》</a></div>
 </footer>
 
 <a class="backtop" href="#toc" title="回到目录">⬆️</a>
@@ -2592,10 +2667,47 @@ var KEY='AI赚钱手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2614,7 +2726,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

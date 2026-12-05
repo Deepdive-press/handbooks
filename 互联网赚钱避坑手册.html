@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="canonical" href="https://deepdive-press.github.io/handbooks/%E4%BA%92%E8%81%94%E7%BD%91%E8%B5%9A%E9%92%B1%E9%81%BF%E5%9D%91%E6%89%8B%E5%86%8C.html">
 <meta property="og:type" content="book">
@@ -283,6 +348,15 @@
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="description" content="20 章深度拆解：别人教赚钱，这本教你不亏钱。每章由一名独立研究员实时检索写成——公安机关通报、权威媒体报道、公开判例与受害者真实复盘。四大板块：避坑心法、骗局图鉴、防身术、家庭防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《互联网赚钱避坑手册》· 20 章深度版 · 2026-10","alternateName":"互联网赚钱避坑手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/%E4%BA%92%E8%81%94%E7%BD%91%E8%B5%9A%E9%92%B1%E9%81%BF%E5%9D%91%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/%E4%BA%92%E8%81%94%E7%BD%91%E8%B5%9A%E9%92%B1%E9%81%BF%E5%9D%91%E6%89%8B%E5%86%8C.webp","abstract":"20 章深度拆解：别人教赚钱，这本教你不亏钱。每章由一名独立研究员实时检索写成——公安机关通报、权威媒体报道、公开判例与受害者真实复盘。四大板块：避坑心法、骗局图鉴、防身术、家庭防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"20 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📎 每章附来源链接</span>
     <span>🔗 配套：<a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="web3赚钱手册.html">《Web3 赚钱手册》</a> · <a href="个人隐私与数据安全手册.html">《隐私安全手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分是心法——识别收益承诺、查证项目、及时止损；第二部分和第三部分是 15 类骗局的完整图鉴（培训贷、刷单、资金盘、AI 带单、灰产、貔貅盘、加盟、起号神话、杀猪盘……），每类都拆到"钱怎么流动、信号是什么、中招怎么办"；第四部分是防身术——证据保全、报案、维权与家庭防线。所有案例数据以成稿当日（2026-10-26）检索为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="%E4%BA%92%E8%81%94%E7%BD%91%E8%B5%9A%E9%92%B1%E9%81%BF%E5%9D%91%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>6.8 MB</i></a><a class="dl" href="%E4%BA%92%E8%81%94%E7%BD%91%E8%B5%9A%E9%92%B1%E9%81%BF%E5%9D%91%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>6.8 MB</i></a><a class="dl" href="%E4%BA%92%E8%81%94%E7%BD%91%E8%B5%9A%E9%92%B1%E9%81%BF%E5%9D%91%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>281 KB</i></a><a class="dl" href="%E4%BA%92%E8%81%94%E7%BD%91%E8%B5%9A%E9%92%B1%E9%81%BF%E5%9D%91%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>44 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/%E9%81%BF%E5%9D%91_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>4.5 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>四章一部。第一部分是心法——识别收益承诺、查证项目、及时止损；第二部分和第三部分是 15 类骗局的完整图鉴（培训贷、刷单、资金盘、AI 带单、灰产、貔貅盘、加盟、起号神话、杀猪盘……），每类都拆到"钱怎么流动、信号是什么、中招怎么办"；第四部分是防身术——证据保全、报案、维权与家庭防线。所有案例数据以成稿当日（2026-10-26）检索为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">20</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 心法 → 图鉴 → 防身</div></div>
@@ -392,13 +467,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：极低，一个链接就够</span><span class="badge">损失：几千~上百万</span></div>
     </div>
     <p>不管换成"刷单""理财""康养"哪张皮，骨架都一样。公安部通报：当前最高发的诈骗共<b>10类，占全部电诈案件的85%</b>；其中刷单返利发案最多（占<b>25%</b>），虚假网络投资理财损失最大（约占全部损失的<b>40%</b>），百万以上的大案大多出在这类。这条流水线分三步：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>高发类型</th><th>发案占比</th><th>损失占比</th><th>典型长相</th></tr></thead>
       <tbody>
         <tr><td>刷单返利</td><td>约25%（最高）</td><td>暂无公开数据</td><td>小额返利当诱饵，单案金额小、发案量大</td></tr>
         <tr><td>虚假网络投资理财</td><td>10类之一</td><td>约40%（最高）</td><td>百万以上大案多出自这类，常配小众软件、黄金交割</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>引流（鱼从哪来）</b>：过去靠电话短信，现在<b>66%</b>从网络平台来——社交软件、短视频、直播间、电商私信、评论区扫码入群。一个陌生链接或一条私信，就是入口。</li>
       <li><b>信任（怎么养）</b>：加好友后诱导你换到<b>小众聊天软件</b>（用户少、关注度低，专门躲开预警），用定制话术长期洗脑；同时伪造身份、伪造平台（假交易所、假炒股App），再给小额甜头：首充后"盈利5000元"、小额提现成功，让你亲眼"验证"平台是真的。</li>
@@ -452,7 +527,7 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：零门槛，一句话入局</span><span class="badge">损失：几百元~全部积蓄</span></div>
     </div>
     <p>骗局的开场白高度统一：把收益说成确定的事，把风险说成不存在的事。据公安部网站 2025 年 12 月发布的稿件，虚假网络投资理财类诈骗<b>发案只占电诈的一成左右，造成的财产损失却超过总损失的三成</b>。翻遍通报和报道，话术翻来覆去就这几种：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>话术包装</th><th>通报 / 报道里的原话</th><th>翻译成数学</th></tr></thead>
       <tbody>
         <tr><td><b>保本保息</b></td><td>"承诺保证本金并获取固定收益"（最高检 2025 年通报·养老旅居案）</td><td>收益与风险彻底脱钩</td></tr>
@@ -462,7 +537,7 @@
         <tr><td><b>高倍返利</b></td><td>"返还客户本金及 20% 至 300% 不等的收益"（最高检·虚假 MT4 炒汇案）</td><td>任何实体生意都撑不住</td></tr>
         <tr><td><b>躺赚</b></td><td>"线上认养肉牛，坐等高额收益"（央视《法治在线》报道，网易转载）</td><td>钱不来自劳动，也不来自经营</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p><b>庞氏结构的死穴，数学上早就写死了</b>：你的收益来自后来者的本金。日息 1%，平台每天要拿出全体本金的 1% 去兑付；用户每复投一次，明天要还的利息就厚一圈——按 72 法则，日复利 1% 时本金约每 72 天翻一倍（1.01<sup>72</sup>≈2.05），到第 100 天，待兑付规模约为第 10 天的 <b>2.4 倍</b>（1.01<sup>90</sup>≈2.45）；要滚到 5000 倍，得等约 856 天。新增资金一断，兑付立刻抽老本，直到连利息都凑不齐；提现设槛、送替代品（牛肉额度、积分、股权）、关网，是它们共同的结局。</p>
     <p><b>法律边界比你想的低。</b>《防范和处置非法集资条例》（国务院令第 737 号，2021 年 5 月 1 日施行）第二条明确：非法集资就是"以许诺还本付息或者给予其他投资回报等方式，向不特定对象吸收资金"——这是定义要件，不等亏光就算。郭树清 2018 年 6 月在陆家嘴论坛给出的尺子更直白：<b>收益率超过 6% 就要打问号，超过 8% 很危险，10% 以上就要准备损失全部本金</b>（新华网报道）。而最高检 2025 年通报的案例里，"承诺给付 6%—12.5% 年化收益率"已被直接称为"高额回报"。所以别问"多少算违法"，先问"钱从哪来"。</p>
     <blockquote class="xq">💬 <span class="who">涉案人员自述：</span>报道中的平台实控人事后对记者说，"之前做的事情就像一次赌博"。（澎湃新闻，2018-05-14）</blockquote>
@@ -496,7 +571,7 @@
       <li>☐ 群里只许晒收益，谁质疑谁被踢；"老师"天天催加仓："最后一天""额度有限"</li>
       <li>☐ 黑猫投诉等平台上，涉理财 App 投诉的高频标签正是"虚假宣传""钱无法提现"（2026 年 10 月检索所见，聚合总量暂无公开数据）</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>维度</th><th>持牌机构理财</th><th>收益承诺型骗局</th></tr></thead>
       <tbody>
         <tr><td>风险怎么讲</td><td>"业绩比较基准，不保本"</td><td>"保本保息、稳赚不赔"</td></tr>
@@ -506,7 +581,7 @@
         <tr><td>提现规则</td><td>按合同执行</td><td>随时改，层层设槛</td></tr>
         <tr><td>服务者身份</td><td>持牌机构官方客服</td><td>"导师""助理"加收益截图轰炸</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -551,7 +626,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：免费，一台手机</span><span class="badge">作用：花钱前的验货</span></div>
     </div>
     <p>所有骗局都要先解决一个问题：怎么让你相信它"存在"。查证就是反着拆。顺序记牢——<b>先查"是谁"</b>（公司主体），<b>再查"有没有"</b>（备案和牌照），<b>最后查"骂声"</b>（判决和投诉）。前三步十分钟内能做完，挡掉的却是绝大多数低级假项目。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>查什么</th><th>去哪儿查（免费）</th><th>能查出什么</th><th>看到就要警惕</th></tr></thead>
       <tbody>
         <tr><td><b>公司底细</b></td><td>国家企业信用信息公示系统 gsxt.gov.cn、天眼查</td><td>成立时间、注册资本、实缴出资、经营状态、行政处罚、有无被列入经营异常名录或严重违法失信名单</td><td>成立不到一年却讲"十年老品牌"；认缴写得巨大、实缴为 0；已被列入异常名录</td></tr>
@@ -562,7 +637,7 @@
         <tr><td><b>域名年龄</b></td><td>Whois 查询（如 whois.chinaz.com）</td><td>域名注册时间、注册商、到期日、是否开启隐私保护</td><td>注册才几个月；到期日很近；批量注册多个相似域名</td></tr>
         <tr><td><b>钱进谁口袋</b></td><td>打款页面、收款账户户名</td><td>收款方到底是谁，和宣传主体是不是同一家</td><td>收款方是个人账户、陌生个体户，或让你买黄金、购物卡"充值"</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <p>投诉平台值得单独说一句：截至 2023 年 8 月 18 日，黑猫投诉有效投诉量已突破 <b>1500 万件</b>，累计帮 700 余万名消费者处理纠纷（南方都市报）。这个量级意味着——稍微有点名气的项目，大概率能搜到痕迹；搜不到任何声音的"新平台"，要么太新，要么太会删。</p>
   </div>
 
@@ -658,13 +733,13 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">决策窗口：提现还能走通时</span><span class="badge">损失：几千~几十万</span></div>
     </div>
     <p>先确立一条原则：<b>平台账户里的"余额"是数字，银行卡里的到账才是钱</b>。所以"分批撤出"的唯一含义是"分几笔把钱取出来"，而不是"分几次投进去"——"再补一单就能全额提现"这类说法，都是加码话术。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>局面</th><th>做法</th><th>理由</th></tr>
       <tr><td>提现畅通，暂无异常信号</td><td>一次性全额撤出</td><td>信号出现再撤往往已晚，别用"再观察一天"拖延</td></tr>
       <tr><td>刚出现 1 个信号（如到账变慢）</td><td>当天能提多少提多少</td><td>分批的前提是通道还在，不是给自己加码找理由</td></tr>
       <tr><td>已被要求"缴费解锁提现"</td><td>一分钱都不再付，直接报警</td><td>这是典型的终局话术，付款只会扩大损失</td></tr>
       <tr><td>平台无法登录或已失联</td><td>不再尝试"充值解封"，固定证据报案</td><td>二次转账等于二次受骗</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>最常见的错误，是舍不得"前面的投入打水漂"选择再等等。但资金盘的兑付只按"还有多少新钱进场"排序，不按"你投了多少"排队——等下去不会让沉没的钱回来，只会让还没投出去的钱一起消失。</p>
   </div>
 
@@ -763,14 +838,14 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会查资质就会分</span><span class="badge">损失：识破即零损失</span></div>
     </div>
     <p>"培训贷"本身是中性的——正规形态是培训机构与持牌金融机构合作、面向经济困难学员的专项贷款。分界线不在"有没有分期"，而在下面这些地方。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>看什么</th><th>正规职业培训</th><th>"招转培"式培训贷</th></tr>
       <tr><td>招生名义</td><td>明码标价招学员，课程大纲、课时公开</td><td>挂招聘岗位，面试时才说要培训</td></tr>
       <tr><td>收费方式</td><td>合同写清培训费金额与退费规则</td><td>引导办网络贷款，钱打给机构或放款方</td></tr>
       <tr><td>就业表述</td><td>提供就业指导与推荐，不承诺岗位薪资</td><td>"包就业""保底薪""接单月入过万"</td></tr>
       <tr><td>借钱这件事</td><td>明确告知利率、期限、逾期后果和征信</td><td>说成"教育分期""先学后付"，回避贷款属性</td></tr>
       <tr><td>主体稳定性</td><td>有固定场所和许可，可在人社部门平台查</td><td>频繁更名、注册新主体、转移办公地点</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>监管早有口径：2021年3月，原银保监会等五部门要求不得虚假、诱导性宣传，不得针对大学生精准营销，未经批准不得向大学生提供信贷服务；2023年5月底，教育部全国学生资助管理中心发布第1号预警，提示"培训贷"面临退费困难和高利贷风险（均据新华网）。中消协提示：查验资质与口碑，避免一次性大额缴费，警惕"包高薪就业"幌子。</p>
   </div>
 
@@ -863,13 +938,13 @@
       <li>☐ 用小众聊天软件沟通，"导师""接待员"分工明确，群里人人晒收益</li>
       <li>☐ 拿"色情约会"当诱饵——后面必然跟着刷单或赌博</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比项</th><th>正规兼职</th><th>刷单骗局</th></tr>
       <tr><td>结算方式</td><td>平台担保，按劳动付酬</td><td>先垫付，佣金高得反常</td></tr>
       <tr><td>沟通渠道</td><td>官方App内沟通</td><td>私人微信、小众聊天软件</td></tr>
       <tr><td>提现规则</td><td>随时提，无附加条件</td><td>"操作失误""流水不足"卡住你</td></tr>
       <tr><td>要不要先掏钱</td><td>不会</td><td>垫付、充值、买卡、寄金条</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -944,14 +1019,14 @@
     </div>
     <p><b>案例一：善心汇</b>（2018年12月一审宣判）。湖南省双牌县人民法院查明：截至案发，参与传销活动人员共<b>598万余人</b>，涉案金额<b>1046亿余元</b>。张天明犯组织、领导传销活动罪、聚众扰乱公共场所秩序罪，判处有期徒刑17年，并处罚金1亿元；其余9名被告人获刑1年6个月至10年。案发后他还煽动600余名会员聚集、抗拒民警执法，同样被法院认定。</p>
     <p><b>案例二：中战华信集团</b>（2014年8月起作案，2026年4月27日一审宣判）。长沙市中级人民法院以集资诈骗罪判处刘必安<b>无期徒刑</b>，剥夺政治权利终身，并处没收个人全部财产；其余15人分别获刑5至15年。法院查明：累计募集资金<b>314亿余元</b>，造成集资参与人经济损失<b>61亿余元</b>，手法是虚构投资项目、公开虚假宣传、承诺还本付息和高额回报，而<b>大部分集资款用于兑付到期本息</b>——判决书意义上的"借新还旧"（据中国网2026年6月30日报道，该案已二审宣判）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>包装</th><th>涉案金额</th><th>涉及人数</th><th>主犯结局</th></tr>
       <tr><td>善心汇</td><td>"扶贫互助"</td><td>1046亿余元</td><td>598万余人</td><td>17年＋罚金1亿元</td></tr>
       <tr><td>中战华信集团</td><td>虚构投资项目、高额回报</td><td>314亿余元（损失61亿余元）</td><td>未公开</td><td>无期＋没收全部财产</td></tr>
       <tr><td>博鑫洗码理财</td><td>洗码理财</td><td>3.54亿元</td><td>未公开</td><td>无期</td></tr>
       <tr><td>MAK理财平台</td><td>理财</td><td>5929万余元</td><td>近6万人</td><td>无期</td></tr>
       <tr><td>云联通</td><td>电商</td><td>数亿元</td><td>未公开</td><td>多人无期，运营时长暂无公开数据</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
   <div class="card">
     <div class="card-head"><span class="icon">🚔</span><h3>你不只是"受害者"，也可能是"参加传销的人"</h3>
@@ -1036,14 +1111,14 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">判断核心：钱进谁的口袋</span><span class="badge">工具：证监会"合法机构名录"</span></div>
     </div>
     <p>AI选股、量化策略本身不是骗局——华泰、银河、国金、国泰君安等多家券商的App里就有AI选股模块；2021年底头部量化私募幻方量化还因业绩回撤公开致歉、主动缩减管理规模逾百亿元。技术是中性的，分野只在三件事：<b>谁在经营、钱进谁的口袋、收益谁说了算</b>。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比项</th><th>正规机构</th><th>"AI量化"假平台</th></tr>
       <tr><td>资质</td><td>持牌，能在证监会"合法机构名录"查到</td><td>查不到，或碰瓷知名机构、交易所的名义</td></tr>
       <tr><td>入金去向</td><td>进入你名下的交易账户，可随时查询对账</td><td>转入"客服"指定的个人账户或虚拟币地址</td></tr>
       <tr><td>收益表述</td><td>讲历史业绩和回撤，从不承诺稳赚</td><td>承诺日化收益、保本、"跟着老师大概率赚"</td></tr>
       <tr><td>提现</td><td>随时可提，无附加条件</td><td>设"保证金""税费""流水"门槛，或直接关闭</td></tr>
       <tr><td>收费</td><td>明码标价，不收"激活费""解冻费"</td><td>手续费暗收，提现前再收一道</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>证监会四川监管局2025年6月提示：未取得证券投资咨询业务许可、有偿提供个股分析和操作建议，就是<b>非法荐股</b>；宣称低风险高收益并诱使转账的，涉嫌诈骗。</li>
       <li>官方口诀是<b>"四查四不"</b>：查资质、查身份、查业务、查账户；不轻信、不点击、不转账、不跟随。</li>
@@ -1119,12 +1194,12 @@
       <li>浙江余姚20多岁大专毕业生姜某，此前已因出借银行卡被取保候审，2022年10月又受引诱在酒店安装GOIP设备（伪装境外诈骗电话），3天内外呼<b>342人次</b>，致<b>2名</b>被害人被骗<b>6.5万元</b>、获利<b>800元</b>，以诈骗罪、帮信罪<b>数罪并罚</b>。</li>
       <li>量级：2021年全国起诉帮信犯罪嫌疑人约<b>12.9万人</b>、同比上升<b>8.43倍</b>，升至全部刑事罪名<b>第3位</b>；起诉人员中<b>近90%无犯罪前科</b>。2025年7月两高一部《关于办理帮助信息网络犯罪活动等刑事案件有关问题的意见》指出帮信罪犯呈"低龄化、低学历、低收入、初犯比例高"特点，约<b>三分之一</b>被告人年龄在25岁以下。</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>可能触犯的罪名</th><th>典型情形</th><th>法定刑</th></tr>
       <tr><td>帮助信息网络犯罪活动罪（《刑法》第287条之二）</td><td>出租出借银行卡、跑分、接码、批量供号</td><td>三年以下有期徒刑或拘役，并处或单处罚金</td></tr>
       <tr><td>掩饰、隐瞒犯罪所得罪（《刑法》第312条）</td><td>亲自取现、转移、兑换赃款（如罗江收款码案）</td><td>三年以下有期徒刑；情节严重处三年以上七年以下</td></tr>
       <tr><td>诈骗罪（《刑法》第266条，视通谋程度认定）</td><td>与上家形成通谋、参与实施（如姜某GOIP案）</td><td>按诈骗数额量刑，最高可至无期徒刑</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"综合考虑法律、政治、社会效果，区分主观恶性与情节轻重"——白银区检察院对21人跑分团伙分层处置，3名情节轻微者（含在校大学生）被相对不起诉，并致函学校提醒"不随意向他人出租、出借实名制银行卡"。最高人民检察院2022年8月15日通报</blockquote>
   </div>
 
@@ -1220,14 +1295,14 @@
     </div>
     <p>这是全章最该算的一笔账。上海警方查证，奉贤案的派单群：<b>"一个群至少500人，每天最多50个单，每单平均只能挣10元左右"</b>（央视网）。50个单乘10元是500元，500人分——<b>人均日收入上限约1元</b>。学员阿豪通过考核后的原话是："一个单子也只能挣10元钱。"（同上）</p>
     <p>警方认定这类案子"是诈骗不是纠纷"，依据包括夸大学习速度、派单报酬与承诺严重不符、伪造平台合作和收益截图（央视网）。换句话说：<b>不是课值不值的问题，是那个"接单市场"被虚构了。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>宣传口径</th><th>警方查证的现实</th></tr>
       <tr><td>"学完就能接单，边学边赚"</td><td>500人的群每天最多50单，每单约10元（央视网）</td></tr>
       <tr><td>"月入过万"的收益截图</td><td>平台合作与收益截图系伪造（央视网）</td></tr>
       <tr><td>"7—10天学会剪辑/配音"</td><td>夸大学习速度，是认定诈骗的依据之一（央视网）</td></tr>
       <tr><td>"教育分期，每月400多没压力"</td><td>月供是确定的，对应的接单收入接近零</td></tr>
       <tr><td>"学完安排工作、包就业"</td><td>办案法官提示的典型危险信号（人民日报客户端）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"仅我们联系到的400多名受害人，就有80%以上是大学生和宝妈群体。"——上海市公安局奉贤分局办案民警方彬彬，央视网2023年8月报道</blockquote>
   </div>
 
@@ -1319,14 +1394,14 @@
       <li>☐ <b>日息1%、月收益40%</b>——违背经济规律的部分，一定来自后来者的本金</li>
       <li>☐ <b>强制USDT入金、只给USDT提现</b>，或App只能靠私发链接下载、不在官方应用商店</li>
       <li>☐ 小额提现秒到，<b>大额立刻要你"缴税/保证金/解冻费"</b>——这是收网信号，不是运气差</li>    </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比项</th><th>正常链上项目</th><th>貔貅盘 / 假平台</th></tr>
       <tr><td>合约代码</td><td>开源、可查、多有第三方审计</td><td>未开源或藏后门，权限未放弃</td></tr>
       <tr><td>卖出</td><td>随时可卖，税透明且低</td><td>卖不出、税极高、只进不出</td></tr>
       <tr><td>价格曲线</td><td>有涨有跌</td><td>只涨不跌，涨得越好看越假</td></tr>
       <tr><td>团队</td><td>实名、可追溯、长期更新</td><td>匿名，只有群和喊单</td></tr>
       <tr><td>收益来源</td><td>产品与协议收入</td><td>新用户的本金</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1410,14 +1485,14 @@
       <li>☐ 收款账户与签约公司不是一家，或让你打给个人——典型的壳公司分工</li>
       <li>☐ 搜"品牌名+骗局/维权/退费"，出现成规模的投诉和维权群</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比项</th><th>正规特许经营</th><th>快招骗局</th></tr>
       <tr><td>合同性质</td><td>《商业特许经营合同》，受条例监管</td><td>《品牌服务协议》，刻意规避条例</td></tr>
       <tr><td>备案与资质</td><td>商务部系统可查，"两店一年"</td><td>查无备案，甚至是个体工商户</td></tr>
       <tr><td>盈利来源</td><td>靠加盟店持续经营成功</td><td>靠收加盟费、高价卖物料</td></tr>
       <tr><td>退出机制</td><td>有冷静期，费用可协商退还</td><td>"服务启动后一律不退"</td></tr>
       <tr><td>出事后</td><td>持续履约、承担责任</td><td>拖延、拉黑、换壳公司</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -1495,7 +1570,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会查资质、会看合同</span><span class="badge">损失：识破即零损失</span></div>
     </div>
     <p>学运营不是坏事——平台规则、选题、剪辑都有正规途径。分界线不在"收不收费"，而在这些地方：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>看什么</th><th>正规运营教育</th><th>"起号神话"式培训</th></tr>
       <tr><td>身份</td><td>名称资质公开，可查信用信息</td><td>冒充"平台官方"，用平台logo，提"扶持计划"</td></tr>
       <tr><td>收益表述</td><td>讲方法、案例、规则变化，不承诺结果</td><td>"保底收益""包赚不赔""七天回本""内部算法"</td></tr>
@@ -1503,7 +1578,7 @@
       <tr><td>收费</td><td>一次性明码标价，退费写进合同</td><td>分层加码：体验课→正课→SVIP→工具→"测试金"</td></tr>
       <tr><td>退费</td><td>按合同约定处理，有申诉渠道</td><td>拖延、失联，或要求再付费才能"退"</td></tr>
       <tr><td>贷款</td><td>不碰贷款，或告知利率与征信后果</td><td>"先学后付""分期"实为消费贷款，弱化属性</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一个简单动作：各平台的<b>创作者学习中心、创作规则、官方公告都免费</b>。正规教育教你看懂规则，"起号神话"卖绕过规则的幻觉——规则恰恰绕不过去。</p>
   </div>
 
@@ -1593,14 +1668,14 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：会用 App 就会用</span><span class="badge">损失：用对工具，纠纷有处说理</span></div>
     </div>
     <p>闲鱼2014年上线，是中国规模最大的 C2C 二手交易平台（阿里巴巴集团官网），平台本身是中性的。骗局利用的是一个天然缝隙：<b>买卖双方可以私信，而交易和维权必须留在订单里</b>——一旦扫码离开订单页，风控、担保、客服全部失效，这是所有剧本的核心动作。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>看什么</th><th>平台内正规路径</th><th>平台外骗局特征</th></tr>
       <tr><td>沟通渠道</td><td>订单页内私信，全程留痕</td><td>引导加微信/QQ，或扫码进入仿冒客服页面</td></tr>
       <tr><td>付款方式</td><td>平台担保交易，确认收货后才放款</td><td>要求转个人账户，或发红包、共享资金池二维码</td></tr>
       <tr><td>任何名目收费</td><td>平台收费规则公开可查，无"解冻金"一说</td><td>保证金、解冻费、保障金、服务费、授权费</td></tr>
       <tr><td>客服身份</td><td>官方 App 内客服入口，不会让你离开 App</td><td>私加联系方式、发链接、要求屏幕共享</td></tr>
       <tr><td>售后保障</td><td>订单内申请平台介入；部分品类有官方验货服务（如验货宝、官方验机，据平台公开规则）</td><td>平台外交易无订单号，平台想管也管不了</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>平台处理能力也要客观看：黑猫投诉数据显示，截至2025年3月13日，闲鱼的投诉回复率仅<b>1.09%</b>，转转、95分、爱回收均超过<b>99%</b>（黑猫投诉）；截至2026年8月，转转在黑猫累计投诉超<b>12.3万条</b>，"回收端压价"是最主要类别（新浪财经）。<b>平台介入不是万能的，高回复率只说明"理有人听"，不等于每笔纠纷都能追回钱。</b>真正的防线在交易前：留在平台内、用担保交易、拒绝一切名目的先行转账。</p>
   </div>
 
@@ -1671,14 +1746,14 @@
       <li>开始暗示你借钱、抵押房子、撸网贷，"一起规划我们的未来"</li>
     </ul>
     <p>引流渠道对比（依据公开通报归纳，不点名具体产品）：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>引流渠道</th><th>常见开场</th><th>危险信号</th></tr>
       <tr><td>婚恋/交友平台</td><td>精准搭讪，资料优秀</td><td>迅速转移到私聊，拒绝视频和见面</td></tr>
       <tr><td>短视频/直播</td><td>评论区私信、直播间"偶遇"</td><td>导去私域"一对一指导"投资</td></tr>
       <tr><td>二手交易/租房</td><td>买家卖家套近乎</td><td>不谈交易先谈恋爱，再引入"漏洞"</td></tr>
       <tr><td>游戏/兴趣社群</td><td>陪玩、组CP</td><td>熟悉后被拉进"投资群"</td></tr>
       <tr><td>虚假投资App</td><td>"老师""导师"带单</td><td>只能链接下载、平台信息与资质不全</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
   <div class="card">
     <div class="card-head"><span class="icon">📰</span><h3>真实案例：公诉21人，主犯判六年</h3>
@@ -1770,7 +1845,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">门槛：10分钟</span><span class="badge">费用：全免费</span></div>
     </div>
     <p>公安部会同工信部等部门推出的官方工具，全部免费，媒体常称"反诈利器"：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>工具</th><th>干什么用</th><th>关键数字（官方通报口径，2023年6月）</th></tr>
       <tr><td>国家反诈中心App</td><td>来电/短信/App预警、举报、身份核验</td><td>2021年3月上线；累计受理举报<b>2,323万条</b>、预警<b>3.1亿次</b></td></tr>
       <tr><td>96110专线</td><td>民警打给你劝阻；也可咨询、举报</td><td>2019年11月启用，<b>29个</b>省区市公安机关开通</td></tr>
@@ -1780,7 +1855,7 @@
       <tr><td>云闪付"一键查卡"</td><td>查名下银行卡数量</td><td>覆盖<b>196家</b>银行，生成报告<b>690万份</b></td></tr>
       <tr><td>12321举报中心</td><td>举报诈骗电话、垃圾短信、个人信息泄露</td><td>工信部委托中国互联网协会设立</td></tr>
       <tr><td>运营商拦截</td><td>免费的高频骚扰电话防护</td><td>移动"高频骚扰防护"、电信"天翼防骚扰"、联通"智慧沃盾"，App内可开通</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p><b>第一步操作（10分钟清单）：</b></p>
     <ul>
       <li>下载"国家反诈中心"App，注册实名后打开来电、短信、App预警（约2分钟）</li>
@@ -1846,13 +1921,13 @@
       <div class="badges"><span class="badge r3">风险 ★★★</span><span class="badge">门槛：会截图就会做</span><span class="badge">损失：证据灭失＝追不回</span></div>
     </div>
     <p>证据是立案定案的原料。没有对方账号，止付无从下手；没有聊天记录，"诈骗"和"经济纠纷"就说不清；没有平台页面，假 App 一关停，线索全没。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><td><b>转账记录</b></td><td>银行 App / 网银 / 支付宝 / 微信账单</td><td>导出带商户单号、流水号的凭证</td></tr>
       <tr><td><b>对方账号</b></td><td>聊天窗口、转账确认页、收款码</td><td>抄全姓名、卡号、开户行、微信号、手机号</td></tr>
       <tr><td><b>聊天记录</b></td><td>微信 / QQ / Telegram 等</td><td>全程录屏，含头像、ID 和转账前后对话</td></tr>
       <tr><td><b>平台页面</b></td><td>涉事 App / 网站 / 小程序</td><td>录屏并存下域名、下载链接、客服工号</td></tr>
       <tr><td><b>通话与短信</b></td><td>通话记录、短信箱</td><td>保留来电号码和时间，别删验证码短信</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>对方发链接让你下载 App：这类页面关停最快，当晚可能就打不开，<b>当天就要录屏</b></li>
       <li>对方让你共享屏幕：共享期间的验证码等于把银行卡交出去，立刻挂断</li>
@@ -1866,13 +1941,13 @@
     </div>
     <p>请背下来：<b>110、96110、国家反诈中心 App（只在官方应用商店下载）、就近派出所</b>。没有第五个。</p>
     <p>调研时我随手在搜索引擎试了几个关键词，结果页前十条里七八个自称"110 网上报警平台""全国网上报案中心"的网站，域名全是第三方杂牌，点进去就是在线客服——这是等着二次收割慌神的人的第二拨骗子。同理，自称网警、反诈中心客服加你微信说能帮你"立案追回"的，都是骗子。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><td><b>110</b></td><td>紧急报警，启动止付冻结</td><td>第一句就说"钱刚转出去"</td></tr>
       <tr><td><b>96110</b></td><td>反诈预警劝阻、咨询核实</td><td>打来一定要接，是提醒你正在被骗</td></tr>
       <tr><td><b>国家反诈中心 App</b></td><td>举报、风险查询、预警</td><td>只从官方应用商店下载</td></tr>
       <tr><td><b>就近派出所</b></td><td>受案、做笔录、拿回执</td><td>唯一能给你法律文书的地方</td></tr>
       <tr><td><b>12389</b></td><td>公安及民警违纪违法举报</td><td>针对"不受理、推诿"的救济渠道</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li>96110 是反电信网络诈骗专用号码，贵州 2022 年 4 月还上线了 96110 反诈短信预警平台（道真县政府网，2022-10-31）</li>
       <li>报案后有权要一份<b>受案回执</b>，上面有案件编号和接警单位，拍照存档</li>
@@ -1941,7 +2016,7 @@
     <p>顺序不能乱：<b>先刑事报案，同时挂失止付</b>；平台投诉和民事诉讼是辅助，替代不了报警。</p>
     <p>刑事报案是主渠道。《中华人民共和国反电信网络诈骗法》2022年9月2日表决通过、同年12月1日起施行，共七章五十条，电话卡、银行卡、支付账户、互联网账号全链条纳入治理，造成他人损害的要依法承担民事责任。对受害者来说，报案越早，公安启动紧急止付、冻结越早——警方在央视报道里说得很直白：发现被骗应立即报案，"这样有利于追回钱款，降低损失。"</p>
     <p>如果钱是刚转出去的，第二件事是联系银行客服或微信、支付宝客服，申请挂失和紧急止付，并把自己名下其他账户做保护性冻结。金融消费纠纷可以拨 <b>12378</b> 金融消费者投诉热线；对平台、商家的投诉可以走黑猫投诉这类消费投诉平台（新浪旗下，页面显示累计有效投诉已超 <b>3905万条</b>），它能给平台施加协商和舆论压力，但对境外骗子基本无效。民事诉讼是在被告明确（某家公司、某个具体的人）时的选项，周期以月、年计，执行也难；要不要走、什么时候走，听办案民警和正规律师的，不要几头同时撒网——那正是"追赃律师"盯上你的信号。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <thead><tr><th>渠道</th><th>主要作用</th><th>见效速度</th><th>局限</th></tr></thead>
       <tbody>
         <tr><td>110 / 96110 刑事报案</td><td>立案侦查、止付冻结、追缴返还</td><td>接警即启动，按分钟计</td><td>周期长，跨境主犯抓捕难</td></tr>
@@ -1950,7 +2025,7 @@
         <tr><td>黑猫投诉等平台</td><td>对平台施压、协商退费</td><td>天到周</td><td>对境外诈骗团伙基本无效</td></tr>
         <tr><td>民事诉讼</td><td>向明确被告索赔</td><td>月到年</td><td>周期长、执行难，需律师评估</td></tr>
       </tbody>
-    </table>
+    </table><!--/ts--></div>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>"全国单月立案数连续8个月下降，被骗损失金额下降近30%。"——公安部新闻发言人李国忠（2024年5月，央视报道）</blockquote>
   </div>
 
@@ -2038,7 +2113,7 @@
       <div class="badges"><span class="badge r2">风险 ★★</span><span class="badge">耗时：2 分钟</span><span class="badge">作用：排除大多数坑</span></div>
     </div>
     <p>问题只有一个：<b>"如果从今天起，我不拉任何新人、不再投一分钱，这个项目还能照常给我带来收入吗？"</b>能，才值得继续查；不能——无论它叫兼职、副业、理财还是"内部项目"——钱的结构都靠不断有新钱进场支撑，这时停下来就是止损。问完再反过来念一遍前 18 章的信号：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>前文章节</th><th>骗局信号</th><th>反过来问自己</th><th>正面答案</th></tr>
       <tr><td>06 刷单返利</td><td>小额甜头引你垫付</td><td>要我垫钱吗？</td><td>不垫钱，按真实工作量结算</td></tr>
       <tr><td>07 资金盘</td><td>借新还旧</td><td>收益来自新人入场吗？</td><td>收益与新人数量无关</td></tr>
@@ -2048,7 +2123,7 @@
       <tr><td>05 培训贷</td><td>先借钱后赚钱</td><td>要先交钱或贷款吗？</td><td>投入先于承诺</td></tr>
       <tr><td>08 AI 带单</td><td>稳赚不赔话术</td><td>有人承诺收益吗？</td><td>没人承诺收益</td></tr>
       <tr><td>15 情感杀猪盘</td><td>先谈感情后谈钱</td><td>谈钱之前谈了什么？</td><td>正经生意先谈交付</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2103,11 +2178,11 @@
     </div>
     <p>先看钱往哪走。FBI 互联网犯罪投诉中心（IC3）《2024 年互联网犯罪报告》显示，60 岁以上受害者全年投诉 <b>147,127 起</b>、损失 <b>48.85 亿美元</b>，同比增长 <b>46%</b> 和 <b>43%</b>。公安部 2026 年 1 月发布：2025 年全国共侦破电信网络诈骗案件 <b>25.8 万起</b>，拦截诈骗电话 <b>36 亿次</b>、短信 <b>33 亿条</b>，紧急止付资金 <b>2,170.7 万元</b>，见面劝阻 <b>674.7 万人次</b>。</p>
     <p>老人线走"温情+权威"入口：免费礼品、健康讲座、"干儿子"式陪伴先建立信任，再用"内幕消息""稳赚不赔""导师带队"收割；钱经多层账户接力洗白——甘肃"3·10"特大跨境荐股诈骗案中，492 万元赃款走了 <b>6 个层级、96 个涉案账户</b>，且大量使用对公账户，民警解释，这类账户"转账限额高、有企业资质背书"，便于逃避侦查。孩子线走"免费+恐吓"入口：游戏里"免费送皮肤""代解除防沉迷"是饵，随后冒充公检法恐吓，最后落在<b>屏幕共享和短信验证码</b>上，拿到家长支付密码便盗刷。公安部网安局通报的案例里，有女孩被盗刷 <b>8 万余元</b>，有男孩从 50 元"技术费"开始累计被骗 <b>2 万多元</b>，还有孩子为 588 元皮肤出借账号，一周内被盗刷 <b>59 次、损失 18 万余元</b>。两条线一个终点：钱从家人的卡里出去，再也回不来。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>对比项</th><th>老人线</th><th>孩子线</th></tr>
       <tr><td>入口诱饵</td><td>免费礼品、健康讲座、"干儿子"陪伴、荐股直播</td><td>免费皮肤、代解防沉迷、明星粉丝群、高价收账号</td></tr>
       <tr><td>资金出口</td><td>指定收款账户、"对公账户"、虚假投资平台</td><td>家长银行卡、免密支付、被套取的验证码</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2250,10 +2325,47 @@ var KEY='互联网赚钱避坑手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2272,7 +2384,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示

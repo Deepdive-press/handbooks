@@ -11,7 +11,17 @@ concurrency:
   group: pages
   cancel-in-progress: true
 jobs:
+  # 站点门禁：站内链接 / 夜读图表覆盖 / 下载区 / 资源预算 / 样式顺序。失败则不部署（此前 push 即上线，坏链就是这样漏出去的）
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: node .ci/site-check.mjs
   deploy:
+    needs: check
     runs-on: ubuntu-latest
     environment:
       name: github-pages
@@ -19,7 +29,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
+      - uses: actions/upload-pages-artifact@v4
         with:
           path: .
       - uses: actions/deploy-pages@v4

@@ -16,7 +16,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0;}
   html{scroll-behavior:smooth;}
-  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);}
+  body{background:var(--bg);color:var(--text);font:calc(16px * var(--fs))/1.9 var(--sans);overflow-wrap:break-word;} /* 长网址/长英文串不再顶破版心；break-word 不改最小宽度，表格列宽不受影响 */
   ::selection{background:#DCDFF6;}
   a{color:var(--accent);text-decoration:none;}
   img{max-width:100%;}
@@ -136,12 +136,12 @@
   .u{color:var(--accent);}
   .v{color:var(--ink);font-weight:700;}
 
-  /* 横条对比 */
-  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;}
-  .hbar-row>span:first-child{flex:none;min-width:86px;color:var(--ink);}
-  .hbar-track{flex:1;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
+  /* 横条对比：标签允许收缩换行——原先 flex:none 的长标签 + 固定宽度的数值把行撑出手机屏（页面被横向撑宽 44px） */
+  .hbar-row{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--text);margin:9px 0;min-width:0;}
+  .hbar-row>span:first-child{flex:0 1 auto;min-width:86px;max-width:42%;color:var(--ink);line-height:1.5;}
+  .hbar-track{flex:1 1 0%;min-width:48px;height:12px;background:#EFEDE6;border-radius:999px;overflow:hidden;}
   .hbar-fill{height:100%;border-radius:999px;background:linear-gradient(90deg,var(--accent),var(--accent2));}
-  .hbar-val{flex:none;min-width:46px;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;}
+  .hbar-val{flex:0 1 auto;min-width:46px;max-width:40%;text-align:right;font-weight:700;color:var(--ink);font-size:12.5px;font-variant-numeric:tabular-nums;} /* 数值说明可能很长（「Apache 2.0 · Docker 自部署…」268px）：允许收缩换行 */
 
   /* 表格 */
   table{width:100%;border-collapse:collapse;margin:14px 0;font-size:calc(14px * var(--fs));}
@@ -149,6 +149,9 @@
     padding:10px 12px;border-bottom:2px solid #E0DDD2;}
   td{padding:10px 12px;border-bottom:1px solid #EFECE3;color:var(--text);vertical-align:top;}
   tbody tr:hover{background:#FAF9F5;}
+  /* 表格滚动容器（构建期 wrapTables）：放不下时容器内横向滚动，页面不再被撑宽；外边距挪到容器上，视觉与原先一致 */
+  .tscroll{max-width:100%;margin:14px 0;overflow-x:auto;-webkit-overflow-scrolling:touch;}
+  .tscroll table{margin:0;}
 
   /* 来源块 */
   .src{margin-top:18px;background:#FAF9F4;border:1px dashed #D6D2C0;border-radius:12px;padding:13px 15px;
@@ -171,11 +174,7 @@
   .backtop{display:none !important;}
 
   @media (max-width:720px){
-    /* 单球手机自适应：贴右缘缩小；菜单与搜索面板贴边 */
-    .fab{right:6px;width:40px;height:40px;font-size:17px;}
-    .rtmenu{right:calc(50px + env(safe-area-inset-right));top:auto;bottom:calc(14px + env(safe-area-inset-bottom));transform:none;min-width:160px;}
-    .rtmenu button{padding:9px 10px;font-size:12.5px;}
-    .bsearch{right:8px;left:8px;top:auto;bottom:calc(10px + env(safe-area-inset-bottom));transform:none;width:auto;}
+    /* ⚠️ 阅读控件（.fab/.rtmenu/.bsearch）的手机规则在本样式表末尾的媒体块里：必须排在桌面基础规则之后才生效 */
     body{font-size:calc(15.5px * var(--fs));}
     .wrap{padding:0 15px;}
     .hero{padding:36px 16px 34px;border-radius:0 0 18px 18px;}
@@ -188,9 +187,13 @@
     .card{padding:17px 15px;margin:14px 0;}
     .card p{font-size:calc(15px * var(--fs));}
     .badges{margin-left:0;width:100%;}
+    .badge{white-space:normal;line-height:1.6;} /* 长标签（「门槛：会编程，或能…」）原先 nowrap 顶出屏 */
     nav.toc .wrap{padding:9px 15px;}
     table{font-size:calc(13px * var(--fs));} th,td{padding:8px 9px;}
-    .hbar-row>span:first-child{min-width:70px;font-size:12px;}
+    /* 真放不下的表格：阅读器脚本标 .wide，出一条贴左提示（sticky：横滑时跟着走） */
+    .tscroll.wide::before{content:'↔ 左右滑动查看';display:block;position:sticky;left:0;width:max-content;
+      font-size:11px;line-height:1.6;color:var(--muted);margin:0 0 2px;}
+    .hbar-row>span:first-child{min-width:70px;max-width:46%;font-size:12px;}
     footer{margin-top:48px;}
   }
 
@@ -219,6 +222,57 @@
   body.night .toc-list a.active{background:#2E3550;color:#AEB6FF;}
   body.night .icon{background:#2A2F3D;}
   body.night footer{background:#10131A;}
+
+  /* 夜读下的图表换装：调色板来自全站 SVG 盘点（见文件头 NIGHT_SVG_CSS）；压在实色彩条上的深色字由 .nvk 保持深色 */
+body.night svg text[fill="#2f3345" i]:not(.nvk),body.night svg tspan[fill="#2f3345" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d3410" i]:not(.nvk),body.night svg tspan[fill="#3d3410" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#3d4256" i]:not(.nvk),body.night svg tspan[fill="#3d4256" i]:not(.nvk){fill:var(--ink);}
+  body.night svg text[fill="#4a4578" i]:not(.nvk),body.night svg tspan[fill="#4a4578" i]:not(.nvk){fill:var(--ink);}
+  body.night svg g[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg g[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg g[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg text[fill="#6b7280" i]:not(.nvk),body.night svg tspan[fill="#6b7280" i]:not(.nvk),body.night svg g[fill="#6b7280" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#7d76cf" i],body.night svg tspan[fill="#7d76cf" i]{fill:#A9B0FF;}
+  body.night svg text[fill="#d3707f" i],body.night svg tspan[fill="#d3707f" i]{fill:#F29AA6;}
+  body.night svg text[fill="#4aa583" i],body.night svg tspan[fill="#4aa583" i]{fill:#7CD3B0;}
+  body.night svg text[fill="#dfa63e" i],body.night svg tspan[fill="#dfa63e" i]{fill:#F6C55F;}
+  body.night svg text[fill="#9aa1ae" i],body.night svg tspan[fill="#9aa1ae" i]{fill:#B9C0CE;}
+  body.night svg text[fill="#6fa8c9" i],body.night svg tspan[fill="#6fa8c9" i]{fill:#9FCDE8;}
+  body.night svg text[fill="#b07f2a" i],body.night svg tspan[fill="#b07f2a" i]{fill:#E8B45A;}
+  body.night svg text[fill="#b07a1e" i],body.night svg tspan[fill="#b07a1e" i]{fill:#E8B45A;}
+  body.night svg [stroke="#2f3345" i]{stroke:#5A6178;}
+  body.night svg [stroke="#6b7280" i]{stroke:#B9C0CE;}
+  body.night svg rect[fill="#2f3345" i],body.night svg circle[fill="#2f3345" i],body.night svg ellipse[fill="#2f3345" i],body.night svg polygon[fill="#2f3345" i],body.night svg polyline[fill="#2f3345" i],body.night svg path[fill="#2f3345" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d3410" i],body.night svg circle[fill="#3d3410" i],body.night svg ellipse[fill="#3d3410" i],body.night svg polygon[fill="#3d3410" i],body.night svg polyline[fill="#3d3410" i],body.night svg path[fill="#3d3410" i]{fill:var(--ink);}
+  body.night svg rect[fill="#3d4256" i],body.night svg circle[fill="#3d4256" i],body.night svg ellipse[fill="#3d4256" i],body.night svg polygon[fill="#3d4256" i],body.night svg polyline[fill="#3d4256" i],body.night svg path[fill="#3d4256" i]{fill:var(--ink);}
+  body.night svg rect[fill="#4a4578" i],body.night svg circle[fill="#4a4578" i],body.night svg ellipse[fill="#4a4578" i],body.night svg polygon[fill="#4a4578" i],body.night svg polyline[fill="#4a4578" i],body.night svg path[fill="#4a4578" i]{fill:var(--ink);}
+  body.night svg rect[fill="#fbfaf5" i],body.night svg circle[fill="#fbfaf5" i],body.night svg ellipse[fill="#fbfaf5" i],body.night svg polygon[fill="#fbfaf5" i],body.night svg polyline[fill="#fbfaf5" i],body.night svg path[fill="#fbfaf5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3f3ec" i],body.night svg circle[fill="#e3f3ec" i],body.night svg ellipse[fill="#e3f3ec" i],body.night svg polygon[fill="#e3f3ec" i],body.night svg polyline[fill="#e3f3ec" i],body.night svg path[fill="#e3f3ec" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#eef0fb" i],body.night svg circle[fill="#eef0fb" i],body.night svg ellipse[fill="#eef0fb" i],body.night svg polygon[fill="#eef0fb" i],body.night svg polyline[fill="#eef0fb" i],body.night svg path[fill="#eef0fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#ffffff" i],body.night svg circle[fill="#ffffff" i],body.night svg ellipse[fill="#ffffff" i],body.night svg polygon[fill="#ffffff" i],body.night svg polyline[fill="#ffffff" i],body.night svg path[fill="#ffffff" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e3e0f2" i],body.night svg circle[fill="#e3e0f2" i],body.night svg ellipse[fill="#e3e0f2" i],body.night svg polygon[fill="#e3e0f2" i],body.night svg polyline[fill="#e3e0f2" i],body.night svg path[fill="#e3e0f2" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e7e3d8" i],body.night svg circle[fill="#e7e3d8" i],body.night svg ellipse[fill="#e7e3d8" i],body.night svg polygon[fill="#e7e3d8" i],body.night svg polyline[fill="#e7e3d8" i],body.night svg path[fill="#e7e3d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e9e6f5" i],body.night svg circle[fill="#e9e6f5" i],body.night svg ellipse[fill="#e9e6f5" i],body.night svg polygon[fill="#e9e6f5" i],body.night svg polyline[fill="#e9e6f5" i],body.night svg path[fill="#e9e6f5" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f3ee" i],body.night svg circle[fill="#e8f3ee" i],body.night svg ellipse[fill="#e8f3ee" i],body.night svg polygon[fill="#e8f3ee" i],body.night svg polyline[fill="#e8f3ee" i],body.night svg path[fill="#e8f3ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#e8f4ee" i],body.night svg circle[fill="#e8f4ee" i],body.night svg ellipse[fill="#e8f4ee" i],body.night svg polygon[fill="#e8f4ee" i],body.night svg polyline[fill="#e8f4ee" i],body.night svg path[fill="#e8f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f9e3e8" i],body.night svg circle[fill="#f9e3e8" i],body.night svg ellipse[fill="#f9e3e8" i],body.night svg polygon[fill="#f9e3e8" i],body.night svg polyline[fill="#f9e3e8" i],body.night svg path[fill="#f9e3e8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faecee" i],body.night svg circle[fill="#faecee" i],body.night svg ellipse[fill="#faecee" i],body.night svg polygon[fill="#faecee" i],body.night svg polyline[fill="#faecee" i],body.night svg path[fill="#faecee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#faf0d8" i],body.night svg circle[fill="#faf0d8" i],body.night svg ellipse[fill="#faf0d8" i],body.night svg polygon[fill="#faf0d8" i],body.night svg polyline[fill="#faf0d8" i],body.night svg path[fill="#faf0d8" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbf3f4" i],body.night svg circle[fill="#fbf3f4" i],body.night svg ellipse[fill="#fbf3f4" i],body.night svg polygon[fill="#fbf3f4" i],body.night svg polyline[fill="#fbf3f4" i],body.night svg path[fill="#fbf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf3f4" i],body.night svg circle[fill="#fdf3f4" i],body.night svg ellipse[fill="#fdf3f4" i],body.night svg polygon[fill="#fdf3f4" i],body.night svg polyline[fill="#fdf3f4" i],body.night svg path[fill="#fdf3f4" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fbeff1" i],body.night svg circle[fill="#fbeff1" i],body.night svg ellipse[fill="#fbeff1" i],body.night svg polygon[fill="#fbeff1" i],body.night svg polyline[fill="#fbeff1" i],body.night svg path[fill="#fbeff1" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdeef0" i],body.night svg circle[fill="#fdeef0" i],body.night svg ellipse[fill="#fdeef0" i],body.night svg polygon[fill="#fdeef0" i],body.night svg polyline[fill="#fdeef0" i],body.night svg path[fill="#fdeef0" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f0f2fc" i],body.night svg circle[fill="#f0f2fc" i],body.night svg ellipse[fill="#f0f2fc" i],body.night svg polygon[fill="#f0f2fc" i],body.night svg polyline[fill="#f0f2fc" i],body.night svg path[fill="#f0f2fc" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f4ee" i],body.night svg circle[fill="#f2f4ee" i],body.night svg ellipse[fill="#f2f4ee" i],body.night svg polygon[fill="#f2f4ee" i],body.night svg polyline[fill="#f2f4ee" i],body.night svg path[fill="#f2f4ee" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f4f2fb" i],body.night svg circle[fill="#f4f2fb" i],body.night svg ellipse[fill="#f4f2fb" i],body.night svg polygon[fill="#f4f2fb" i],body.night svg polyline[fill="#f4f2fb" i],body.night svg path[fill="#f4f2fb" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#fdf8ef" i],body.night svg circle[fill="#fdf8ef" i],body.night svg ellipse[fill="#fdf8ef" i],body.night svg polygon[fill="#fdf8ef" i],body.night svg polyline[fill="#fdf8ef" i],body.night svg path[fill="#fdf8ef" i]{fill:#2A2F3D;}
+  body.night svg rect[fill="#f2f7f4" i],body.night svg circle[fill="#f2f7f4" i],body.night svg ellipse[fill="#f2f7f4" i],body.night svg polygon[fill="#f2f7f4" i],body.night svg polyline[fill="#f2f7f4" i],body.night svg path[fill="#f2f7f4" i]{fill:#2A2F3D;}
+  body.night svg [stroke="#dcd7c9" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b6" i]{stroke:#3A4050;}
+  body.night svg [stroke="#c9c4b8" i]{stroke:#3A4050;}
+  body.night svg [stroke="#e7e3d8" i]{stroke:#333947;}
+  body.night svg text.nvk,body.night svg tspan.nvk{fill:#141824;}
 
   /* 阅读单球（FAB）+ 上滑菜单：三钮合一，全部阅读控件一个入口 */
   .fab{position:fixed;right:calc(12px + env(safe-area-inset-right));top:50%;transform:translateY(-50%);
@@ -264,6 +318,17 @@
   .bsearch .bempty{padding:16px;text-align:center;color:var(--muted);font-size:13px;}
   mark.bhit{background:#FFE066;color:#222739;border-radius:3px;padding:0 2px;}
   body.night mark.bhit{background:#8A6D1A;color:#FFF3C4;}
+
+  /* 阅读控件手机自适应（单球贴右缘缩小；菜单贴着球；搜索面板贴顶）——必须排在桌面基础规则之后：同优先级下后者胜，
+     2026-11-29 写在前面的那版被整段覆盖，手机上一直是 46px/右 12px 的桌面样式。
+     原手机版让菜单/搜索贴底：球在屏右侧中线，菜单离球约 180px 与触发点脱节；搜索输入框贴底会被手机键盘盖住 */
+  @media (max-width:720px){
+    .fab{right:calc(6px + env(safe-area-inset-right));width:40px;height:40px;font-size:17px;}
+    .rtmenu{right:calc(52px + env(safe-area-inset-right));min-width:160px;max-width:calc(100vw - 72px);max-height:calc(100vh - 24px);overflow:auto;}
+    .rtmenu button{padding:12px 10px;font-size:12.5px;}
+    .bsearch{right:8px;left:8px;top:calc(10px + env(safe-area-inset-top));transform:none;width:auto;}
+    .bsearch ul{max-height:calc(100vh - 150px);}
+  }
 </style>
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -283,6 +348,15 @@
 <meta name="twitter:image" content="https://deepdive-press.github.io/handbooks/covers/AI%E6%B1%82%E8%81%8C%E6%89%8B%E5%86%8C.webp?v=1795344400">
 <meta name="description" content="28 章深度拆解：用 AI 把求职变成一套可执行的系统。雇主侧 AI 筛选逻辑、简历与面试武器库、网申与内推流水线、远程与出海岗位，到谈薪背调、转行 90 天与长线职业资本——每个环节拆到动作、话术与防坑。四大板块：认知与盘点、武器库、渠道与转化、长线与防线。">
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Book","name":"《AI 求职手册》 · 28 章深度版 · 2026-11","alternateName":"AI求职手册","author":{"@type":"Organization","name":"深潜手册 · DeepDive Press","url":"https://deepdive-press.github.io/handbooks/"},"inLanguage":"zh-CN","url":"https://deepdive-press.github.io/handbooks/AI%E6%B1%82%E8%81%8C%E6%89%8B%E5%86%8C.html","image":"https://deepdive-press.github.io/handbooks/covers/AI%E6%B1%82%E8%81%8C%E6%89%8B%E5%86%8C.webp","abstract":"28 章深度拆解：用 AI 把求职变成一套可执行的系统。雇主侧 AI 筛选逻辑、简历与面试武器库、网申与内推流水线、远程与出海岗位，到谈薪背调、转行 90 天与长线职业资本——每个环节拆到动作、话术与防坑。四大板块：认知与盘点、武器库、渠道与转化、长线与防线。","bookFormat":"https://schema.org/EBook","isAccessibleForFree":true,"license":"https://creativecommons.org/licenses/by-nc-sa/4.0/","description":"28 章并行调研汇编，每章实时联网检索、一手来源可点开验证"}</script>
+<style id="dloads-css">
+  /* 书页下载区（make-blog 注入） */
+  .dloads{margin-top:16px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:8px;}
+  .dloads .dl-t{font-size:12.5px;color:rgba(255,255,255,.88);letter-spacing:.06em;font-weight:600;}
+  .dloads a.dl{display:inline-flex;align-items:center;gap:5px;min-height:40px;padding:8px 12px;border-radius:999px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.4);color:#fff;font-size:12.5px;line-height:1.35;text-decoration:none;transition:background .15s;}
+  .dloads a.dl i{font-style:normal;font-size:11.5px;opacity:.8;font-variant-numeric:tabular-nums;}
+  .dloads a.dl:hover,.dloads a.dl:focus-visible{background:rgba(255,255,255,.32);}
+  @media (max-width:720px){.dloads{margin-top:14px;gap:6px;}.dloads .dl-t{width:100%;}.dloads a.dl{min-height:44px;font-size:12.5px;padding:9px 12px;}}
+</style>
 </head>
 <body>
 
@@ -297,7 +371,8 @@
     <span>📊 每章附图表与来源链接</span>
     <span>🔗 配套：<a href="AI时代个人效率系统手册.html">《AI 时代的个人效率系统》</a> · <a href="AI编程从零到接单手册.html">《AI 编程从零到接单手册》</a> · <a href="个人品牌与知识变现手册.html">《个人品牌手册》</a> · <a href="AI赚钱手册.html">《AI 赚钱手册》</a> · <a href="互联网赚钱避坑手册.html">《避坑手册》</a></span>
   </div>
-  <div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与盘点回答「战场在哪、我是谁」：2026 就业市场与 AI 对岗位的改写、雇主侧 AI 筛选逻辑、自我盘点与转行地图、岗位地图、技能与证书的信号价值、求职渠道全景、求职防骗；第二部分武器库是全书核心：AI 简历工厂、作品集与项目证明、AI 模拟面试、笔试测评、GitHub 与在线作品、平台档案优化、工具栈清单；第三部分渠道与转化是落地手艺：网申流水线、内推与人脉、猎头与中介、远程与出海岗位、自由职业过渡、谈薪与 offer 评估、背调与合同；第四部分长线与防线回答「拿到之后怎么办」：转行 90 天计划、失败复盘系统、入职 90 天站稳、职场 AI 提效保饭碗、副业过渡、长期职业资本与心理健康。所有招聘平台规则与工具价格以 2026-11-21 检索口径为准。</div>
+  <div class="dloads" id="dloads" aria-label="下载本书"><span class="dl-t">⬇ 下载本书</span><a class="dl" href="AI%E6%B1%82%E8%81%8C%E6%89%8B%E5%86%8C_%E5%AE%8C%E6%95%B4%E7%89%88.pdf" download data-dl="pdf-full">📄 完整版 PDF<i>8.5 MB</i></a><a class="dl" href="AI%E6%B1%82%E8%81%8C%E6%89%8B%E5%86%8C_%E6%89%8B%E6%9C%BA%E7%89%88.pdf" download data-dl="pdf-mobile">📱 手机版 PDF<i>8.5 MB</i></a><a class="dl" href="AI%E6%B1%82%E8%81%8C%E6%89%8B%E5%86%8C_%E5%BE%AE%E4%BF%A1%E8%AF%BB%E4%B9%A6.epub" download data-dl="epub-wx">⬇ EPUB<i>364 KB</i></a><a class="dl" href="AI%20%E6%B1%82%E8%81%8C%E6%89%8B%E5%86%8C_%E9%A2%86%E8%AF%BB%E7%89%88.epub" download data-dl="epub-ld">🎧 领读版 EPUB<i>63 KB</i></a><a class="dl" href="%E7%B2%BE%E5%8D%8E%E5%8D%A1%E7%89%87/AI%E6%B1%82%E8%81%8C_%E5%8D%A1%E7%89%87.zip" download data-dl="zip">🗂 卡片包 ZIP<i>6.7 MB</i></a></div>
+<div class="method-note">📖 <b>使用说明：</b>七章一部。第一部分认知与盘点回答「战场在哪、我是谁」：2026 就业市场与 AI 对岗位的改写、雇主侧 AI 筛选逻辑、自我盘点与转行地图、岗位地图、技能与证书的信号价值、求职渠道全景、求职防骗；第二部分武器库是全书核心：AI 简历工厂、作品集与项目证明、AI 模拟面试、笔试测评、GitHub 与在线作品、平台档案优化、工具栈清单；第三部分渠道与转化是落地手艺：网申流水线、内推与人脉、猎头与中介、远程与出海岗位、自由职业过渡、谈薪与 offer 评估、背调与合同；第四部分长线与防线回答「拿到之后怎么办」：转行 90 天计划、失败复盘系统、入职 90 天站稳、职场 AI 提效保饭碗、副业过渡、长期职业资本与心理健康。所有招聘平台规则与工具价格以 2026-11-21 检索口径为准。</div>
   <div class="stats">
     <div class="stat p"><div class="num">28</div><div class="lbl">深度章节 · 每章 1500–2500 字</div></div>
     <div class="stat c"><div class="num">4</div><div class="lbl">大板块 · 认知 → 武器 → 渠道 → 长线</div></div>
@@ -423,12 +498,12 @@
     <p><b>替代：先替代任务，再替代岗位，而且从初级任务开始。</b>WEF 衰退榜前列是银行柜员、数据录入员、收银员、行政助理这类文书处理岗位。斯坦福数字经济实验室基于 ADP 工资单数据的研究发现：AI 高暴露职业中，22—25 岁入门级从业者的就业相对下降约 13%，而同岗位的资深员工几乎不受影响——研究团队把这批年轻人称为「矿井里的金丝雀」。脉脉数据同样显示企业招聘「去初级化」：要求 1 年以内经验的新发岗位缩减约 20%，而 3—5 年经验段岗位增长 19%。</p>
     <p><b>增强：大多数使用场景里，人仍在主导。</b>Anthropic 经济指数 2026 年 1 月报告：52% 的对话属于「增强型」（AI 与人协作、逐轮迭代），45% 属于「自动化型」（AI 直接代办）。企业侧同步把 AI 写进招聘要求：34.39% 的新发岗位 JD 明确提及 AI 或大模型技能，去年同期为 22.35%。</p>
     <p><b>新生：因 AI 而出现、过去不存在的岗位。</b>WEF 增长榜前三位：大数据专家、金融科技工程师、AI 与机器学习专家（榜首大数据专家预计增速约 110%）；LinkedIn 2026 年美国增长最快岗位第一名是 AI 工程师；此外还有数据标注员、数据中心技师这类「AI 的供应链岗位」。三种改写叠加，结论只有一句话：<b>被压缩的是任务，被放大的是会用 AI 的人。</b></p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>改写方式</th><th>公开证据（口径 · 时间）</th><th>对求职者的含义</th></tr>
       <tr><td><b>替代</b></td><td>WEF 衰退榜：银行柜员 / 数据录入 / 收银 / 行政助理（2025-01）；斯坦福 Canaries 研究：22—25 岁在高暴露职业就业相对 -13%（ADP 数据口径）</td><td>初级任务被压缩，可验证的经验比职级更早说话</td></tr>
       <tr><td><b>增强</b></td><td>Anthropic 指数：52% 对话为增强型（2025-11）；34.39% 新发 JD 要求 AI 技能（脉脉，2026 年 1—2 月）</td><td>「本岗位 + AI 能力」是变现最快的路径</td></tr>
       <tr><td><b>新生</b></td><td>WEF 增长榜：大数据专家需求约 +110%，AI/ML 专家居第三；LinkedIn 2026 美国榜首为 AI 工程师</td><td>新生岗门槛差异大，低门槛岗可作进入行业的跳板</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -516,24 +591,24 @@
     <div class="card-head"><span class="icon">🔍</span><h3>筛简历的真实规则：排序为主，淘汰为辅</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有读者</span></div></div>
     <p>一个流传极广的说法是「75% 的简历被 ATS 自动筛掉，人根本看不到」。多项行业核查发现这个数字<b>缺乏实证</b>；更接近事实的口径是：约 92% 的 ATS 对简历做排序而非自动拒绝。但别因此放松：招聘者会在系统里用关键词搜索候选人，你的简历排不到搜索结果前列，效果上等同于被淘汰——<b>没人拦你，只是没人看到你。</b></p>
     <p>人工环节同样快：Ladders 眼动研究（30 名招聘者）称平均 7.4 秒扫一份简历，视线集中在现任职位、公司、任职时间——样本不大，当方向性参考即可。由此得出三条真实规则：① 关键词命中决定排序（JD 里的硬技能词、岗位名）；② 结构化格式决定能否被正确解析（单栏排版、标准栏目标题、别把关键信息藏进图片或复杂表格）；③ 匹配度打分决定人工复核的优先级。Jobscan 建议把简历与 JD 的匹配率做到 75% 以上——注意这是关键词重合度的参考值，不等于任何真实 ATS 的打分。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>规则</th><th>它在筛什么</th><th>公开口径</th></tr>
       <tr><td><b>关键词命中</b></td><td>JD 里的硬技能词、岗位名</td><td>Jobscan：招聘者用关键词在人才库中搜索</td></tr>
       <tr><td><b>排序而非自动拒绝</b></td><td>简历—岗位匹配度打分</td><td>CoverSentry 核查：约 92% 的 ATS 排序、不自动拒绝</td></tr>
       <tr><td><b>人眼快速复核</b></td><td>现任职位、公司、任职时间</td><td>Ladders 眼动研究：平均 7.4 秒/份（30 名招聘者）</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
     <div class="card-head"><span class="icon">🤖</span><h3>AI 面试官的题型与评分维度</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：应届生 · 转行者</span></div></div>
     <p>AI 视频面试的常见流程：系统出题、给你约 30 秒思考、约 2 分钟录制作答，国内银行、快消、餐饮校招大量使用。评分重点不是长相和表情：HireVue 官方口径称其 2021 年起弃用面部表情分析，评分以作答的语言内容为主，围绕岗位胜任力（沟通、问题解决等）。游戏化测评则是 7—20 分钟的小游戏，测工作记忆、注意力控制、数字推理等认知特质，官方口径称没有「单局失败」，结果构建的是特质画像。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>环节</th><th>常见形式</th><th>评分重点</th><th>公开口径</th></tr>
       <tr><td><b>AI 视频面试</b></td><td>单向录制，约 30 秒思考 + 2 分钟作答</td><td>语言内容、逻辑、扣题</td><td>HireVue 2021 年起弃用面部分析，以作答语言为主</td></tr>
       <tr><td><b>游戏化测评</b></td><td>7—20 分钟小游戏</td><td>工作记忆、注意力、数字推理</td><td>HireVue 候选人官方指南</td></tr>
       <tr><td><b>大模型初筛</b></td><td>简历—JD 匹配打分</td><td>技能词、经历、硬条件</td><td>北森称与业务面试官结论一致性超 92%（企业口径）</td></tr>
       <tr><td><b>人工复核</b></td><td>ATS 内关键词搜索 + 快速浏览</td><td>现任职位、公司、任职时间</td><td>Ladders 眼动研究：平均 7.4 秒/份</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>国内服务商在做同样的事：北森称其 AI 面试评估与业务面试官结论一致性超 92%、简历解析准确率 96.8%（企业方口径，谨慎参考）。对你的含义：准备的重心是「清晰、具体、扣题」的表达，而不是研究表情管理或话术套路。</p>
   </div>
 
@@ -623,12 +698,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🛤️</span><h3>三条转行路径与代价对比</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：转行者</span></div></div>
     <p><b>相邻迁移</b>：换职能不换行业，或换行业不换职能——存量复用率最高；<b>技能重构</b>：留在原职能、叠加 AI 工具链——Anthropic 指数显示 52% 的使用是「增强型」，当你的岗位被增强而非替代时，这是首选；<b>从零进入</b>：从数据标注 / AI 训练师等低门槛新兴岗切入，先入行再转内部岗位——智联口径该岗位 2025 年平均月薪 6,479 元、招聘同比增长 29%，把它当跳板而非终点。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>路径</th><th>典型动作</th><th>主要代价（框架估计）</th><th>主要风险</th><th>适合谁</th></tr>
       <tr><td><b>相邻迁移</b></td><td>换职能不换行业 / 换行业不换职能</td><td>约 1—3 个月准备，薪资基本延续</td><td>需重新证明人岗匹配</td><td>存量证据充足者</td></tr>
       <tr><td><b>技能重构</b></td><td>原职能 + AI 工具链</td><td>约 3—6 个月业余学习</td><td>学而不用、半途而废</td><td>岗位被增强而非替代者</td></tr>
       <tr><td><b>从零进入</b></td><td>数据标注 / AI 训练师等低门槛岗切入</td><td>收入断档（智联口径月薪 6,479 元起步）</td><td>岗位天花板与重复劳动</td><td>需要先入行者</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>说明：表中时间按「业余每周 10 小时投入」的方法论框架估计，<b>非公开统计口径</b>；薪资为智联招聘《2025 年人工智能产业人才发展报告》口径（2025-10-24 发布）。真正要核算的是收入断档期与试错成本，而不是表格里的数字本身。</p>
   </div>
 
@@ -715,12 +790,12 @@
     <div class="card-head"><span class="icon">🎯</span><h3>从岗位地图反推学习清单</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有读者</span></div></div>
     <p>步骤：① 锁定一张第 03 章的画像卡；② 收集 10—20 条同类 JD（不同公司、不同规模）；③ 统计技能词频：出现过半的进「必学清单」，出现三成到一半的进「选修清单」；④ 每项技能定义「最低可用证据」——能跑通一个真实小项目或作品，而不是看完一门课；⑤ 设时间盒：相邻迁移以 3 个月为第一个检查点。</p>
     <p>用 WEF 技能榜交叉验证方向：增长最快的技能是 AI 与大数据、技术素养、创造性思维，分析思维仍是雇主最看重的核心技能——学工具的同时别放弃底层能力。学习清单模板如下（示例行仅演示填法）。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>技能</th><th>JD 出现率（自测样本）</th><th>最低可用证据</th><th>时间盒</th></tr>
       <tr><td>示例：RAG</td><td>示例：12/15 条 JD 出现</td><td>示例：一个知识库问答小项目上线</td><td>示例：4 周</td></tr>
       <tr><td>（待填）</td><td>（待填）</td><td>（待填）</td><td>（待填）</td></tr>
       <tr><td>（待填）</td><td>（待填）</td><td>（待填）</td><td>（待填）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>提醒：学习清单不承诺任何 offer 或薪资结果，它只承诺「证据可验证」；连第一项证据都拿不出来时，先回到第 03 章重估存量，而不是继续囤课。</p>
   </div>
 
@@ -787,14 +862,14 @@
       <rect x="120" y="273" width="461" height="22" rx="3" fill="#dfa63e"/>
       <text x="590" y="289" font-size="13" fill="#2f3345">¥9600（官网标价，专家级）</text>
     </svg><div class="cap">图注：软考为湖南省 2025 年上半年收费标准（各省自定，检索自湖南省工信厅考试通知）；阿里云认证为官方页面标价（ACA/ACP 线上或线下考试，ACE 为线下笔试/实验+线上面试）· 来源见文末 · 检索日期 2026-11-21</div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>证书</th><th>官方成本口径</th><th>适合谁</th><th>信号强度（手册归纳）</th></tr>
       <tr><td><b>软考</b>（初/中/高级）</td><td>报名费 130–190 元（湖南 2025，各省不同）</td><td>体制内、国企、评职称、积分落户场景；技术岗锦上添花</td><td>中等：以考代评、职称挂钩是它独有的价值</td></tr>
       <tr><td><b>阿里云认证</b></td><td>ACA 600 元 / ACP 1200 元 / ACE 9600 元（官网标价）</td><td>云计算、大数据、大模型相关岗位</td><td>中高：岗位相关时是有效加分</td></tr>
       <tr><td><b>AWS 认证</b></td><td>考试费约 100–300 美元（官方 FAQ 口径，检索自公开资料，官方页未直接核验）</td><td>涉外、出海业务技术岗</td><td>中高：全球通用性强</td></tr>
       <tr><td><b>PMP</b></td><td>报名门槛（PMI 官网核验）：本科 3 年、大专 4 年、高中 5 年项目管理经验 + 35 小时项目培训；中国区初考约 ¥3900（公开资料口径）</td><td>已有真实项目管理经验的人</td><td>中高：有经验门槛，应届生先攒经验再考</td></tr>
       <tr><td><b>速成训练营证书</b></td><td>数百到数万元不等</td><td>——</td><td>低：绝大多数岗位 JD 里根本不认，见下一节避坑</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>别忘了总成本里最大的一块通常不是报名费：<b>培训班费用常常是考试费的数倍</b>，而备考时间乘以你的机会成本（同样的时间可以做一个项目、投十份定制简历）才是真正的开销。</p>
   </div>
 
@@ -871,13 +946,13 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🧭</span><h3>渠道 × 你的阶段：四种处境的打开方式</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：应届/在职/转行/GAP</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>你的阶段</th><th>主渠道</th><th>辅助渠道</th><th>要点</th></tr>
       <tr><td><b>应届生</b></td><td>校招（秋招 9–11 月窗口最密集）+ 国家大学生就业服务平台</td><td>校友内推、批量投递保底</td><td>校招岗位基数大、流程标准，先拿保底 offer 再谈优选</td></tr>
       <tr><td><b>在职求职</b></td><td>内推 + 猎头 + 目标公司官网直投</td><td>平台投递（注意隐私设置）</td><td>控制公开暴露；对接猎头时先核验公司与岗位真实性</td></tr>
       <tr><td><b>转行</b></td><td>作品渠道（GitHub/demo/复盘文章）+ 社群</td><td>平台投递 + 内推</td><td>NACE 口径：招聘越来越基于技能而非学历专业——作品就是你最强的信号</td></tr>
       <tr><td><b>GAP 期</b></td><td>政府免费渠道（公共招聘网、见习机会、零工市场）兜底</td><td>内推 + 作品渠道重建信号</td><td>教育部预警的官方渠道清单同 GAP 期适用；别因焦虑扑向「付费安置」</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>读法：<b>阶段决定主渠道，铁律约束所有渠道</b>。无论走哪条路，「先收钱的都不是招聘」这条线不能碰（详见第 07 章）。</p>
   </div>
 
@@ -945,7 +1020,7 @@
 
   <div class="card">
     <div class="card-head"><span class="icon">🎭</span><h3>六类骗局对照表：话术、信号与第一动作</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：正在密集投递的你</span></div></div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>骗局类型</th><th>典型话术</th><th>识别信号</th><th>第一动作</th></tr>
       <tr><td><b>培训贷陷阱</b></td><td>「零门槛、不限专业」「学费免息分期、低门槛秒到账」</td><td>招聘与培训主体分离、分段实施欺诈；让你签的不是劳动合同而是贷款协议</td><td>拒签任何含贷款内容的协议</td></tr>
       <tr><td><b>付费内推</b></td><td>「交 10 万保大厂 offer」「内部有人、少量名额」</td><td>正规内推不收费；第三方平台「内推」相关投诉超 4500 条</td><td>拒绝，去企业官方渠道重新投递</td></tr>
@@ -953,7 +1028,7 @@
       <tr><td><b>拉新传销</b></td><td>「带你创业」「入职先交会员费拉人头」</td><td>说不出具体岗位，收入全靠发展下线</td><td>不转账，必要时报警</td></tr>
       <tr><td><b>假猎头</b></td><td>「我是某大厂合作猎头，这个岗要先交一笔服务费」</td><td>真猎头按行业惯例向企业收费；先向你收钱的都可疑</td><td>反问一句：「你们向谁收费？」</td></tr>
       <tr><td><b>虚假招聘收费</b></td><td>「报名费/资料费/手续费/介绍费/定金」</td><td>入职前任何环节开始收钱</td><td>记住官方口径：应聘本身不需要任何费用</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>其中「付费内推」最值得展开。新华社 2024 年 7 月的调查显示：中介宣称<b>交 8000 元可获得某大厂面试资格，「交 10 万元一定能够获得该职位」</b>；高校教师岗内推收费 2 万元、定金 5000 元；二手平台上「内推码」标价 2 元到 9.9 元不等——所谓内部通道经车企人力部门证实不过是普通招聘渠道。第三方投诉平台「内推」相关投诉超 4500 条；腾讯在反舞弊通报中披露过员工与外部中介勾结虚假远程实习的案例，并声明「所有付费才能实习的岗位均为虚假岗位，属于诈骗信息」。报道引述律师观点：虚假内推属民事欺诈，情节严重可构成诈骗罪。</p>
     <p>「考证挂靠」类话术同属此列：新华网 2025 年评论指出，「轻松考证、挂靠一年躺赚 10 万」「押题包过」等承诺涉嫌违反广告法，教育、培训类广告不得对通过考试、获得证书作出保证性承诺。</p>
   </div>
@@ -1000,13 +1075,13 @@
       <li><b>第一步，喂 JD</b>：把目标岗位 JD 原文给 AI，让它拆成五类词——硬技能、软技能、工具、资质证书、行业黑话，并标注出现频次。</li>
       <li><b>第二步，建矩阵</b>：把关键词逐条对照你的真实经历清单——有证据的标「可写」，没证据的标「缺证据」。矩阵示例（演示结构，请用你的真实经历替换）：</li>
     </ul>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>JD 关键词（原文）</th><th>出现频次</th><th>我的真实证据</th><th>放进简历哪里</th></tr>
       <tr><td>用户增长</td><td>3 次</td><td>运营实习期间公众号粉丝 800 → 5200</td><td>项目第一条 bullet</td></tr>
       <tr><td>SQL</td><td>2 次</td><td>个人仓库的周报查询集（附链接）</td><td>技能区 + 项目</td></tr>
       <tr><td>跨部门协作</td><td>2 次</td><td>实习中与设计、后端同学每周评审需求</td><td>项目 bullet 的动词</td></tr>
       <tr><td>B 端产品经验</td><td>1 次</td><td><b>无真实经历 → 标注「缺证据」，不写</b>，另找补证方式</td><td>——</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>第三步，组织经历</b>：可复制这段提示词——<b>「你是资深简历顾问。这是 JD：〔粘贴〕；这是我筛选后的真实经历清单：〔粘贴〕。任务：①列出 JD 关键词及频次；②只用清单里的经历和数字，改写成 3 条简历 bullet，动词开头、嵌入关键词、每条不超过两行；③清单里没有证据的关键词，一律输出〔缺证据〕，禁止编造。」</b></li>
       <li><b>第四步，人工校对</b>：逐句问「这是我做过的吗？」AI 为了「帮」你，可能悄悄补出你没做过的事、算出你没算过的数字——这是它最危险的善意。校对完做一次纯文本自检：整份简历粘进记事本，不乱的才投。</li>
@@ -1064,13 +1139,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗂️</span><h3>形态选择：别一上来就「建网站」</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有人</span></div></div>
     <p>招聘方看作品集的时间通常只有几分钟，作品集页面的<b>首页十秒内要能回答「你擅长什么、做过哪些与岗位相关的真实项目」</b>。四种主流形态按成本从低到高排列，选一种做主、其余做辅即可，不要为形式消耗本可用于打磨内容的精力。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>形态</th><th>最适合</th><th>优势</th><th>短板</th><th>上手成本</th></tr>
       <tr><td><b>GitHub 仓库</b></td><td>技术岗</td><td>代码可运行，证据最硬</td><td>非技术读者看不懂</td><td>低</td></tr>
       <tr><td><b>单页网页</b></td><td>设计 / 产品 / 运营</td><td>十秒讲清你是谁，链接好传播</td><td>需要定期更新</td><td>低–中</td></tr>
       <tr><td><b>PDF / 在线文档</b></td><td>咨询 / 市场 / 策划</td><td>可直接投递、离线传阅</td><td>难展示交互与过程</td><td>低</td></tr>
       <tr><td><b>2–3 分钟走查视频</b></td><td>UI/UX、视频岗</td><td>讲解决策过程最生动</td><td>制作与更新成本高</td><td>中</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>数量上「<b>一个做深 + 两个做浅</b>」优于三个半成品：深的那个写到招聘方能看懂你的决策过程，浅的两个证明广度。做网页不必从买域名学建站开始——GitHub Pages 可以免费把仓库变成网站（官方 Quickstart 十几分钟即可上线），省钱又留痕。</p>
     <p>小细节决定第一印象：链接用可点的完整 URL，并在手机上打开测试一遍；页面标题写清「姓名 + 方向」；作品文件命名用「岗位关键词 + 姓名」，别让招聘方在一堆「final_v3 终版」里找你。</p>
     <blockquote class="xq">💬 <span class="who">一线声音：</span>NN/g（Nielsen Norman Group）访谈过 200 余位 UX 招聘经理，结论是作品集的期望因岗位与级别而异——设计岗想看设计过程与取舍，研究岗更想看你怎么得出结论，初级岗则更看潜力。投递前先判断对面是哪种期待。（NN/g 研究，2020-08 发布，2026-11-21 检索）</blockquote>
@@ -1189,13 +1264,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🗺️</span><h3>题型地图：先知道对面在考什么</h3><div class="badges"><span class="badge r1">难度 ★</span><span class="badge">适合：所有人</span></div></div>
     <p>绝大多数校招与社招面试由四类模块组合而成。拿到 JD 先判断权重：技术岗偏技术面，管培与咨询岗偏行为面与案例面，几乎每场面试都有反问环节。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>题型</th><th>高频问法</th><th>考什么</th><th>用 AI 怎么练</th></tr>
       <tr><td><b>行为面</b></td><td>「讲一个你解决冲突 / 失败 / 带人经历」</td><td>你真实做过的事与协作方式</td><td>STAR 卡逐题练，让 AI 至少追问两层细节</td></tr>
       <tr><td><b>技术面</b></td><td>概念题、现场编码、系统设计</td><td>基础与工程判断</td><td>AI 限时出题，写完把代码贴回让它找边界情况</td></tr>
       <tr><td><b>案例面</b></td><td>「这个市场规模多大 / 要不要进」</td><td>结构化拆解与商业判断</td><td>先做公司官方样例，再让 AI 用同题追问（麦肯锡官网提供样例与思路）</td></tr>
       <tr><td><b>反问环节</b></td><td>「你有什么想问我们的？」</td><td>调研深度与真实动机</td><td>准备 5 个问题让 AI 评估质量，留 2 个当场用</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两个特殊场景提前准备：<b>线上 AI 异步视频面试</b>（对摄像头限时录制回答）在部分公司初筛已常见，题目风格与行为面一致，同样用 STAR 卡练——雇主侧 AI 筛选的完整逻辑见第 2 章；<b>电话面</b>看不见表情，语速放慢两成，数字与结论放在句首说。</p>
     <blockquote class="xq">💬 <span class="who">官方口径：</span>麦肯锡官方面试指南建议：案例面直接练官网样例（附完整推理与参考答案）；个人经历面（PEI）提前准备<b>两个</b>能展示领导力与个人影响的真实案例。（mckinsey.com/careers/interviewing，2026-11-21 检索）</blockquote>
   </div>
@@ -1264,13 +1339,13 @@
       <li><b>改</b>：修正写回 STAR 卡，下一轮验证是否消失。</li>
     </ul>
     <p>AI mock 与真人 mock 各管一段，缺一不可：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>维度</th><th>AI mock</th><th>真人 mock</th></tr>
       <tr><td><b>频次与成本</b></td><td>每天 20 分钟，几乎零成本</td><td>每周 1 次即可，约人需要时间</td></tr>
       <tr><td><b>强项</b></td><td>题量、追问一致性、无限耐心</td><td>临场压力、真实氛围、突发追问</td></tr>
       <tr><td><b>短板</b></td><td>感受不到真实压迫感</td><td>成本高、水平参差、约人难</td></tr>
       <tr><td><b>怎么找</b></td><td>通用大模型 / AI 口语工具</td><td>学校就业中心、在职同行、求职社群互换</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>一条边界记牢：<b>真实面试进行中让 AI 实时代答，既违反多数招聘方规则，也经不起追问</b>——「再展开讲讲」一句就能暴露生成痕迹。AI 帮你练，替不了你答。</p>
   </div>
 
@@ -1354,12 +1429,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧠</span><h3>性格与认知测评：机制与如实作答</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：所有人</span></div></div>
     <p>招聘里常见的三类测评，机制完全不同：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>类型</th><th>机制</th><th>可核实的参考数据</th><th>应对原则</th></tr>
       <tr><td><b>大五人格</b></td><td>学术界共识的五维特质模型（开放 / 尽责 / 外向 / 宜人 / 神经质）</td><td>IPIP 题库（俄勒冈研究所维护）公益开放 3000+ 题目、250+ 量表，50 题免费版可自测</td><td>先自测了解倾向分布，心里有数</td></tr>
       <tr><td><b>MBTI 类</b></td><td>把连续特质切成二分类型，流行度高、学术争议大</td><td>官方口径：4 偏好复测系数 0.81–0.86（6–15 周间隔、1721 人样本）；独立研究综述转引口径：复测后 39%–76% 的人类型改变</td><td>当参考坐标，不当身份标签</td></tr>
       <tr><td><b>胜任力测评</b></td><td>按岗位胜任力模型定制题库（国内服务商如北森的综合胜任力题库覆盖 3 大类 53 个维度）</td><td>常配认知题与一致性校验题，与结构化面试联动</td><td>如实答，校验题专抓不一致</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>如实作答四原则：</p>
     <ul>
       <li><b>别猜标准答案</b>：职业测评普遍设「社会赞许性」校验题，一致地「装完美」反而会被标记作答无效；</li>
@@ -1465,14 +1540,14 @@
   <div class="card">
     <div class="card-head"><span class="icon">🌐</span><h3>非技术岗的在线身份：五种可核验的证明</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：非技术岗 / 转行者</span></div></div>
     <p>没有代码也能给出「可核验」的在线证明，原则是：<b>公开、可追溯、与目标岗位相关</b>。Stack Overflow 2025 年开发者调查显示 84% 的开发者正在或计划使用 AI 工具——非技术岗同理，公开的 AI 协作作品与复盘就是最好的证明。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>平台</th><th>证明什么</th><th>适合岗位</th><th>维护成本</th><th>一句话定位</th></tr>
       <tr><td><b>GitHub + Pages</b></td><td>可运行项目与个人站</td><td>技术 / 想转技术</td><td>中</td><td>第二份简历</td></tr>
       <tr><td><b>站酷</b></td><td>视觉作品与榜单成绩</td><td>设计类</td><td>中</td><td>设计圈作品集主阵地</td></tr>
       <tr><td><b>知乎专栏 / 公众号</b></td><td>长文思考与专业沉淀</td><td>内容 / 运营 / 策划</td><td>中</td><td>让搜索你的人看到深度</td></tr>
       <tr><td><b>即刻</b></td><td>日常迭代与同好互动</td><td>产品 / 互联网运营</td><td>低</td><td>小圈子高信噪比</td></tr>
       <tr><td><b>LinkedIn</b></td><td>职业履历与出海曝光</td><td>外企 / 出海 / 通用</td><td>低</td><td>全球职业档案</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>从零开始的最小方案：<b>一页个人站（GitHub Pages 免费）+ 一个主打平台</b>。主打平台按岗位选：设计选站酷，内容运营选知乎 / 公众号，产品与互联网从业选即刻（网页版首页标语即「聊 AI，聊科技的人都在这里」），外企与出海目标选 LinkedIn——官方口径超过 10 亿会员、覆盖 200+ 国家与地区。</p>
     <p>运营节奏比爆发重要：每周固定一个「发布时段」，每次只发一件小事——一个版本、一篇复盘、一次踩坑记录。三个月后，你的主页就是一部可追溯的成长记录，这正是招聘方想看的「连续性证据」。</p>
   </div>
@@ -1576,14 +1651,14 @@
     <p><b>脉脉不是"另一个 BOSS"。</b>官网定位是"找人脉、找工作、求职招聘的职场社交平台"，自称覆盖 1.2 亿公司员工用户，采用"实名职业认证＋社区昵称"机制，靠同事、同学、同乡等关系链把人连起来。所以它的正确用法排序是：<b>先当信息社区用，再当求职工具用</b>——查目标公司的真实口碑与面试题、找到目标团队的在职员工、再谈内推（具体话术在第 16 章）。只挂档案不参与社区，脉脉的价值会损失大半。</p>
     <p><b>档案与 AI 筛选的对齐。</b>上面 Huntr 那组数据值得单独强调：关键词覆盖 40%–59% 的面试率（6.30%）高于 80% 以上的（4.95%）。这给"用 AI 优化档案"划定了边界——AI 的正确用法是把你真实经历里的岗位相关词<b>显性化</b>（HR 一眼能看到），而不是把 JD 里的词全部<b>塞进去</b>（算法与人都看得出来）。同时注意 BOSS 官方规则里的诚信条款：爽约、造假类行为会被平台标记，影响账号的求职活动。真实、具体、可验证，永远优先于"漂亮"。</p>
     <div class="cols">
-      <table>
+      <div class="tscroll"><!--ts--><table>
         <tr><th>维度</th><th>BOSS 直聘</th><th>LinkedIn</th><th>脉脉</th></tr>
         <tr><td><b>平台定位</b></td><td>即时沟通式招聘</td><td>职业社交＋国际化招聘</td><td>实名职场社区</td></tr>
         <tr><td><b>档案语言</b></td><td>中文</td><td>可建多语言版本（官方功能，桌面端）</td><td>中文</td></tr>
         <tr><td><b>权重核心</b></td><td>活跃度＋开聊行为</td><td>Headline/技能关键词＋完整度</td><td>关系链＋社区影响力</td></tr>
         <tr><td><b>最有效动作</b></td><td>定制三段式招呼语</td><td>英文 Headline＋内容经营</td><td>查公司口碑＋找在职员工</td></tr>
         <tr><td><b>适合人群</b></td><td>国内全行业主投</td><td>外企/出海/海外岗</td><td>情报收集与内推铺垫</td></tr>
-      </table>
+      </table><!--/ts--></div>
     </div>
   </div>
 
@@ -1681,13 +1756,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>工具栈成本预算表</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有人</span></div></div>
     <div class="cols">
-      <table>
+      <div class="tscroll"><!--ts--><table>
         <tr><th>方案</th><th>月成本口径</th><th>组合内容</th><th>适合人群</th></tr>
         <tr><td><b>零预算起步</b></td><td>0 元</td><td>大模型免费版＋超级简历免费模板＋Teal/Huntr 免费追踪＋招聘平台自带工具</td><td>应届生、预算紧张期</td></tr>
         <tr><td><b>轻量 AI 档</b></td><td>约 $20/月（约合人民币 140 余元，随汇率浮动）</td><td>ChatGPT Plus 或 Google AI Pro（二选一）＋免费追踪层</td><td>求职中期、每周批量网申</td></tr>
         <tr><td><b>深度求职档</b></td><td>约 $50–90/月</td><td>再叠加 LinkedIn Premium Career（$39.99）或 Teal+（$29/30 天，按需月付）</td><td>出海求职、投递量大期</td></tr>
         <tr><td><b>暂停原则</b></td><td>随时归零</td><td>拿到 offer 或暂停求职当月立即退订——所有订阅都能随时取消</td><td>所有人</td></tr>
-      </table>
+      </table><!--/ts--></div>
     </div>
     <p>给父母的建议：孩子求职期每月一两百元的工具支出属合理投入，但"先收钱、承诺 offer"的求职服务要警惕（识别原则见后面的防骗章节）——正规工具订阅是<b>你自己去官网付款、随时可退</b>，任何要求私下转账的"付费内推/包录取"都不是工具。</p>
   </div>
@@ -1743,12 +1818,12 @@
     <div class="card-head"><span class="icon">🗂️</span><h3>投递追踪表：11 个字段起步</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有人</span></div></div>
     <p>追踪表是流水线的仪表盘。用表格软件（或 Teal/Huntr 免费层）建一张表，字段按投递生命周期排：</p>
     <div class="cols">
-      <table>
+      <div class="tscroll"><!--ts--><table>
         <tr><th>分组</th><th>字段</th><th>说明</th></tr>
         <tr><td><b>岗位档案</b></td><td>岗位名 / 公司 / 渠道 / 链接 / JD 快照 / 匹配分</td><td>JD 快照防岗位下线后无据可查；匹配分来自第②步</td></tr>
         <tr><td><b>过程状态</b></td><td>投递日期 / 状态 / 跟进记录 / 下一步</td><td>状态建议：已投递→沟通中→已约面→面试中→offer→挂/无回音</td></tr>
         <tr><td><b>复盘标签</b></td><td>无回音原因猜想 / 简历版本号 / 策略备注</td><td>同一岗位改过简历要记版本号，否则复盘无从谈起</td></tr>
-      </table>
+      </table><!--/ts--></div>
     </div>
     <p><b>节奏与精力分配：</b>参考中位数每周约 16 份（Huntr 口径），把它拆成"每天 3–4 份高匹配＋官网直投若干"，而不是周末突击 40 份。打招呼、跟进、面试准备都消耗精力，留 20% 时间给复盘和内推经营（第 16 章）。</p>
     <blockquote class="xq">💬 <span class="who">数据发布者的提醒：</span>Huntr 在 2026 Q2 报告里自己强调：投递量 11–20 份档位的面试率（8.12%）是 100+ 份档位（2.86%）的约 2.8 倍，但"这并不能证明少投就能提高面试率"——部分原因是进入面试的人投得就少。把它当成"海投性价比低"的方向性证据，而不是精确定律（来源：Huntr 2026 Q2 报告，检索日期 2026-11-21）。</blockquote>
@@ -1916,14 +1991,14 @@
   </svg>
   <div class="cap">图注：口径为国际猎头行业常见区间——按结果付费 20%–25% 取自 FirstHR 转引 SHRM，高管寻访 25%–33% 取自 Pin《How to Negotiate Recruiter Fees in 2026》汇总 · 检索日期 2026-11-21</div></div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>观察点</th><th>正规猎头</th><th>可疑"猎头" / 收费中介</th></tr>
     <tr><td>谁付费</td><td>只向企业收佣金，候选人免费</td><td>向求职者收"推荐费 / 服务费 / 保证金"</td></tr>
     <tr><td>职位信息</td><td>能说清企业、JD、预算带、面试流程</td><td>职位含糊，拒绝透露企业名称</td></tr>
     <tr><td>资质</td><td>有人力资源服务许可证，可查证</td><td>无证、伪造资质或拒不出示</td></tr>
     <tr><td>沟通方式</td><td>企业邮箱、正式流程、先看简历</td><td>私人微信催缴费，先要身份证银行卡</td></tr>
     <tr><td>承诺</td><td>不保证录用，如实反馈进度</td><td>"保 offer""不过退费"难以兑现</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://www.alumni.hbs.edu/news-insights/stories/how-to-engage-a-search-firm" target="_blank">Harvard Business School Alumni：How to Work with Search Firms（2025-05）</a>
@@ -2017,13 +2092,13 @@
   </svg>
   <div class="cap">图注：口径为 Buffer《State of Remote Work 2023》约 3000 名远程工作者自报 · 检索日期 2026-11-21</div></div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>渠道</th><th>语言/覆盖</th><th>特点与用法</th></tr>
     <tr><td>电鸭社区 eleduck.com</td><td>中文 · 国内</td><td>国内最早的远程工作社区之一，远程全职/海外/自由职业频道，经验帖与坑点提醒密度高</td></tr>
     <tr><td>Deel / Remote.com 等平台生态</td><td>英文 · 全球</td><td>平台本身就是 EOR 服务商，跨境合规签约与发薪的主要载体，可从其官网了解目标国雇佣规则</td></tr>
     <tr><td>主流招聘平台 + 企业官网</td><td>中英 · 全球</td><td>用"远程/混合办公"筛选词与企业 Careers 页"remote"直搜；LinkedIn 支持按工作地点类型过滤</td></tr>
     <tr><td>社区与开源协作</td><td>英文为主</td><td>开源贡献、远程 hackathon 与线上会议是跨境团队"看见你"的低成本入口</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://buffer.com/state-of-remote-work/2023" target="_blank">Buffer：State of Remote Work 2023</a>
@@ -2122,12 +2197,12 @@
     <div class="cap">图注：口径为 Zety《Recruiting Preferences Report》（2024-11 发布）招聘方调查 · 检索日期 2026-11-21</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>接单渠道</th><th>抽成口径</th><th>说明</th></tr>
     <tr><td>直接客户（口碑 / 内推 / 官网接单）</td><td>0</td><td>无平台保护，务必签书面合同、报价留痕，明确交付物与付款节点</td></tr>
     <tr><td>Upwork</td><td>每份合同 0%–15%，提交提案时锁定</td><td>平台提供付款保护、纠纷处理与跨境收款（官方帮助页）</td></tr>
     <tr><td>Fiverr</td><td>卖家每单 20% 佣金</td><td>买家另付 5.5% 服务费及小额附加费（官方帮助页），定价时算进到手价</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
   <div class="src"><span class="tag">📎 来源</span>
     <a href="https://www.upwork.com/resources/freelancing-stats" target="_blank">Upwork：Freelancing Stats 2026（Future Workforce Index，2026-07 更新）</a>
@@ -2227,21 +2302,21 @@
     <div class="cap">图注：口径为 CNBC 2023-05-12 转引 CareerBuilder 调查 · 检索日期 2026-11-21</div>
   </div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>薪资构件</th><th>常见口径</th><th>现金折算思路</th></tr>
     <tr><td>base 固定月薪</td><td>月薪 × 12 或 × 13（含年终双薪时）</td><td>统一折成"年度固定现金"，作为唯一比较分母</td></tr>
     <tr><td>绩效奖金</td><td>0–4 个月浮动，季度或年度发放</td><td>按团队历史兑现率打折计，不按上限计</td></tr>
     <tr><td>期权 / RSU</td><td>常见 4 年归属 + 1 年 cliff，其后每月 1/48（Carta）</td><td>只计归属周期内的预期价值，再打流动性折扣；干不满一年通常归零</td></tr>
     <tr><td>福利</td><td>五险一金基数、餐补房补、体检、培训预算</td><td>只把可自由支配的补贴计入现金，其余剔除</td></tr>
-  </table>
+  </table><!--/ts--></div>
 
-  <table>
+  <div class="tscroll"><!--ts--><table>
     <tr><th>维度</th><th>建议权重</th><th>评估时问自己的问题</th></tr>
     <tr><td>成长</td><td>35%</td><td>这个技术栈与业务，能不能让三年后的你更值钱？</td></tr>
     <tr><td>稳定</td><td>25%</td><td>公司现金储备、业务线生死、团队是新组建还是成熟？</td></tr>
     <tr><td>现金流</td><td>25%</td><td>年度固定现金多少？奖金浮动多大、多久兑现一次？</td></tr>
     <tr><td>通勤与生活</td><td>15%</td><td>每天通勤与加班对健康和家庭的真实代价是多少？</td></tr>
-  </table>
+  </table><!--/ts--></div>
   <p>权重为建议值，请按你的人生阶段自行调整：有房贷与孩子时"现金流"可以升到 35%，刚毕业时"成长"可以升到 40%。</p>
 
   <div class="src"><span class="tag">📎 来源</span>
@@ -2324,7 +2399,7 @@
   <div class="card">
     <div class="card-head"><span class="icon">✅</span><h3>签与不签：入职材料与逐条核对清单</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有新人</span></div></div>
     <p>入职材料按「够用且合规」准备：身份证、学历学位证书及备案表、离职证明、银行卡与照片。材料只涉及与劳动合同直接相关的基本情况——遇到索要征信报告、完整病历等与岗位无关的信息，你可以要求说明用途或拒绝。签合同前，把下面这张表过一遍，任何一格对不上，就先问清楚再动笔。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>条款</th><th>法定底线</th><th>签字前你要核对的点</th></tr>
       <tr><td>试用期长度</td><td>按合同期三档：≤1 / ≤2 / ≤6 个月，只能约定一次</td><td>写的是否超线；是否「只签试用期合同」</td></tr>
       <tr><td>试用期工资</td><td>≥相同岗位最低档或约定工资的 80%，且 ≥ 当地最低工资</td><td>数额是否写明；转正后工资是否写进合同</td></tr>
@@ -2332,7 +2407,7 @@
       <tr><td>竞业限制</td><td>限高管/高技/保密人员；期限 ≤2 年；按月给补偿；未约定按 30% 支付</td><td>范围是否与你的岗位匹配；补偿标准、期限、违约金数额</td></tr>
       <tr><td>薪酬构成</td><td>无统一法定结构，全凭合同写清</td><td>基本工资/绩效/补贴/年终奖是否逐项写明并落到数字</td></tr>
       <tr><td>社保与加班</td><td>社保为法定强制项；加班应依法支付或调休</td><td>缴纳基数与起始月；加班审批与补偿规则是否成文</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>遇到这几种情况，宁可缓签并书面确认：试用期超过法定上限；薪酬只有口头承诺；竞业限制全员化却不写补偿；合同与 offer 数字对不上。缓签不是撕破脸，一句「我把条款核对一下，明天给答复」完全专业。每一步都建立在真实信息上——这是这一章全部技巧能用得动的唯一前提。</p>
   </div>
 
@@ -2382,12 +2457,12 @@
       </svg>
       <div class="cap">图注：本章方案设计（周次为计划结构，非统计数据）· 阶段划分参照《Working Identity》「小实验先行」与哈佛商学院校友会 90 天五步法的行动框架 · 检索日期 2026-11-21</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>阶段</th><th>每周交付物</th><th>时间预算：在职 / 全职</th></tr>
       <tr><td>W1–3 盘点与学习</td><td>W1 目标岗位地图（拆 10–15 份 JD）；W2 可迁移技能清单＋学习清单；W3 目标公司清单 20 家</td><td>在职每周 8–10 小时 / 全职每周 25–40 小时（本书建议口径，非统计数据）</td></tr>
       <tr><td>W4–8 作品与投递</td><td>W4–6 第一个作品收尾＋案例叙事；W7 第二个作品或一篇公开复盘；W8 首轮投递 20–30 个精准岗位＋信息访谈 2 人</td><td>同上；在职者投递量减半、信息访谈优先</td></tr>
       <tr><td>W9–12 面试与谈薪</td><td>W9 回电率复盘（用第 23 章模板）；W10 模拟面试 2 场；W11 面试迭代＋谈薪区间调研；W12 offer 评估与谈薪</td><td>同上；全职者注意每周留半天彻底休息</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>盘点怎么做：可迁移技能清单别写成「我会 Excel」式的名词堆砌，按「任务动词＋对象＋结果」逐条改写——把「做过运营活动」翻译成「在预算约束下策划并落地多场活动、覆盖多少用户、带来什么指标变化」。转行叙事的核心是给旧经验换新语言：目标行业不认识的词，一律换成它认识的词。这也是第 4–8 周「新旧语言对照版」简历的由来，盘点阶段的每一次翻译，都为投递阶段的每一次改写省半小时。</p>
   </div>
 
@@ -2413,14 +2488,14 @@
       <div class="hbar-row"><span>工程管理、会计等白领岗位</span><div class="hbar-track"><div class="hbar-fill" style="width:100%"></div></div><span class="hbar-val">200+ 次</span></div>
       <div class="cap">图注：智联招聘《2025年人力资源市场趋势分析报告》，2025年1–10月平台全样本，竞争指数=简历投递量/招聘职位数（经媒体转载核录）· 检索日期 2026-11-21</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>信号</th><th>数字</th><th>口径与来源</th></tr>
       <tr><td>求职意愿</td><td>58% 的全球受访者计划在 2025 年找工作</td><td>LinkedIn《Work Change Report》（Censuswide 调查，2024-11-27 至 12-16，22,010 人，17 个市场）</td></tr>
       <tr><td>转行意愿</td><td>56% 愿意转向新行业</td><td>同上</td></tr>
       <tr><td>投递与回复</td><td>37% 「投递更多、回复更少」</td><td>同上</td></tr>
       <tr><td>求职拉长</td><td>2024 年求职者中 22% 到 2025 年初仍在找</td><td>同上</td></tr>
       <tr><td>就业转化率走低</td><td>失业者月度就业转化率 30%→25%（2023.1→2026.1）</td><td>旧金山联储 Economic Letter（美国 CPS 数据，2026 年 8 月）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>对计划的含义：面试转化率低不等于你不行，59 次投递换一个岗位是全行业平均水位；但「转化率持续走低＋求职周期拉长」意味着 90 天计划必须靠作品和信息访谈提高单次投递的质量，而不是靠堆投递量。市场数据只定节奏，不定你的上限。</p>
   </div>
 
@@ -2462,13 +2537,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧾</span><h3>四类归因＋20 分钟复盘模板</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：连续被拒的你</span></div></div>
     <p>每次收到拒信或面试失败，先归到四类里，再决定动作。归错类是最常见的浪费——把竞争强度当简历问题，会反复重写简历；把面试表达当运气，会一直原地摔跤。</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>归因类型</th><th>典型信号</th><th>下一周的动作</th></tr>
       <tr><td>简历关</td><td>投 30 份以上、面试邀约不足 1–2 次；长期低于 3% 回电率</td><td>对照目标 JD 重写「新旧语言对照版」，补机器可读格式</td></tr>
       <tr><td>面试关</td><td>邀约率正常，但反复挂在同一轮或同一类问题</td><td>专项演练该环节；按下方模板逐题复盘并改叙事</td></tr>
       <tr><td>薪资关</td><td>能进终面但谈崩，或 offer 因预算谈不拢</td><td>更新谈薪区间调研，练「区间＋理由」的报法</td></tr>
       <tr><td>竞争强度</td><td>拒信模板化；岗位挂了很久又重发；白领热门岗 200+ 次投递</td><td>不必自责；换渠道、换目标公司层级，降低单点竞争</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>面试复盘固定 20 分钟、五个动作，模板借用了招聘方「面试官复盘会（debrief）」的逻辑——他们怎么评你，你就怎么评自己：</p>
     <ul>
       <li><b>① 客观记录：</b>问题原话、你的回答要点、面试官的追问点，先记事实再谈感受。</li>
@@ -2543,12 +2618,12 @@
       </svg>
       <div class="cap">图注：三阶段方案为本书设计；「15–30 分钟对话」时长口径来自 Gallup 文章《A Great Manager's Most Important Habit》（2023-05-29 首发，2026-02-16 更新）· 检索日期 2026-11-21</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>阶段</th><th>核心动作</th><th>交付物</th><th>危险信号</th></tr>
       <tr><td>学习期 Day 1–30</td><td>读懂业务、认识人、赢小事</td><td>术语表 v2＋学习笔记</td><td>没人告诉你「做得好/不好」的标准</td></tr>
       <tr><td>产出期 Day 31–60</td><td>完整交付、进度可见、要反馈</td><td>可署名产出＋对齐纪要</td><td>目标被悄悄挪动，或你从未见过 1:1</td></tr>
       <tr><td>信任期 Day 61–90</td><td>独立闭环、提建议、明确标准</td><td>90 天自评＋谈话提纲</td><td>上级回避谈转正标准与时间点</td></tr>
-    </table>
+    </table><!--/ts--></div>
   </div>
 
   <div class="card">
@@ -2606,12 +2681,12 @@
       </svg>
       <div class="cap">图注：随机对照实验数据 · 来源 GitHub 官方研究（2022-09 发布）· 检索日期 2026-11-21</div>
     </div>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>研究（来源）</th><th>任务与样本</th><th>结果</th></tr>
       <tr><td>GitHub 官方研究，2022-09</td><td>95 名开发者，JS HTTP 服务器</td><td>Copilot 组 71 分钟 vs 对照组 161 分钟，快 55%</td></tr>
       <tr><td>Noy &amp; Zhang，《科学》2023</td><td>453 名从业者，职业写作任务（求职信、邮件、新闻稿等）</td><td>平均耗时 −40%，质量评分 +18%</td></tr>
       <tr><td>微软/领英工作趋势指数 2024</td><td>全球知识工作者调研</td><td>75% 已在工作中用 AI；78% 自带工具（BYOAI）</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>两点提醒同样来自这些研究：增益幅度因任务和熟练度差别很大（Copilot 实验的置信区间宽达 21%–89%），别把最好情况当成日常；AI 只在「任务清晰、可验证」的环节最赚，含糊需求先自己想清楚再交给它。</p>
   </div>
 
@@ -2650,13 +2725,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">🧩</span><h3>方向怎么选：与主业协同，按三层搭收入组合</h3><div class="badges"><span class="badge r3">难度 ★★★</span><span class="badge">适合：想加第二收入的人</span></div></div>
     <p>方向上，2025 年职场调研显示：在开展过副业的职场人中，29.4% 选择设计、写作、翻译等「技能变现」型副业，占比最高；21% 为电商、微商、代购等产品销售型。技能变现是 AI 时代最顺的路——你的主业技能就是副业产能。四类主流副业对照：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>副业类型</th><th>与主业的关系</th><th>主要风险</th><th>起步动作</th></tr>
       <tr><td>技能变现（写作/设计/翻译/咨询）</td><td>协同最强，能力复用</td><td>服务对象与主业重叠，易踩竞业</td><td>先接熟人单，定价从市场区间下限起</td></tr>
       <tr><td>内容与品牌（自媒体/知识付费）</td><td>慢启动，复利型</td><td>平台规则与报备要求</td><td>固定更新频率，商业内容走官方报备通道</td></tr>
       <tr><td>电商与销售型</td><td>弱协同</td><td>库存、售后、现金流占用</td><td>从代发/小批量试起，先验证再压货</td></tr>
       <tr><td>数据与工具型（模板/课程/小工具）</td><td>协同强，可被动化</td><td>更新维护成本</td><td>把自己的工作流产品化，上架前查平台分成规则</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>平台合规别想当然：以抖音星图为例，官方达人手册明确「平台严禁线下交易行为」——商业合作不走平台私下接单，将被扣除信用分并暂停接单权限；小红书蒲公英同样要求博主与品牌的商业合作通过平台完成报备。副业收入越高，越要走明面。</p>
     <div class="chart"><h4>副业参与率：中美两条曲线的口径对比</h4>
       <svg viewBox="0 0 800 320" width="100%" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="中国白领副业占比从2021年32.1%升至2022年59.1%；美国成年人副业参与率从2023年39%降至2025年27%">
@@ -2756,13 +2831,13 @@
   <div class="card">
     <div class="card-head"><span class="icon">📅</span><h3>季度复评、年度规划与持续学习法</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：想系统化的人</span></div></div>
     <p>复评的频率是季度——短到不会失焦，长到能看到变化。每季度末用一张表回答四个问题：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>账户</th><th>季度复评问题</th><th>合格线（本书建议）</th></tr>
       <tr><td>技能</td><td>本季新增了哪项可验证技能？旧技能有没有贬值信号？</td><td>至少 1 项新技能 + 1 个可展示的交付</td></tr>
       <tr><td>作品</td><td>本季有没有一个可链接、可转发的新作品？</td><td>至少 1 个公开作品（复盘/模板/工具）</td></tr>
       <tr><td>人脉</td><td>本季三次深度交流分别和谁？带来什么信息？</td><td>3 次深聊 + 更新一次通讯录</td></tr>
       <tr><td>声誉</td><td>本季是否有一次公开输出？别人现在如何一句话介绍你？</td><td>1 篇公开内容 + 一次自我介绍口径更新</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <p>年度规划在此基础上做两件事：把四个账户的季度记录汇成一张「职业资本年报」；对照目标行业岗位 JD（方法见第 4 章岗位地图）校准明年主攻技能。<b>AI 时代的持续学习法只有一条主线：小步验证、项目驱动</b>——每个新技能绑定一个两周内能交付的小项目，学完就产出作品，而不是收藏课程；每周固定 3–5 小时学习块，宁可小步不停，不要突击冲刺。复评也可以和求职期的复盘共用一个文档：求职有进展时它记录市场反馈，求职平稳时它积累资本，同一套系统两个用途，省下切换成本。</p>
   </div>
 
@@ -2837,12 +2912,12 @@
   <div class="card">
     <div class="card-head"><span class="icon">🆘</span><h3>求助资源与专业帮助的边界</h3><div class="badges"><span class="badge r2">难度 ★★</span><span class="badge">适合：所有人及家属</span></div></div>
     <p>自我管理有边界，超出边界就该求助——求助是能力，不是失败。可用的公共资源：</p>
-    <table>
+    <div class="tscroll"><!--ts--><table>
       <tr><th>资源</th><th>适用情况</th><th>获取方式</th></tr>
       <tr><td>12356 心理援助热线</td><td>情绪困扰、压力疏导、危机干预</td><td>全国统一号码；按国家卫健委要求，各地 2025 年 5 月 1 日前完成号码统一，以设区的市为单位开通、每条热线至少 2 个坐席</td></tr>
       <tr><td>医院心理门诊/睡眠门诊</td><td>症状持续、影响生活功能</td><td>2025 年卫健委为民服务实事项目要求：每个地市至少有一家医院提供心理门诊、睡眠门诊服务</td></tr>
       <tr><td>求职支持网络</td><td>信息、情绪与经验互助</td><td>求职搭子、前同事、行业社群；政府公共就业服务机构的免费服务</td></tr>
-    </table>
+    </table><!--/ts--></div>
     <ul>
       <li><b>何时必须寻求专业帮助：</b>情绪低落、失眠或兴趣丧失持续两周以上且影响吃饭、睡觉、日常事务；或出现自伤、轻生念头——此时立即拨打 12356 或前往医院就诊，不要自行硬扛。</li>
       <li><b>边界声明：</b>本章内容为公开科普口径，不构成医疗建议，也不提供任何诊断；是否需要治疗请交给专业人员判断。</li>
@@ -2918,10 +2993,47 @@ var KEY='AI求职手册';
 var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v?JSON.parse(v):d;}catch(e){return d;}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
 var pref=LS.get('hb:pref',{fs:1,night:false}),favs=LS.get('hb:favs',[]),prog=LS.get('hb:prog',{});
 var FS=[0.9,1,1.12,1.25];
-function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);
+// 夜读图表：压在「实色形状」上的字（色条上的数值、节点里的白字、夜间变浅的深色条上的字）夜间一律深色，
+// 否则深色字被换成浅色后压在中调色上只剩 2.5:1 上下。判定用真实字框 + isPointInFill 几何命中；只在夜读时跑，跑一次缓存结果。
+var nvkDone=false;
+function retagNight(){
+if(nvkDone)return;nvkDone=true;
+var D=['#2f3345','#3d3410','#3d4256','#4a4578'],f=function(v){v=parseInt(v,16)/255;return v<=0.03928?v/12.92:Math.pow((v+0.055)/1.055,2.4);},lum=function(x){return 0.2126*f(x.substr(1,2))+0.7152*f(x.substr(3,2))+0.0722*f(x.substr(5,2));};
+var svgs=document.getElementsByTagName('svg');
+for(var i=0;i<svgs.length;i++){
+var els=svgs[i].querySelectorAll('rect,circle,ellipse,polygon,polyline,path'),cand=[],j,e;
+for(j=0;j<els.length;j++){
+e=els[j];var p=e,fill=null,op=1;
+while(p&&p.tagName.toLowerCase()!=='svg'){if(!fill&&p.getAttribute('fill'))fill=String(p.getAttribute('fill')).toLowerCase();op*=parseFloat(getComputedStyle(p).opacity||'1');p=p.parentElement;}
+if(!fill||fill.length!==7||fill.charAt(0)!=='#')continue;
+if(op*parseFloat(getComputedStyle(e).fillOpacity||'1')<0.6)continue;
+var L=lum(fill);
+if(!((L>=0.12&&L<=0.62)||D.indexOf(fill)>-1))continue;
+var m=e.getScreenCTM();if(!m)continue;
+cand.push({el:e,inv:m.inverse()});
+}
+if(!cand.length)continue;
+var txts=svgs[i].querySelectorAll('text');
+for(j=0;j<txts.length;j++){
+var t=txts[j],r=t.getBoundingClientRect();
+if(!r.width&&!r.height)continue;
+var pt=svgs[i].createSVGPoint();pt.x=r.left+r.width/2;pt.y=r.top+r.height/2;var on=false;
+for(var k=cand.length-1;k>=0;k--){
+if(!(cand[k].el.compareDocumentPosition(t)&Node.DOCUMENT_POSITION_FOLLOWING))continue; // 只要垫在字下面（先画）的形状
+try{if(cand[k].el.isPointInFill(pt.matrixTransform(cand[k].inv))){on=true;break;}}catch(err){}
+}
+if(on)t.classList.add('nvk');
+}
+}
+}
+function applyPref(){document.documentElement.style.setProperty('--fs',pref.fs||1);document.body.classList.toggle('night',!!pref.night);if(pref.night)retagNight();
 var n=document.getElementById('mi-night');n.querySelector('.ico').textContent=pref.night?'☀️':'🌙';n.querySelector('.lbl').textContent=pref.night?'日间模式':'夜读模式';n.classList.toggle('on',!!pref.night);
-var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';}
+var f=document.getElementById('mi-font');f.querySelector('.lbl').textContent='字号 '+(pref.fs||1)+'×';markWide();}
+// 宽表格提示：表格比容器宽时给滚动容器标 .wide（手机端 CSS 出「左右滑动」提示条）；字号变化/窗口变化/字体就绪后重量
+var tsw=Array.prototype.slice.call(document.querySelectorAll('.tscroll'));
+function markWide(){for(var i=0;i<tsw.length;i++){tsw[i].classList.toggle('wide',tsw[i].scrollWidth>tsw[i].clientWidth+2);}}
 applyPref();
+if(document.fonts&&document.fonts.ready){document.fonts.ready.then(markWide);}
 // 阅读菜单（FAB 单球上滑）：夜读/字号/收藏/搜索/回顶 全部单点直达
 var fab=document.getElementById('fab'),rtmenu=document.getElementById('rtmenu');
 function closeMenu(){if(!rtmenu.hidden){rtmenu.hidden=true;fab.setAttribute('aria-expanded','false');}}
@@ -2940,7 +3052,7 @@ var secs=Array.prototype.slice.call(document.querySelectorAll('section[id]'));
 var lastSave=0,curA='',curP=0;
 function anchor(){var y=window.scrollY+140,a='';for(var i=0;i<secs.length;i++){if(secs[i].offsetTop<=y)a=secs[i].id;}return a;}
 function upd(){var d=document.documentElement,m=d.scrollHeight-window.innerHeight;curP=m>0?Math.min(1,Math.max(0,window.scrollY/m)):0;bar.style.width=(curP*100).toFixed(2)+'%';pct.textContent=Math.round(curP*100)+'%';curA=anchor();var now=Date.now();if(now-lastSave>1500){lastSave=now;prog[KEY]={p:curP,a:curA,t:now};LS.set('hb:prog',prog);}}
-window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',upd);
+window.addEventListener('scroll',upd,{passive:true});window.addEventListener('resize',function(){upd();markWide();});
 window.addEventListener('pagehide',function(){prog[KEY]={p:curP,a:curA,t:Date.now()};LS.set('hb:prog',prog);});
 upd();
 // 续读：无 hash 进入且上次读到 2%-98% → 跳回上次章节并提示
